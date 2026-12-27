@@ -112,7 +112,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 								<a
 									href={appPaths.task(node.task.id)}
 									class={[
-										"absolute flex items-center gap-2 border px-3 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:border-sky-400 hover:bg-sky-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
+										"absolute flex items-center gap-2 border px-3 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 hover:bg-sky-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
 										{
 											"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 												node.task.status === "todo",

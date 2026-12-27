@@ -26,6 +26,7 @@ describe("TaskGraph", () => {
 		expect(root).toHaveClass("bg-white");
 		expect(child).toHaveClass("bg-sky-50");
 		expect(root).not.toHaveClass("rounded-lg");
+		expect(root).toHaveClass("hover:z-10");
 		expect(root.style.top).toBe("32px");
 		expect(parallel.style.top).toBe("79px");
 		expect(root.style.height).toBe("48px");
