@@ -122,7 +122,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent py-3 pl-3 pr-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-3 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
 						>
@@ -132,7 +132,7 @@ function TaskRow(props: TaskRowProps) {
 							when={canJoin()}
 							fallback={
 								<a
-									class="flex flex-1 items-center border-l border-slate-300 py-3 pr-3 font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+									class="flex flex-1 items-center border-l border-slate-300 px-3 py-3 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 									href={appPaths.task(props.task.id)}
 								>
 									{props.task.title}
@@ -141,7 +141,7 @@ function TaskRow(props: TaskRowProps) {
 						>
 							<button
 								type="button"
-								class="flex flex-1 cursor-pointer items-center border-y-0 border-r-0 border-l border-slate-300 bg-transparent py-3 pr-3 text-left font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								class="flex flex-1 cursor-pointer items-center border-y-0 border-r-0 border-l border-slate-300 bg-transparent px-3 py-3 text-left font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 								aria-pressed={isJoinSelected() ? "true" : "false"}
 								onClick={() => props.onJoinClick(props.task.id)}
 							>
