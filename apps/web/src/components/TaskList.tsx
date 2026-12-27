@@ -132,7 +132,7 @@ function TaskRow(props: TaskRowProps) {
 							when={canJoin()}
 							fallback={
 								<a
-									class="flex flex-1 items-center py-3 pr-3 font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+									class="flex flex-1 items-center border-l border-slate-300 py-3 pr-3 font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 									href={appPaths.task(props.task.id)}
 								>
 									{props.task.title}
@@ -141,7 +141,7 @@ function TaskRow(props: TaskRowProps) {
 						>
 							<button
 								type="button"
-								class="flex flex-1 cursor-pointer items-center border-0 bg-transparent py-3 pr-3 text-left font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								class="flex flex-1 cursor-pointer items-center border-y-0 border-r-0 border-l border-slate-300 bg-transparent py-3 pr-3 text-left font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 								aria-pressed={isJoinSelected() ? "true" : "false"}
 								onClick={() => props.onJoinClick(props.task.id)}
 							>
@@ -153,10 +153,10 @@ function TaskRow(props: TaskRowProps) {
 						<div
 							role="group"
 							aria-label="Join mode"
-							class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+							class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
 							<span
-								class="inline-flex items-center px-3 py-3 text-xs text-slate-500"
+								class="inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums text-slate-500"
 								title="Left joins"
 							>
 								{leftJoinCount()}
@@ -218,19 +218,21 @@ function TaskRow(props: TaskRowProps) {
 								</svg>
 							</button>
 							<span
-								class="inline-flex items-center px-3 py-3 text-xs text-slate-500"
+								class="inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums text-slate-500"
 								title="Right joins"
 							>
 								{rightJoinCount()}
 							</span>
 						</div>
-						<StatusButtonGroup
-							task={props.task}
-							allTasks={props.allTasks}
-							onStatusChange={(status) =>
-								props.onStatusChange(props.task.id, status)
-							}
-						/>
+						<div class="flex border-l border-slate-300 dark:border-slate-600">
+							<StatusButtonGroup
+								task={props.task}
+								allTasks={props.allTasks}
+								onStatusChange={(status) =>
+									props.onStatusChange(props.task.id, status)
+								}
+							/>
+						</div>
 					</div>
 				</div>
 			</div>

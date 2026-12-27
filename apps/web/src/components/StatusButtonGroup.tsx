@@ -26,7 +26,7 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 		<div
 			role="group"
 			aria-label="Status"
-			class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+			class="inline-flex divide-x divide-slate-300 overflow-hidden dark:divide-slate-600"
 		>
 			<For each={STATUS_BUTTONS}>
 				{(option) => {
