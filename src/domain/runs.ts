@@ -28,7 +28,7 @@ export function startRun(
 	const run: ChecklistRun = {
 		id: runId,
 		name: template.name,
-		tags: [...template.tags],
+		tags: [],
 		checklist: instantiateChecklist(template),
 		createdAt: now,
 	};

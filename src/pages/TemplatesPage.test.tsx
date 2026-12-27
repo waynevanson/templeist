@@ -12,9 +12,7 @@ import {
 	storedState,
 } from "../test/app-test-utils";
 import {
-	makeDagTemplate,
 	makeProject,
-	makeQueueTemplate,
 	makeState,
 	makeTemplate,
 	makeTemplateItem,
@@ -31,28 +29,28 @@ function templatesState() {
 				id: "tpl-1",
 				name: "Release",
 				description: "Release checklist",
-				tags: ["release", "engineering"],
 				projectId: "proj-1",
 			}),
-			makeQueueTemplate({
-				id: "tpl-queue",
-				name: "Queue",
-				description: "Queue checklist",
-				tags: [],
+			makeTemplate({
+				id: "tpl-daily",
+				name: "Daily",
+				description: "Daily checklist",
 				projectId: "proj-2",
+				items: [
+					makeTemplateItem({ id: "d-1", title: "One" }),
+					makeTemplateItem({ id: "d-2", title: "Two", dependsOn: ["d-1"] }),
+				],
 			}),
-			makeDagTemplate({
-				id: "tpl-dag",
-				name: "DAG",
-				description: "DAG checklist",
-				tags: ["release"],
+			makeTemplate({
+				id: "tpl-launch",
+				name: "Launch",
+				description: "Launch checklist",
+				projectId: "proj-1",
 			}),
 			makeTemplate({
 				id: "tpl-single",
 				name: "Single",
 				description: "Single checklist",
-				sequenceMode: "queue",
-				stages: [],
 				items: [makeTemplateItem({ id: "only-1", title: "Only item" })],
 			}),
 		],
@@ -62,13 +60,13 @@ function templatesState() {
 function rowFor(
 	getByRole: (role: string, options?: object) => HTMLElement,
 	name: string,
-) {
+): HTMLElement {
 	return getByRole("link", { name }).closest("li")!;
 }
 
 describe("TemplatesPage", () => {
-	test("renders templates with mode, item count, and tags", () => {
-		const { getByRole, getByText } = renderApp({
+	test("renders templates with descriptions and item counts", () => {
+		const { getByRole, getByLabelText, getByText } = renderApp({
 			path: "/templates",
 			state: templatesState(),
 		});
@@ -80,28 +78,25 @@ describe("TemplatesPage", () => {
 
 		const releaseRow = rowFor(getByRole, "Release");
 		expect(releaseRow).toHaveTextContent("Release checklist");
-		expect(releaseRow).toHaveTextContent(
-			"Stages · 3 items · release, engineering",
-		);
+		expect(releaseRow).toHaveTextContent("3 items");
+		expect(releaseRow).not.toHaveTextContent("Stages");
 		expect(
 			within(releaseRow).getByRole("link", { name: "Edit" }),
 		).toHaveAttribute("href", "/templates/tpl-1");
 
-		expect(rowFor(getByRole, "Queue")).toHaveTextContent("Queue · 2 items");
-		expect(rowFor(getByRole, "DAG")).toHaveTextContent(
-			"DAG · 4 items · release",
-		);
-		expect(rowFor(getByRole, "Single")).toHaveTextContent("Queue · 1 item");
+		expect(rowFor(getByRole, "Daily")).toHaveTextContent("2 items");
+		expect(rowFor(getByRole, "Launch")).toHaveTextContent("3 items");
+		expect(rowFor(getByRole, "Single")).toHaveTextContent("1 item");
 		expect(rowFor(getByRole, "Single")).not.toHaveTextContent("items");
 
 		expect(getByText("All projects")).toBeInTheDocument();
 		expect(getByRole("option", { name: "Home" })).toBeInTheDocument();
 		expect(getByRole("option", { name: "Work" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "release" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "engineering" })).toBeInTheDocument();
+		expect(() => getByLabelText("Filter templates by tag")).toThrow();
+		expect(() => getByLabelText("Template tags")).toThrow();
 	});
 
-	test("filters templates by query, project, and tag", () => {
+	test("filters templates by query and project", () => {
 		const { getByLabelText, getByText, queryByRole } = renderApp({
 			path: "/templates",
 			state: templatesState(),
@@ -117,21 +112,15 @@ describe("TemplatesPage", () => {
 				.filter((name) => name !== "Edit");
 
 		const search = getByLabelText("Search templates");
-		input(search, "queue checklist");
-		expect(templateNames()).toEqual(["Queue"]);
+		input(search, "daily checklist");
+		expect(templateNames()).toEqual(["Daily"]);
 		input(search, "");
-		expect(templateNames()).toHaveLength(4);
+		expect(templateNames()).toEqual(["Daily", "Launch", "Release", "Single"]);
 
 		const projectFilter = getByLabelText("Filter templates by project");
 		change(projectFilter, "proj-1");
-		expect(templateNames()).toEqual(["Release"]);
+		expect(templateNames()).toEqual(["Launch", "Release"]);
 		change(projectFilter, "");
-		expect(templateNames()).toHaveLength(4);
-
-		const tagFilter = getByLabelText("Filter templates by tag");
-		change(tagFilter, "release");
-		expect(templateNames()).toEqual(["DAG", "Release"]);
-		change(tagFilter, "");
 		expect(templateNames()).toHaveLength(4);
 
 		input(search, "zzz");
@@ -165,7 +154,6 @@ describe("TemplatesPage", () => {
 				id: "source-id",
 				name: "Imported",
 				description: "Imported description",
-				tags: ["imported"],
 			}),
 		);
 		await chooseFile(
@@ -214,7 +202,7 @@ describe("TemplatesPage", () => {
 		flush();
 		const saved = storedState()!;
 		expect(saved.runs).toHaveLength(1);
-		expect(saved.runs[0]).toMatchObject({ name: "Release" });
+		expect(saved.runs[0]).toMatchObject({ name: "Release", tags: [] });
 		expect(saved.runs[0]!.checklist).toMatchObject({
 			templateId: "tpl-1",
 			frozen: false,
@@ -239,19 +227,19 @@ describe("TemplatesPage", () => {
 		});
 
 		click(
-			within(rowFor(getByRole, "Queue")).getByRole("button", {
+			within(rowFor(getByRole, "Daily")).getByRole("button", {
 				name: "Export",
 			}),
 		);
 		expect(createObjectURL).toHaveBeenCalledTimes(1);
-		expect(downloads).toEqual(["queue.templeist.json"]);
+		expect(downloads).toEqual(["daily.templeist.json"]);
 		const blob = createObjectURL.mock.calls[0]![0] as Blob;
 		const exported = JSON.parse(await blob.text()) as {
 			kind: string;
 			template: { name: string };
 		};
 		expect(exported.kind).toBe("templeist.template");
-		expect(exported.template.name).toBe("Queue");
+		expect(exported.template.name).toBe("Daily");
 	});
 
 	test("deletes a template after confirmation", () => {
@@ -261,21 +249,25 @@ describe("TemplatesPage", () => {
 		});
 
 		click(
-			within(rowFor(getByRole, "DAG")).getByRole("button", { name: "Delete" }),
+			within(rowFor(getByRole, "Launch")).getByRole("button", {
+				name: "Delete",
+			}),
 		);
 		let dialog = getByRole("dialog", { name: "Delete template" });
-		expect(dialog).toHaveTextContent("Delete template “DAG”?");
+		expect(dialog).toHaveTextContent("Delete template “Launch”?");
 		click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
-		expect(getByRole("link", { name: "DAG" })).toBeInTheDocument();
+		expect(getByRole("link", { name: "Launch" })).toBeInTheDocument();
 
 		click(
-			within(rowFor(getByRole, "DAG")).getByRole("button", { name: "Delete" }),
+			within(rowFor(getByRole, "Launch")).getByRole("button", {
+				name: "Delete",
+			}),
 		);
 		dialog = getByRole("dialog", { name: "Delete template" });
 		click(within(dialog).getByRole("button", { name: "Delete template" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
-		expect(queryByText("DAG")).not.toBeInTheDocument();
+		expect(queryByText("Launch checklist")).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Release" })).toBeInTheDocument();
 	});
 });

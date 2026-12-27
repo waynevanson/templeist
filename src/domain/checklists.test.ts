@@ -3,8 +3,8 @@ import {
 	makeChecklist,
 	makeChecklistItem,
 	makeDagTemplate,
-	makeQueueTemplate,
 	makeTemplate,
+	makeTemplateItem,
 	NOW,
 } from "../test/fixtures";
 import {
@@ -12,29 +12,29 @@ import {
 	checklistProgress,
 	deriveAvailability,
 	instantiateChecklist,
+	isTerminalStatus,
 	runStatus,
 	syncChecklistFromTemplate,
 	validateTemplate,
 } from "./checklists";
 
+describe("isTerminalStatus", () => {
+	test("treats done and skipped as terminal", () => {
+		expect(isTerminalStatus("done")).toBe(true);
+		expect(isTerminalStatus("skipped")).toBe(true);
+		expect(isTerminalStatus("todo")).toBe(false);
+		expect(isTerminalStatus("in_progress")).toBe(false);
+	});
+});
+
 describe("validateTemplate", () => {
-	test("accepts valid templates in every mode", () => {
+	test("accepts a valid DAG template", () => {
 		expect(validateTemplate(makeTemplate()).ok).toBe(true);
-		expect(validateTemplate(makeQueueTemplate()).ok).toBe(true);
 		expect(validateTemplate(makeDagTemplate()).ok).toBe(true);
-		expect(
-			validateTemplate(
-				makeTemplate({
-					id: "t",
-					name: "T",
-					items: makeTemplate().items.map((i) => ({ ...i, dependsOn: [] })),
-				}),
-			).ok,
-		).toBe(true);
 	});
 
 	test("rejects missing/blank names and empty items", () => {
-		expect(validateTemplate(makeTemplate({ name: "  " }))).toEqual({
+		expect(validateTemplate(makeTemplate({ name: " " }))).toEqual({
 			ok: false,
 			error: "Template name is required.",
 		});
@@ -42,316 +42,140 @@ describe("validateTemplate", () => {
 			ok: false,
 			error: "Add at least one item.",
 		});
+	});
+
+	test("rejects blank titles and duplicate item ids", () => {
 		expect(
 			validateTemplate(
 				makeTemplate({
 					items: [
-						{
-							id: "i",
-							title: " ",
-							description: "",
-							dependsOn: [],
-							stageId: "stage-1",
-						},
+						makeTemplateItem({ id: "a", title: "A" }),
+						makeTemplateItem({ id: "b", title: "" }),
 					],
 				}),
 			),
-		).toEqual({
-			ok: false,
-			error: "Every item needs a title.",
-		});
-	});
-
-	test("rejects duplicate item ids and invalid estimates", () => {
-		const item = makeTemplate().items[0]!;
+		).toEqual({ ok: false, error: "Every item needs a title." });
 		expect(
 			validateTemplate(
-				makeTemplate({ items: [item, { ...item, title: "Other" }] }),
+				makeTemplate({
+					items: [
+						makeTemplateItem({ id: "a", title: "A" }),
+						makeTemplateItem({ id: "a", title: "B" }),
+					],
+				}),
 			),
-		).toEqual({
-			ok: false,
-			error: "Item ids must be unique.",
-		});
+		).toEqual({ ok: false, error: "Item ids must be unique." });
+	});
+
+	test("validates DAG dependencies for missing links, self-links, and cycles", () => {
 		expect(
 			validateTemplate(
-				makeTemplate({ items: [{ ...item, estimateMinutes: 0 }] }),
+				makeTemplate({
+					items: [makeTemplateItem({ id: "a", dependsOn: ["missing"] })],
+				}),
 			),
-		).toEqual({
-			ok: false,
-			error: "Estimate must be a positive whole number.",
-		});
-	});
-
-	test("validates stages mode references", () => {
-		const base = makeTemplate();
-		expect(
-			validateTemplate({
-				...base,
-				stages: [],
-				items: base.items.map((i) => ({ ...i, stageId: undefined })),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Add at least one stage.",
-		});
-		expect(
-			validateTemplate({ ...base, stages: [{ id: "stage-1", name: " " }] }),
-		).toEqual({
-			ok: false,
-			error: "Every stage needs a name.",
-		});
-		expect(
-			validateTemplate({
-				...base,
-				stages: [...base.stages, { id: "stage-1", name: "Dup" }],
-			}),
-		).toEqual({
-			ok: false,
-			error: "Stage ids must be unique.",
-		});
-		expect(
-			validateTemplate({
-				...base,
-				items: base.items.map((i) => ({ ...i, stageId: undefined })),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Every item must belong to a stage.",
-		});
-		expect(
-			validateTemplate({
-				...base,
-				items: base.items.map((i) => ({ ...i, stageId: "missing" })),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Item refers to a missing stage.",
-		});
-		expect(
-			validateTemplate({
-				...base,
-				items: base.items.map((i, n) =>
-					n === 0 ? { ...i, dependsOn: ["item-2"] } : i,
-				),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Dependencies are only allowed in DAG mode.",
-		});
-	});
-
-	test("validates queue mode", () => {
-		const queue = makeQueueTemplate();
-		expect(
-			validateTemplate({ ...queue, stages: [{ id: "s", name: "S" }] }),
-		).toEqual({
-			ok: false,
-			error: "Stages are only allowed in stages mode.",
-		});
-		expect(
-			validateTemplate({
-				...queue,
-				items: queue.items.map((i, n) =>
-					n === 0 ? { ...i, stageId: "s" } : i,
-				),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Stage assignment is only allowed in stages mode.",
-		});
-		expect(
-			validateTemplate({
-				...queue,
-				items: queue.items.map((i, n) =>
-					n === 1 ? { ...i, dependsOn: ["q-1"] } : i,
-				),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Dependencies are only allowed in DAG mode.",
-		});
-	});
-
-	test("validates DAG mode", () => {
-		const dag = makeDagTemplate();
-		expect(
-			validateTemplate({ ...dag, stages: [{ id: "s", name: "S" }] }),
-		).toEqual({
-			ok: false,
-			error: "Stages are only allowed in stages mode.",
-		});
-		expect(
-			validateTemplate({
-				...dag,
-				items: dag.items.map((i, n) => (n === 0 ? { ...i, stageId: "s" } : i)),
-			}),
-		).toEqual({
-			ok: false,
-			error: "Stage assignment is only allowed in stages mode.",
-		});
-		expect(
-			validateTemplate({
-				...dag,
-				items: dag.items.map((i, n) =>
-					n === 0 ? { ...i, dependsOn: ["missing"] } : i,
-				),
-			}),
 		).toEqual({
 			ok: false,
 			error: "Dependency refers to a missing item.",
 		});
 		expect(
-			validateTemplate({
-				...dag,
-				items: dag.items.map((i, n) =>
-					n === 0 ? { ...i, dependsOn: ["d-1"] } : i,
-				),
-			}),
-		).toEqual({
-			ok: false,
-			error: "An item cannot depend on itself.",
-		});
+			validateTemplate(
+				makeTemplate({
+					items: [makeTemplateItem({ id: "a", dependsOn: ["a"] })],
+				}),
+			),
+		).toEqual({ ok: false, error: "An item cannot depend on itself." });
 		expect(
-			validateTemplate({
-				...dag,
-				items: [
-					{ id: "a", title: "A", description: "", dependsOn: ["b"] },
-					{ id: "b", title: "B", description: "", dependsOn: ["a"] },
-				],
-			}),
+			validateTemplate(
+				makeTemplate({
+					items: [
+						makeTemplateItem({ id: "a", dependsOn: ["b"] }),
+						makeTemplateItem({ id: "b", dependsOn: ["a"] }),
+					],
+				}),
+			),
 		).toEqual({ ok: false, error: "Dependencies must not form a cycle." });
-	});
-
-	test("validates recurrence", () => {
-		const template = makeTemplate();
-		expect(
-			validateTemplate({
-				...template,
-				recurrence: {
-					frequency: "daily",
-					startDate: "nope",
-					timeOfDay: "09:00",
-				},
-			}),
-		).toEqual({
-			ok: false,
-			error: "Schedule start date is invalid.",
-		});
-		expect(
-			validateTemplate({
-				...template,
-				recurrence: {
-					frequency: "daily",
-					startDate: "2026-01-01",
-					timeOfDay: "9am",
-				},
-			}),
-		).toEqual({
-			ok: false,
-			error: "Schedule time is invalid.",
-		});
-		expect(
-			validateTemplate({
-				...template,
-				recurrence: {
-					frequency: "weekly",
-					startDate: "2026-01-01",
-					timeOfDay: "09:30",
-				},
-			}).ok,
-		).toBe(true);
 	});
 });
 
-describe("instantiate and sync", () => {
-	test("instantiates a checklist with optional fields", () => {
+describe("instantiateChecklist and syncChecklistFromTemplate", () => {
+	test("instantiates a checklist with independent item copies", () => {
 		const template = makeTemplate({
+			items: [
+				makeTemplateItem({
+					id: "a",
+					title: "A",
+					description: "Desc",
+					dependsOn: ["b"],
+				}),
+				makeTemplateItem({ id: "b", title: "B" }),
+			],
+		});
+		const checklist = instantiateChecklist(template);
+		expect(checklist).toEqual({
+			templateId: "tpl-1",
+			templateName: "Release",
+			frozen: false,
 			items: [
 				{
 					id: "a",
 					title: "A",
 					description: "Desc",
-					estimateMinutes: 15,
-					stageId: "stage-1",
+					dependsOn: ["b"],
+					status: "todo",
+					notes: "",
+				},
+				{
+					id: "b",
+					title: "B",
+					description: "",
 					dependsOn: [],
+					status: "todo",
+					notes: "",
 				},
 			],
-			stages: [{ id: "stage-1", name: "One" }],
 		});
-		const checklist = instantiateChecklist(template);
-		expect(checklist).toMatchObject({
-			templateId: "tpl-1",
-			frozen: false,
-			sequenceMode: "stages",
-		});
-		expect(checklist.items[0]).toEqual({
-			id: "a",
-			title: "A",
-			description: "Desc",
-			estimateMinutes: 15,
-			stageId: "stage-1",
-			dependsOn: [],
-			status: "todo",
-			notes: "",
-		});
-		expect(
-			instantiateChecklist(
-				makeQueueTemplate({
-					items: [{ id: "q", title: "Q", description: "", dependsOn: [] }],
-				}),
-			).items[0],
-		).toEqual({
-			id: "q",
-			title: "Q",
-			description: "",
-			dependsOn: [],
-			status: "todo",
-			notes: "",
-		});
+		template.items[0]!.title = "Mutated";
+		template.items[0]!.dependsOn.push("x");
+		expect(checklist.items[0]!.title).toBe("A");
+		expect(checklist.items[0]!.dependsOn).toEqual(["b"]);
 	});
 
-	test("syncs unfrozen linked checklists and preserves notes", () => {
+	test("syncs live checklists and preserves notes by item id", () => {
 		const checklist = makeChecklist({
 			items: [
-				makeChecklistItem({
-					id: "item-1",
-					notes: "keep me",
-					stageId: "stage-1",
-				}),
-				makeChecklistItem({
-					id: "removed",
-					notes: "drop me",
-					stageId: "stage-1",
-				}),
+				makeChecklistItem({ id: "a", notes: "Keep me" }),
+				makeChecklistItem({ id: "old", notes: "Removed" }),
 			],
 		});
 		const template = makeTemplate({
-			name: "Updated",
+			name: "Renamed",
 			items: [
-				{
-					id: "item-1",
-					title: "New title",
-					description: "",
-					dependsOn: [],
-					stageId: "stage-1",
-				},
-				{
-					id: "item-new",
-					title: "New item",
-					description: "",
-					dependsOn: [],
-					stageId: "stage-1",
-					estimateMinutes: 5,
-				},
+				makeTemplateItem({ id: "a", title: "A2", dependsOn: ["b"] }),
+				makeTemplateItem({ id: "b", title: "B2" }),
 			],
-			stages: [{ id: "stage-1", name: "Only" }],
 		});
 		const synced = syncChecklistFromTemplate(checklist, template);
-		expect(synced.templateName).toBe("Updated");
-		expect(synced.items.map((i) => i.id)).toEqual(["item-1", "item-new"]);
-		expect(synced.items[0]!.title).toBe("New title");
-		expect(synced.items[0]!.notes).toBe("keep me");
-		expect(synced.items[1]!.notes).toBe("");
+		expect(synced.templateName).toBe("Renamed");
+		expect(synced.items).toEqual([
+			{
+				id: "a",
+				title: "A2",
+				description: "",
+				dependsOn: ["b"],
+				status: "todo",
+				notes: "Keep me",
+			},
+			{
+				id: "b",
+				title: "B2",
+				description: "",
+				dependsOn: [],
+				status: "todo",
+				notes: "",
+			},
+		]);
+		expect(synced.frozen).toBe(false);
 	});
 
 	test("does not sync frozen or unrelated checklists", () => {
@@ -365,358 +189,246 @@ describe("instantiate and sync", () => {
 });
 
 describe("deriveAvailability", () => {
-	test("stages mode unlocks the first unresolved stage", () => {
-		const checklist = makeChecklist();
-		expect(deriveAvailability(checklist)).toEqual({
-			"item-1": "ready",
-			"item-2": "ready",
-			"item-3": "locked",
-		});
-		const firstDone = makeChecklist({
-			items: [
-				makeChecklistItem({ id: "item-1", stageId: "stage-1", status: "done" }),
-				makeChecklistItem({
-					id: "item-2",
-					stageId: "stage-1",
-					status: "in_progress",
-				}),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2" }),
-			],
-		});
-		expect(deriveAvailability(firstDone)).toEqual({
-			"item-1": "locked",
-			"item-2": "locked",
-			"item-3": "locked",
-		});
-		const stageOneComplete = makeChecklist({
-			items: [
-				makeChecklistItem({ id: "item-1", stageId: "stage-1", status: "done" }),
-				makeChecklistItem({
-					id: "item-2",
-					stageId: "stage-1",
-					status: "skipped",
-				}),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2" }),
-			],
-		});
-		expect(deriveAvailability(stageOneComplete)).toEqual({
-			"item-1": "locked",
-			"item-2": "locked",
-			"item-3": "ready",
-		});
-		const allDone = makeChecklist({
-			items: [
-				makeChecklistItem({ id: "item-1", stageId: "stage-1", status: "done" }),
-				makeChecklistItem({ id: "item-2", stageId: "stage-1", status: "done" }),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2", status: "done" }),
-			],
-		});
-		expect(deriveAvailability(allDone)).toEqual({
-			"item-1": "locked",
-			"item-2": "locked",
-			"item-3": "locked",
-		});
-	});
-
-	test("queue mode unlocks one item at a time", () => {
+	test("unlocks items whose dependencies are all terminal", () => {
 		const checklist = makeChecklist({
-			sequenceMode: "queue",
-			stages: [],
 			items: [
-				makeChecklistItem({ id: "q-1" }),
-				makeChecklistItem({ id: "q-2" }),
-				makeChecklistItem({ id: "q-3" }),
+				makeChecklistItem({ id: "root" }),
+				makeChecklistItem({ id: "child", dependsOn: ["root"] }),
+				makeChecklistItem({ id: "join", dependsOn: ["done", "skip"] }),
+				makeChecklistItem({ id: "done", status: "done" }),
+				makeChecklistItem({ id: "skip", status: "skipped" }),
+				makeChecklistItem({
+					id: "active",
+					status: "in_progress",
+					dependsOn: ["done"],
+				}),
+				makeChecklistItem({
+					id: "blocked",
+					dependsOn: ["root", "done"],
+				}),
 			],
 		});
 		expect(deriveAvailability(checklist)).toEqual({
-			"q-1": "ready",
-			"q-2": "locked",
-			"q-3": "locked",
-		});
-		const active = makeChecklist({
-			sequenceMode: "queue",
-			stages: [],
-			items: [
-				makeChecklistItem({ id: "q-1", status: "in_progress" }),
-				makeChecklistItem({ id: "q-2" }),
-			],
-		});
-		expect(deriveAvailability(active)).toEqual({
-			"q-1": "locked",
-			"q-2": "locked",
-		});
-		const allDone = makeChecklist({
-			sequenceMode: "queue",
-			stages: [],
-			items: [makeChecklistItem({ id: "q-1", status: "done" })],
-		});
-		expect(deriveAvailability(allDone)).toEqual({ "q-1": "locked" });
-		const second = makeChecklist({
-			sequenceMode: "queue",
-			stages: [],
-			items: [
-				makeChecklistItem({ id: "q-1", status: "skipped" }),
-				makeChecklistItem({ id: "q-2" }),
-			],
-		});
-		expect(deriveAvailability(second)).toEqual({
-			"q-1": "locked",
-			"q-2": "ready",
+			root: "ready",
+			child: "locked",
+			join: "ready",
+			done: "locked",
+			skip: "locked",
+			active: "locked",
+			blocked: "locked",
 		});
 	});
 
-	test("dag mode unlocks items whose dependencies are resolved", () => {
-		const checklist = instantiateChecklist(makeDagTemplate());
+	test("unlocks a child once its dependency resolves", () => {
+		const checklist = makeChecklist({
+			items: [
+				makeChecklistItem({ id: "root", status: "done" }),
+				makeChecklistItem({ id: "child", dependsOn: ["root"] }),
+			],
+		});
 		expect(deriveAvailability(checklist)).toEqual({
-			"d-1": "ready",
-			"d-2": "locked",
-			"d-3": "locked",
-			"d-4": "locked",
+			root: "locked",
+			child: "ready",
 		});
-		const rootDone = {
-			...checklist,
-			items: checklist.items.map((i) =>
-				i.id === "d-1" ? { ...i, status: "done" as const } : i,
-			),
-		};
-		expect(deriveAvailability(rootDone)).toEqual({
-			"d-1": "locked",
-			"d-2": "ready",
-			"d-3": "ready",
-			"d-4": "locked",
-		});
-		const branchesDone = {
-			...checklist,
-			items: checklist.items.map((i) =>
-				i.id === "d-2" || i.id === "d-3"
-					? { ...i, status: "done" as const }
-					: i.id === "d-1"
-						? { ...i, status: "done" as const }
-						: i,
-			),
-		};
-		expect(deriveAvailability(branchesDone)["d-4"]).toBe("ready");
-		const activeRoot = {
-			...checklist,
-			items: checklist.items.map((i) =>
-				i.id === "d-1" ? { ...i, status: "in_progress" as const } : i,
-			),
-		};
-		expect(deriveAvailability(activeRoot)["d-2"]).toBe("locked");
 	});
 });
 
 describe("progress and status", () => {
 	test("counts resolved items and detects completion", () => {
-		const checklist = makeChecklist();
-		expect(checklistProgress(checklist)).toEqual({ total: 3, resolved: 0 });
+		const checklist = makeChecklist({
+			items: [
+				makeChecklistItem({ id: "a", status: "done" }),
+				makeChecklistItem({ id: "b", status: "skipped" }),
+				makeChecklistItem({ id: "c" }),
+			],
+		});
+		expect(checklistProgress(checklist)).toEqual({ total: 3, resolved: 2 });
 		expect(runStatus(checklist)).toBe("active");
-		const done = {
-			...checklist,
-			items: checklist.items.map((i) => ({
-				...i,
-				status: i.id === "item-3" ? ("done" as const) : ("skipped" as const),
-			})),
-		};
-		expect(checklistProgress(done)).toEqual({ total: 3, resolved: 3 });
-		expect(runStatus(done)).toBe("completed");
+		const completed = makeChecklist({
+			items: [
+				makeChecklistItem({ id: "a", status: "done" }),
+				makeChecklistItem({ id: "b", status: "skipped" }),
+			],
+		});
+		expect(runStatus(completed)).toBe("completed");
 	});
 });
 
 describe("applyChecklistItemAction", () => {
-	test("starts, pauses, completes, and skips items with valid transitions", () => {
-		const checklist = makeChecklist();
+	function sample() {
+		return makeChecklist({
+			items: [
+				makeChecklistItem({ id: "a", status: "todo" }),
+				makeChecklistItem({ id: "b", status: "todo", dependsOn: ["a"] }),
+				makeChecklistItem({ id: "done", status: "done" }),
+				makeChecklistItem({ id: "active", status: "in_progress" }),
+				makeChecklistItem({ id: "skipped", status: "skipped" }),
+			],
+		});
+	}
+
+	test("starts, pauses, completes, and skips valid transitions", () => {
+		const checklist = sample();
 		const started = applyChecklistItemAction(
 			checklist,
-			{ type: "start", itemId: "item-1" },
+			{ type: "start", itemId: "a" },
 			NOW,
 		);
 		expect(started.ok).toBe(true);
 		if (!started.ok) return;
-		expect(started.value.frozen).toBe(true);
 		expect(started.value.items[0]).toMatchObject({
+			id: "a",
 			status: "in_progress",
 			startedAt: NOW,
 		});
+		expect(started.value.frozen).toBe(true);
+		expect(started.value.items[1]).toBe(checklist.items[1]);
+
 		const paused = applyChecklistItemAction(
 			started.value,
-			{ type: "pause", itemId: "item-1" },
+			{ type: "pause", itemId: "a" },
 			NOW,
 		);
-		expect(paused.ok && paused.value.items[0]?.status).toBe("todo");
-		if (paused.ok) expect(paused.value.items[0]?.startedAt).toBeUndefined();
-
-		const directDone = applyChecklistItemAction(
-			checklist,
-			{ type: "complete", itemId: "item-1" },
-			NOW,
-		);
-		expect(directDone.ok && directDone.value.items[0]).toMatchObject({
-			status: "done",
-			completedAt: NOW,
-		});
-		if (directDone.ok)
-			expect(directDone.value.items[0]?.startedAt).toBeUndefined();
+		expect(paused.ok).toBe(true);
+		if (!paused.ok) return;
+		expect(paused.value.items[0]).toMatchObject({ id: "a", status: "todo" });
+		expect(paused.value.items[0]).not.toHaveProperty("startedAt");
+		expect(paused.value.frozen).toBe(true);
 
 		const completed = applyChecklistItemAction(
 			started.value,
-			{ type: "complete", itemId: "item-1" },
+			{ type: "complete", itemId: "a" },
 			NOW,
 		);
-		expect(completed.ok && completed.value.items[0]).toMatchObject({
-			status: "done",
-			completedAt: NOW,
-		});
-		if (completed.ok)
-			expect(completed.value.items[0]?.startedAt).toBeUndefined();
+		expect(completed.ok).toBe(true);
+		if (completed.ok) {
+			expect(completed.value.items[0]).toMatchObject({
+				status: "done",
+				completedAt: NOW,
+			});
+			expect(completed.value.items[0]).not.toHaveProperty("startedAt");
+		}
 
 		const skipped = applyChecklistItemAction(
 			started.value,
-			{ type: "skip", itemId: "item-1" },
+			{ type: "skip", itemId: "a" },
 			NOW,
 		);
-		expect(skipped.ok && skipped.value.items[0]).toMatchObject({
-			status: "skipped",
-			completedAt: NOW,
-		});
-		if (skipped.ok) expect(skipped.value.items[0]?.startedAt).toBeUndefined();
+		expect(skipped.ok).toBe(true);
+		if (skipped.ok) {
+			expect(skipped.value.items[0]).toMatchObject({
+				status: "skipped",
+				completedAt: NOW,
+			});
+		}
 
-		const skipDirect = applyChecklistItemAction(
+		const directComplete = applyChecklistItemAction(
 			checklist,
-			{ type: "skip", itemId: "item-2" },
+			{ type: "complete", itemId: "a" },
 			NOW,
 		);
-		expect(skipDirect.ok && skipDirect.value.items[1]?.status).toBe("skipped");
-		const untouched =
-			started.ok &&
-			applyChecklistItemAction(
-				started.value,
-				{ type: "pause", itemId: "item-1" },
-				NOW,
-			);
-		expect(untouched).toBeTruthy();
-		const earlierFrozen = applyChecklistItemAction(
-			{ ...checklist, frozen: false },
-			{ type: "pause", itemId: "item-1" },
+		expect(directComplete.ok).toBe(true);
+		if (directComplete.ok) {
+			expect(directComplete.value.items[0]!.status).toBe("done");
+			expect(directComplete.value.frozen).toBe(true);
+		}
+
+		const directSkip = applyChecklistItemAction(
+			checklist,
+			{ type: "skip", itemId: "a" },
 			NOW,
 		);
-		expect(earlierFrozen.ok).toBe(false);
+		expect(directSkip.ok).toBe(true);
+		if (directSkip.ok) {
+			expect(directSkip.value.items[0]!.status).toBe("skipped");
+		}
+
+		const completedActive = applyChecklistItemAction(
+			checklist,
+			{ type: "complete", itemId: "active" },
+			NOW,
+		);
+		expect(completedActive.ok).toBe(true);
+		const skippedActive = applyChecklistItemAction(
+			checklist,
+			{ type: "skip", itemId: "active" },
+			NOW,
+		);
+		expect(skippedActive.ok).toBe(true);
+
+		const pausedActive = applyChecklistItemAction(
+			checklist,
+			{ type: "pause", itemId: "active" },
+			NOW,
+		);
+		expect(pausedActive.ok).toBe(true);
+		if (pausedActive.ok) {
+			expect(pausedActive.value.items[3]).toMatchObject({
+				status: "todo",
+				id: "active",
+			});
+		}
 	});
 
 	test("rejects invalid actions", () => {
-		const checklist = makeChecklist();
+		const checklist = sample();
 		expect(
 			applyChecklistItemAction(
 				checklist,
 				{ type: "start", itemId: "missing" },
 				NOW,
 			),
-		).toEqual({
-			ok: false,
-			error: "Item not found.",
-		});
+		).toEqual({ ok: false, error: "Item not found." });
+		expect(
+			applyChecklistItemAction(checklist, { type: "start", itemId: "b" }, NOW),
+		).toEqual({ ok: false, error: "Item is locked." });
 		expect(
 			applyChecklistItemAction(
 				checklist,
-				{ type: "start", itemId: "item-3" },
+				{ type: "start", itemId: "done" },
 				NOW,
 			),
-		).toEqual({
-			ok: false,
-			error: "Item is locked.",
-		});
+		).toEqual({ ok: false, error: "Only todo items can be started." });
 		expect(
-			applyChecklistItemAction(
-				checklist,
-				{ type: "complete", itemId: "item-3" },
-				NOW,
-			),
-		).toEqual({
-			ok: false,
-			error: "Item is locked.",
-		});
-		expect(
-			applyChecklistItemAction(
-				checklist,
-				{ type: "skip", itemId: "item-3" },
-				NOW,
-			),
-		).toEqual({
-			ok: false,
-			error: "Item is locked.",
-		});
-		expect(
-			applyChecklistItemAction(
-				checklist,
-				{ type: "pause", itemId: "item-1" },
-				NOW,
-			),
+			applyChecklistItemAction(checklist, { type: "pause", itemId: "a" }, NOW),
 		).toEqual({
 			ok: false,
 			error: "Only in-progress items can be paused.",
 		});
-		const active = makeChecklist({
-			items: [
-				makeChecklistItem({
-					id: "item-1",
-					status: "in_progress",
-					stageId: "stage-1",
-				}),
-				makeChecklistItem({ id: "item-2", stageId: "stage-1" }),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2" }),
-			],
-		});
 		expect(
 			applyChecklistItemAction(
-				active,
-				{ type: "start", itemId: "item-1" },
+				checklist,
+				{ type: "complete", itemId: "b" },
 				NOW,
 			),
-		).toEqual({
-			ok: false,
-			error: "Only todo items can be started.",
-		});
-		const done = makeChecklist({
-			items: [
-				makeChecklistItem({ id: "item-1", status: "done", stageId: "stage-1" }),
-				makeChecklistItem({ id: "item-2", stageId: "stage-1" }),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2" }),
-			],
-		});
+		).toEqual({ ok: false, error: "Item is locked." });
 		expect(
 			applyChecklistItemAction(
-				done,
-				{ type: "complete", itemId: "item-1" },
+				checklist,
+				{ type: "complete", itemId: "done" },
 				NOW,
 			),
-		).toEqual({
-			ok: false,
-			error: "Item is already resolved.",
-		});
+		).toEqual({ ok: false, error: "Item is already resolved." });
 		expect(
-			applyChecklistItemAction(done, { type: "skip", itemId: "item-1" }, NOW),
-		).toEqual({
-			ok: false,
-			error: "Item is already resolved.",
-		});
+			applyChecklistItemAction(checklist, { type: "skip", itemId: "b" }, NOW),
+		).toEqual({ ok: false, error: "Item is locked." });
+		expect(
+			applyChecklistItemAction(
+				checklist,
+				{ type: "skip", itemId: "skipped" },
+				NOW,
+			),
+		).toEqual({ ok: false, error: "Item is already resolved." });
 	});
 
 	test("pause preserves the frozen flag", () => {
-		const checklist = makeChecklist({
+		const frozen = makeChecklist({
 			frozen: true,
-			items: [
-				makeChecklistItem({
-					id: "item-1",
-					status: "in_progress",
-					stageId: "stage-1",
-				}),
-				makeChecklistItem({ id: "item-2", stageId: "stage-1" }),
-				makeChecklistItem({ id: "item-3", stageId: "stage-2" }),
-			],
+			items: [makeChecklistItem({ id: "a", status: "in_progress" })],
 		});
 		const paused = applyChecklistItemAction(
-			checklist,
-			{ type: "pause", itemId: "item-1" },
+			frozen,
+			{ type: "pause", itemId: "a" },
 			NOW,
 		);
 		expect(paused.ok && paused.value.frozen).toBe(true);

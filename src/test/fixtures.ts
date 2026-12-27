@@ -36,55 +36,15 @@ export function makeTemplate(
 		id: "tpl-1",
 		name: "Release",
 		description: "Release checklist",
-		tags: [],
-		sequenceMode: "stages",
-		stages: [
-			{ id: "stage-1", name: "Stage 1" },
-			{ id: "stage-2", name: "Stage 2" },
-		],
 		items: [
-			{
-				id: "item-1",
-				title: "First",
-				description: "",
-				dependsOn: [],
-				stageId: "stage-1",
-			},
-			{
-				id: "item-2",
-				title: "Second",
-				description: "",
-				dependsOn: [],
-				stageId: "stage-1",
-			},
-			{
-				id: "item-3",
-				title: "Third",
-				description: "",
-				dependsOn: [],
-				stageId: "stage-2",
-			},
+			{ id: "item-1", title: "First", description: "", dependsOn: [] },
+			{ id: "item-2", title: "Second", description: "", dependsOn: [] },
+			{ id: "item-3", title: "Third", description: "", dependsOn: [] },
 		],
 		createdAt: NOW,
 		updatedAt: NOW,
 		...overrides,
 	};
-}
-
-export function makeQueueTemplate(
-	overrides: Partial<ChecklistTemplate> = {},
-): ChecklistTemplate {
-	return makeTemplate({
-		id: "tpl-queue",
-		name: "Queue",
-		sequenceMode: "queue",
-		stages: [],
-		items: [
-			{ id: "q-1", title: "One", description: "", dependsOn: [] },
-			{ id: "q-2", title: "Two", description: "", dependsOn: [] },
-		],
-		...overrides,
-	});
 }
 
 export function makeDagTemplate(
@@ -93,8 +53,6 @@ export function makeDagTemplate(
 	return makeTemplate({
 		id: "tpl-dag",
 		name: "DAG",
-		sequenceMode: "dag",
-		stages: [],
 		items: [
 			{ id: "d-1", title: "Root", description: "", dependsOn: [] },
 			{ id: "d-2", title: "Child A", description: "", dependsOn: ["d-1"] },
@@ -124,15 +82,10 @@ export function makeChecklist(overrides: Partial<Checklist> = {}): Checklist {
 		templateId: "tpl-1",
 		templateName: "Release",
 		frozen: false,
-		sequenceMode: "stages",
-		stages: [
-			{ id: "stage-1", name: "Stage 1" },
-			{ id: "stage-2", name: "Stage 2" },
-		],
 		items: [
-			makeChecklistItem({ id: "item-1", stageId: "stage-1", title: "First" }),
-			makeChecklistItem({ id: "item-2", stageId: "stage-1", title: "Second" }),
-			makeChecklistItem({ id: "item-3", stageId: "stage-2", title: "Third" }),
+			makeChecklistItem({ id: "item-1", title: "First" }),
+			makeChecklistItem({ id: "item-2", title: "Second" }),
+			makeChecklistItem({ id: "item-3", title: "Third" }),
 		],
 		...overrides,
 	};

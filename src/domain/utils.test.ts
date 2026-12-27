@@ -5,12 +5,9 @@ import { err, ok } from "./result";
 import { normalizeTag, parseTags } from "./tags";
 import {
 	formatLocalDate,
-	formatLocalDateTime,
 	isIsoDate,
 	isNonEmptyString,
 	isPositiveInt,
-	isTimeOfDay,
-	parseLocalDate,
 	parseOptionalNumber,
 } from "./validation";
 
@@ -56,27 +53,15 @@ describe("validation", () => {
 		expect(isIsoDate("27-12-2026")).toBe(false);
 	});
 
-	test("isTimeOfDay", () => {
-		expect(isTimeOfDay("00:00")).toBe(true);
-		expect(isTimeOfDay("23:59")).toBe(true);
-		expect(isTimeOfDay("24:00")).toBe(false);
-		expect(isTimeOfDay("9:00")).toBe(false);
-	});
-
 	test("parseOptionalNumber", () => {
 		expect(parseOptionalNumber("  ")).toBeUndefined();
 		expect(parseOptionalNumber(" 12 ")).toBe(12);
 		expect(Number.isNaN(parseOptionalNumber("abc"))).toBe(true);
 	});
 
-	test("local date helpers", () => {
-		const date = parseLocalDate("2026-03-05");
-		expect(formatLocalDate(date)).toBe("2026-03-05");
-		date.setHours(7, 4, 0, 0);
-		expect(formatLocalDateTime(date)).toBe("2026-03-05T07:04");
-		expect(formatLocalDateTime(new Date(2026, 10, 20, 15, 30))).toBe(
-			"2026-11-20T15:30",
-		);
+	test("formatLocalDate", () => {
+		expect(formatLocalDate(new Date(2026, 2, 5))).toBe("2026-03-05");
+		expect(formatLocalDate(new Date(2026, 10, 20))).toBe("2026-11-20");
 	});
 });
 

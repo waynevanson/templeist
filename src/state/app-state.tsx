@@ -4,7 +4,6 @@ import {
 	createEffect,
 	createSignal,
 	onCleanup,
-	onSettled,
 	type ParentProps,
 	useContext,
 } from "solid-js";
@@ -12,7 +11,6 @@ import { emptyState } from "../domain/defaults";
 import { createId } from "../domain/ids";
 import type { Result } from "../domain/result";
 import { createSampleTemplates } from "../domain/samples";
-import { materializeScheduledRuns } from "../domain/schedule";
 import {
 	parseTemplateJson,
 	parseWorkspaceJson,
@@ -119,11 +117,6 @@ export function AppStateProvider(props: ParentProps) {
 		return result;
 	};
 
-	const tick = () => {
-		const next = materializeScheduledRuns(current, new Date());
-		if (next.runs.length !== current.runs.length) commit(next);
-	};
-
 	const dismissError = () => setError(null);
 
 	const setTheme = (theme: ThemePreference) => {
@@ -190,21 +183,14 @@ export function AppStateProvider(props: ParentProps) {
 	};
 
 	const onPageHide = () => persistNow();
-	const onFocus = () => tick();
 
 	window.addEventListener("storage", onStorage);
 	window.addEventListener("pagehide", onPageHide);
-	window.addEventListener("focus", onFocus);
-	const intervalId = setInterval(tick, 60_000);
 	onCleanup(() => {
 		window.removeEventListener("storage", onStorage);
 		window.removeEventListener("pagehide", onPageHide);
-		window.removeEventListener("focus", onFocus);
-		clearInterval(intervalId);
 		if (saveTimer !== undefined) clearTimeout(saveTimer);
 	});
-
-	onSettled(() => tick());
 
 	let stopTheme: () => void = () => {};
 	createEffect(

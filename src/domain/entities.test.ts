@@ -362,7 +362,7 @@ describe("tasks", () => {
 
 describe("runs", () => {
 	test("startRun instantiates a checklist from a template", () => {
-		const template = makeTemplate({ tags: ["release"], projectId: "p1" });
+		const template = makeTemplate({ projectId: "p1" });
 		const state = makeState({ templates: [template] });
 		expect(startRun(state, "missing", "r-1", NOW)).toEqual({
 			ok: false,
@@ -374,7 +374,7 @@ describe("runs", () => {
 		expect(started.value.runs[0]).toMatchObject({
 			id: "r-1",
 			name: "Release",
-			tags: ["release"],
+			tags: [],
 			projectId: "p1",
 			createdAt: NOW,
 		});

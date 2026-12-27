@@ -6,7 +6,6 @@ import {
 	validateAppData,
 	workspaceFileSchema,
 } from "./schema";
-import { parseTags } from "./tags";
 import type { AppData, ChecklistTemplate, TemplateItem } from "./types";
 
 export function serializeWorkspace(state: AppData, now: string): string {
@@ -23,13 +22,11 @@ export function serializeWorkspace(state: AppData, now: string): string {
 }
 
 export function serializeTemplate(template: ChecklistTemplate): string {
-	const exported: Partial<ChecklistTemplate> = { ...template };
-	delete exported.lastScheduledOccurrence;
 	return JSON.stringify(
 		{
 			kind: "templeist.template",
 			schemaVersion: 1,
-			template: exported,
+			template,
 		},
 		null,
 		2,
@@ -74,40 +71,25 @@ export function parseTemplateJson(
 	const validated = validateTemplate(source);
 	if (!validated.ok) return validated;
 
-	const stageIdMap = new Map<string, string>();
-	const stages = source.stages.map((stage) => {
-		const id = context.nextId();
-		stageIdMap.set(stage.id, id);
-		return { id, name: stage.name };
-	});
 	const itemIdMap = new Map<string, string>();
 	for (const item of source.items) itemIdMap.set(item.id, context.nextId());
-	const items = source.items.map((item): TemplateItem => {
-		const next: TemplateItem = {
+	const items = source.items.map(
+		(item): TemplateItem => ({
 			id: itemIdMap.get(item.id)!,
 			title: item.title,
 			description: item.description,
 			dependsOn: item.dependsOn.map((dep) => itemIdMap.get(dep)!),
-		};
-		if (item.estimateMinutes !== undefined)
-			next.estimateMinutes = item.estimateMinutes;
-		if (item.stageId !== undefined)
-			next.stageId = stageIdMap.get(item.stageId)!;
-		return next;
-	});
+		}),
+	);
 
 	const result: ChecklistTemplate = {
 		id: context.nextId(),
 		name: source.name,
 		description: source.description,
-		tags: parseTags(source.tags),
-		sequenceMode: source.sequenceMode,
-		stages,
 		items,
 		createdAt: context.now,
 		updatedAt: context.now,
 	};
-	if (source.recurrence) result.recurrence = { ...source.recurrence };
 	if (
 		source.projectId !== undefined &&
 		context.projectIds.has(source.projectId)

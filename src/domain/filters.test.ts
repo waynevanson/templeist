@@ -146,19 +146,17 @@ describe("filterTemplates", () => {
 				id: "t2",
 				name: "Zeta",
 				description: "last",
-				tags: ["b"],
 				projectId: "p1",
 			}),
 			makeTemplate({
 				id: "t1",
 				name: "Alpha",
 				description: "first",
-				tags: ["a"],
 				projectId: "p2",
 			}),
 		],
 	});
-	const all = { query: "", projectId: "", tag: "" };
+	const all = { query: "", projectId: "" };
 
 	test("filters and sorts by name", () => {
 		expect(filterTemplates(state, all).map((t) => t.id)).toEqual(["t1", "t2"]);
@@ -168,10 +166,7 @@ describe("filterTemplates", () => {
 		expect(
 			filterTemplates(state, { ...all, projectId: "p1" }).map((t) => t.id),
 		).toEqual(["t2"]);
-		expect(
-			filterTemplates(state, { ...all, tag: "a" }).map((t) => t.id),
-		).toEqual(["t1"]);
-		expect(filterTemplates(state, { ...all, tag: "nope" })).toEqual([]);
+		expect(filterTemplates(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });
 
@@ -226,13 +221,12 @@ describe("filterRuns", () => {
 });
 
 describe("allTags", () => {
-	test("returns the sorted union of tags across entities", () => {
+	test("returns the sorted union of tags across tasks and runs", () => {
 		const state = makeState({
-			templates: [makeTemplate({ tags: ["zeta", "alpha"] })],
 			tasks: [makeTask({ tags: ["beta", "alpha"] })],
 			runs: [makeRun({ tags: ["gamma"] })],
 		});
-		expect(allTags(state)).toEqual(["alpha", "beta", "gamma", "zeta"]);
+		expect(allTags(state)).toEqual(["alpha", "beta", "gamma"]);
 	});
 });
 

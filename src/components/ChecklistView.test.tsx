@@ -13,56 +13,50 @@ function rowFor(container: HTMLElement, title: string): HTMLElement {
 }
 
 describe("ChecklistView", () => {
-	test("renders stage headings, progress, and all item states", () => {
+	test("renders progress, item states, and action buttons", () => {
 		const checklist: Checklist = makeChecklist({
 			items: [
 				makeChecklistItem({
 					id: "item-1",
-					stageId: "stage-1",
 					title: "Ready item",
 					description: "Ready description",
 					status: "todo",
-					estimateMinutes: 15,
 				}),
 				makeChecklistItem({
 					id: "item-2",
-					stageId: "stage-1",
 					title: "Active item",
 					status: "in_progress",
 				}),
 				makeChecklistItem({
 					id: "item-3",
-					stageId: "stage-2",
 					title: "Locked item",
 					status: "todo",
+					dependsOn: ["item-1"],
 				}),
 				makeChecklistItem({
 					id: "item-4",
-					stageId: "stage-2",
 					title: "Done item",
 					status: "done",
 				}),
 				makeChecklistItem({
 					id: "item-5",
-					stageId: "stage-2",
 					title: "Skipped item",
 					status: "skipped",
 				}),
 			],
 		});
 		const onAction = vi.fn();
-		const { getByText, container } = render(() => (
+		const { getByText, queryByText, container } = render(() => (
 			<ChecklistView checklist={checklist} onAction={onAction} />
 		));
 
 		expect(getByText("2 / 5 completed")).toBeInTheDocument();
-		expect(getByText("Stage 1")).toBeInTheDocument();
-		expect(getByText("Stage 2")).toBeInTheDocument();
+		expect(queryByText("Stage 1")).not.toBeInTheDocument();
 
 		const readyRow = rowFor(container, "Ready item");
 		expect(readyRow).toHaveTextContent("Ready");
-		expect(readyRow).toHaveTextContent("15 min");
 		expect(readyRow).toHaveTextContent("Ready description");
+		expect(readyRow).not.toHaveTextContent("min");
 		expect(
 			within(readyRow).getByRole("button", { name: "Start" }),
 		).toBeEnabled();
@@ -87,7 +81,6 @@ describe("ChecklistView", () => {
 
 		const activeRow = rowFor(container, "Active item");
 		expect(activeRow).toHaveTextContent("In progress");
-		expect(activeRow).not.toHaveTextContent("min");
 		expect(
 			within(activeRow).getByRole("button", { name: "Start" }),
 		).toBeDisabled();
@@ -130,79 +123,29 @@ describe("ChecklistView", () => {
 		}
 	});
 
-	test("unlocks items in later stages once earlier stages resolve", () => {
+	test("unlocks items only when all dependencies resolve", () => {
 		const checklist: Checklist = makeChecklist({
 			items: [
+				makeChecklistItem({ id: "done", title: "Done dep", status: "done" }),
 				makeChecklistItem({
-					id: "item-1",
-					stageId: "stage-1",
-					status: "done",
-				}),
-				makeChecklistItem({
-					id: "item-2",
-					stageId: "stage-1",
+					id: "skipped",
+					title: "Skipped dep",
 					status: "skipped",
 				}),
 				makeChecklistItem({
-					id: "item-3",
-					stageId: "stage-2",
+					id: "ready",
 					title: "Now ready",
-				}),
-			],
-		});
-		const { container } = render(() => (
-			<ChecklistView checklist={checklist} onAction={() => {}} />
-		));
-
-		const row = rowFor(container, "Now ready");
-		expect(row).toHaveTextContent("Ready");
-		expect(within(row).getByRole("button", { name: "Start" })).toBeEnabled();
-	});
-
-	test("renders queue checklists as a flat list with FIFO readiness", () => {
-		const checklist: Checklist = makeChecklist({
-			sequenceMode: "queue",
-			stages: [],
-			items: [
-				makeChecklistItem({ id: "q-1", title: "Queue first" }),
-				makeChecklistItem({ id: "q-2", title: "Queue second" }),
-				makeChecklistItem({
-					id: "q-3",
-					title: "Queue done",
-					status: "done",
-				}),
-			],
-		});
-		const onAction = vi.fn();
-		const { container, queryByText } = render(() => (
-			<ChecklistView checklist={checklist} onAction={onAction} />
-		));
-
-		expect(queryByText("Stage 1")).not.toBeInTheDocument();
-		const firstRow = rowFor(container, "Queue first");
-		expect(firstRow).toHaveTextContent("Ready");
-		expect(rowFor(container, "Queue second")).toHaveTextContent("Locked");
-		expect(rowFor(container, "Queue done")).toHaveTextContent("Done");
-
-		fireEvent.click(within(firstRow).getByRole("button", { name: "Start" }));
-		expect(onAction).toHaveBeenCalledWith({ type: "start", itemId: "q-1" });
-	});
-
-	test("renders DAG checklists with dependency-based readiness", () => {
-		const checklist: Checklist = makeChecklist({
-			sequenceMode: "dag",
-			stages: [],
-			items: [
-				makeChecklistItem({ id: "d-1", title: "DAG root" }),
-				makeChecklistItem({
-					id: "d-2",
-					title: "DAG child",
-					dependsOn: ["d-1"],
+					dependsOn: ["done", "skipped"],
 				}),
 				makeChecklistItem({
-					id: "d-3",
-					title: "DAG skip",
-					status: "skipped",
+					id: "active",
+					title: "Still working",
+					status: "in_progress",
+				}),
+				makeChecklistItem({
+					id: "waiting",
+					title: "Still locked",
+					dependsOn: ["active"],
 				}),
 			],
 		});
@@ -211,12 +154,17 @@ describe("ChecklistView", () => {
 			<ChecklistView checklist={checklist} onAction={onAction} />
 		));
 
-		const rootRow = rowFor(container, "DAG root");
-		expect(rootRow).toHaveTextContent("Ready");
-		expect(rowFor(container, "DAG child")).toHaveTextContent("Locked");
-		expect(rowFor(container, "DAG skip")).toHaveTextContent("Skipped");
+		const readyRow = rowFor(container, "Now ready");
+		expect(readyRow).toHaveTextContent("Ready");
+		expect(
+			within(readyRow).getByRole("button", { name: "Start" }),
+		).toBeEnabled();
+		expect(rowFor(container, "Still locked")).toHaveTextContent("Locked");
 
-		fireEvent.click(within(rootRow).getByRole("button", { name: "Complete" }));
-		expect(onAction).toHaveBeenCalledWith({ type: "complete", itemId: "d-1" });
+		fireEvent.click(within(readyRow).getByRole("button", { name: "Complete" }));
+		expect(onAction).toHaveBeenCalledWith({
+			type: "complete",
+			itemId: "ready",
+		});
 	});
 });

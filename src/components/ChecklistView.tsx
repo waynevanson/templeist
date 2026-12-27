@@ -1,4 +1,4 @@
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import {
 	checklistProgress,
 	deriveAvailability,
@@ -39,11 +39,6 @@ function ChecklistItemRow(props: {
 					<span class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
 						{label()}
 					</span>
-					<Show when={props.item.estimateMinutes !== undefined}>
-						<span class="ml-2 text-xs text-slate-500">
-							{props.item.estimateMinutes} min
-						</span>
-					</Show>
 				</div>
 				<div class="flex gap-1">
 					<button
@@ -104,49 +99,17 @@ export default function ChecklistView(props: ChecklistViewProps) {
 			<p class="text-sm text-slate-600 dark:text-slate-300">
 				{progress().resolved} / {progress().total} completed
 			</p>
-			<Show
-				when={props.checklist.sequenceMode === "stages"}
-				fallback={
-					<ul class="space-y-2">
-						<For each={props.checklist.items}>
-							{(item) => (
-								<ChecklistItemRow
-									item={item}
-									ready={availability()[item.id] === "ready"}
-									onAction={props.onAction}
-								/>
-							)}
-						</For>
-					</ul>
-				}
-			>
-				<div class="space-y-4">
-					<For each={props.checklist.stages}>
-						{(stage) => (
-							<section class="space-y-2">
-								<h3 class="text-sm font-semibold uppercase tracking-wide text-slate-500">
-									{stage.name}
-								</h3>
-								<ul class="space-y-2">
-									<For
-										each={props.checklist.items.filter(
-											(item) => item.stageId === stage.id,
-										)}
-									>
-										{(item) => (
-											<ChecklistItemRow
-												item={item}
-												ready={availability()[item.id] === "ready"}
-												onAction={props.onAction}
-											/>
-										)}
-									</For>
-								</ul>
-							</section>
-						)}
-					</For>
-				</div>
-			</Show>
+			<ul class="space-y-2">
+				<For each={props.checklist.items}>
+					{(item) => (
+						<ChecklistItemRow
+							item={item}
+							ready={availability()[item.id] === "ready"}
+							onAction={props.onAction}
+						/>
+					)}
+				</For>
+			</ul>
 		</div>
 	);
 }

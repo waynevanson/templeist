@@ -4,24 +4,11 @@ import { err, ok, type Result } from "./result";
 import { validateTask } from "./tasks";
 import type { AppData } from "./types";
 
-const stageSchema = v.object({
-	id: v.string(),
-	name: v.string(),
-});
-
 const templateItemSchema = v.object({
 	id: v.string(),
 	title: v.string(),
 	description: v.string(),
-	estimateMinutes: v.optional(v.number()),
-	stageId: v.optional(v.string()),
 	dependsOn: v.array(v.string()),
-});
-
-const recurrenceSchema = v.object({
-	frequency: v.picklist(["daily", "weekly", "monthly"]),
-	startDate: v.string(),
-	timeOfDay: v.string(),
 });
 
 export const templateSchema = v.object({
@@ -29,12 +16,7 @@ export const templateSchema = v.object({
 	name: v.string(),
 	description: v.string(),
 	projectId: v.optional(v.string()),
-	tags: v.array(v.string()),
-	sequenceMode: v.picklist(["stages", "queue", "dag"]),
-	stages: v.array(stageSchema),
 	items: v.array(templateItemSchema),
-	recurrence: v.optional(recurrenceSchema),
-	lastScheduledOccurrence: v.optional(v.string()),
 	createdAt: v.string(),
 	updatedAt: v.string(),
 });
@@ -43,8 +25,6 @@ export const checklistItemSchema = v.object({
 	id: v.string(),
 	title: v.string(),
 	description: v.string(),
-	estimateMinutes: v.optional(v.number()),
-	stageId: v.optional(v.string()),
 	dependsOn: v.array(v.string()),
 	status: v.picklist(["todo", "in_progress", "done", "skipped"]),
 	notes: v.string(),
@@ -56,8 +36,6 @@ export const checklistSchema = v.object({
 	templateId: v.string(),
 	templateName: v.string(),
 	frozen: v.boolean(),
-	sequenceMode: v.picklist(["stages", "queue", "dag"]),
-	stages: v.array(stageSchema),
 	items: v.array(checklistItemSchema),
 });
 
@@ -90,7 +68,6 @@ const runSchema = v.object({
 	tags: v.array(v.string()),
 	dueDate: v.optional(v.string()),
 	checklist: checklistSchema,
-	scheduledFor: v.optional(v.string()),
 	createdAt: v.string(),
 });
 

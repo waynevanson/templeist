@@ -27,42 +27,31 @@ import type { AppData, ChecklistTemplate } from "./types";
 function richState(): AppData {
 	const template = makeTemplate({
 		projectId: "p1",
-		tags: ["release", "eng"],
 		items: [
 			{
 				id: "item-1",
 				title: "First",
 				description: "D",
-				estimateMinutes: 15,
 				dependsOn: [],
-				stageId: "stage-1",
 			},
 			{
 				id: "item-2",
 				title: "Second",
 				description: "",
-				dependsOn: [],
-				stageId: "stage-1",
+				dependsOn: ["item-1"],
 			},
 			{
 				id: "item-3",
 				title: "Third",
 				description: "",
-				dependsOn: [],
-				stageId: "stage-2",
+				dependsOn: ["item-1"],
 			},
 		],
-		recurrence: {
-			frequency: "weekly",
-			startDate: "2026-01-05",
-			timeOfDay: "09:00",
-		},
-		lastScheduledOccurrence: "2026-01-05T09:00",
 	});
 	const baseChecklist = makeChecklist({
 		items: makeChecklist().items.map((item, index) => ({
 			...item,
-			...(index === 0 ? { estimateMinutes: 10, startedAt: NOW } : {}),
+			...(index === 0 ? { startedAt: NOW } : {}),
 			...(index === 1 ? { completedAt: NOW, notes: "done" } : {}),
 		})),
 	});
@@ -87,7 +76,6 @@ function richState(): AppData {
 				projectId: "p1",
 				tags: ["release"],
 				dueDate: "2026-12-30",
-				scheduledFor: NOW,
 				checklist: baseChecklist,
 			}),
 		],
@@ -118,6 +106,56 @@ describe("schema parsing", () => {
 		const invalid = parsePersistedStateObject({ schemaVersion: 2 });
 		expect(invalid.ok).toBe(false);
 		if (!invalid.ok) expect(invalid.error).toMatch(/^Invalid saved data: /);
+	});
+
+	test("strips legacy template and checklist fields from older saved data", () => {
+		const legacy = {
+			schemaVersion: 1,
+			savedAt: NOW,
+			projects: [],
+			templates: [
+				{
+					id: "tpl-1",
+					name: "Legacy",
+					description: "",
+					tags: ["old"],
+					sequenceMode: "stages",
+					stages: [{ id: "stage-1", name: "Stage 1" }],
+					items: [
+						{
+							id: "item-1",
+							title: "One",
+							description: "",
+							estimateMinutes: 10,
+							stageId: "stage-1",
+							dependsOn: [],
+						},
+					],
+					recurrence: {
+						frequency: "daily",
+						startDate: "2026-01-01",
+						timeOfDay: "09:00",
+					},
+					lastScheduledOccurrence: "2026-01-01T09:00",
+					createdAt: NOW,
+					updatedAt: NOW,
+				},
+			],
+			tasks: [],
+			runs: [],
+			preferences: { theme: "system" },
+		};
+		const parsed = parsePersistedStateObject(legacy);
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.value.templates[0]).toEqual({
+			id: "tpl-1",
+			name: "Legacy",
+			description: "",
+			items: [{ id: "item-1", title: "One", description: "", dependsOn: [] }],
+			createdAt: NOW,
+			updatedAt: NOW,
+		});
 	});
 
 	test("validateAppData checks templates and tasks", () => {
@@ -176,46 +214,38 @@ function richStateWith(patch: Partial<AppData>): AppData {
 }
 
 describe("template transfer", () => {
-	test("exports without system schedule state", () => {
-		const template = makeTemplate({
-			lastScheduledOccurrence: "2026-12-27T09:00",
-		});
+	test("serializes a template envelope", () => {
+		const template = makeTemplate();
 		const raw = serializeTemplate(template);
 		const envelope = JSON.parse(raw) as {
 			kind: string;
+			schemaVersion: number;
 			template: Record<string, unknown>;
 		};
-		expect(envelope.kind).toBe("templeist.template");
-		expect(envelope.template).not.toHaveProperty("lastScheduledOccurrence");
+		expect(envelope).toMatchObject({
+			kind: "templeist.template",
+			schemaVersion: 1,
+		});
+		expect(envelope.template).toMatchObject({ name: "Release" });
 	});
 
-	test("imports a stages template with fresh ids and optional fields", () => {
+	test("imports a template with fresh ids and remapped dependencies", () => {
 		const source = makeTemplate({
 			projectId: "p1",
-			tags: [" Work ", "work", "Urgent"],
 			items: [
 				{
-					id: "item-1",
+					id: "a",
 					title: "First",
 					description: "D",
-					estimateMinutes: 15,
 					dependsOn: [],
-					stageId: "stage-1",
 				},
 				{
-					id: "item-2",
+					id: "b",
 					title: "Second",
 					description: "",
-					dependsOn: [],
-					stageId: "stage-2",
+					dependsOn: ["a"],
 				},
 			],
-			recurrence: {
-				frequency: "monthly",
-				startDate: "2026-01-31",
-				timeOfDay: "08:00",
-			},
-			lastScheduledOccurrence: "2026-01-31T08:00",
 		});
 		const ids = seqIds("imp");
 		const result = parseTemplateJson(serializeTemplate(source), {
@@ -226,51 +256,23 @@ describe("template transfer", () => {
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 		const imported = result.value;
-		expect(imported.id).toBe("imp-5");
-		expect(imported.stages).toEqual([
-			{ id: "imp-1", name: "Stage 1" },
-			{ id: "imp-2", name: "Stage 2" },
-		]);
-		expect(imported.items[0]).toMatchObject({
+		expect(imported).toEqual({
 			id: "imp-3",
-			stageId: "imp-1",
-			estimateMinutes: 15,
-		});
-		expect(imported.items[1]).toMatchObject({ id: "imp-4", stageId: "imp-2" });
-		expect(imported.items[1]).not.toHaveProperty("estimateMinutes");
-		expect(imported.tags).toEqual(["work", "urgent"]);
-		expect(imported.projectId).toBe("p1");
-		expect(imported.recurrence).toEqual(source.recurrence);
-		expect(imported).not.toHaveProperty("lastScheduledOccurrence");
-		expect(imported.createdAt).toBe(NOW);
-	});
-
-	test("imports queue and dag templates, drops missing projects, omits recurrence", () => {
-		const stageLess = makeTemplate({
-			id: "tpl-dag",
-			name: "DAG",
-			sequenceMode: "dag",
-			stages: [],
+			name: "Release",
+			description: "Release checklist",
+			projectId: "p1",
 			items: [
-				{ id: "a", title: "A", description: "", dependsOn: [] },
-				{ id: "b", title: "B", description: "", dependsOn: ["a"] },
+				{ id: "imp-1", title: "First", description: "D", dependsOn: [] },
+				{
+					id: "imp-2",
+					title: "Second",
+					description: "",
+					dependsOn: ["imp-1"],
+				},
 			],
-			recurrence: undefined,
+			createdAt: NOW,
+			updatedAt: NOW,
 		});
-		delete stageLess.projectId;
-		const result = parseTemplateJson(serializeTemplate(stageLess), {
-			now: NOW,
-			nextId: seqIds("d"),
-			projectIds: new Set(["other"]),
-		});
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
-		expect(result.value.sequenceMode).toBe("dag");
-		expect(result.value.items[1]!.dependsOn).toEqual([
-			result.value.items[0]!.id,
-		]);
-		expect(result.value).not.toHaveProperty("projectId");
-		expect(result.value).not.toHaveProperty("recurrence");
 	});
 
 	test("imports a template whose project is missing from the workspace", () => {
@@ -308,9 +310,8 @@ describe("template transfer", () => {
 test("imported template remains valid", () => {
 	const source: ChecklistTemplate = makeDagTemplate({
 		projectId: "p1",
-		tags: ["x"],
 		items: [
-			makeTemplateItem({ id: "a", title: "A", estimateMinutes: 5 }),
+			makeTemplateItem({ id: "a", title: "A" }),
 			makeTemplateItem({ id: "b", title: "B", dependsOn: ["a"] }),
 		],
 	});

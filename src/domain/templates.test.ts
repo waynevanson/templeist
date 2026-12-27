@@ -2,51 +2,35 @@ import { describe, expect, test } from "vitest";
 import {
 	makeChecklist,
 	makeDagTemplate,
-	makeQueueTemplate,
 	makeRun,
 	makeState,
 	makeTask,
 	makeTemplate,
+	makeTemplateItem,
 	NOW,
 	seqIds,
 } from "../test/fixtures";
 import { instantiateChecklist } from "./checklists";
 import {
-	addStage,
 	addTemplate,
 	addTemplateItem,
 	createEmptyTemplate,
 	deleteTemplate,
-	moveStage,
 	moveTemplateItem,
-	removeStage,
 	removeTemplateItem,
-	renameStage,
 	replaceTemplateItem,
 	setTemplateProject,
-	setTemplateRecurrence,
-	setTemplateSequenceMode,
 	updateTemplate,
-	withEstimate,
 } from "./templates";
 
 describe("createEmptyTemplate", () => {
-	test("creates a stages template with one stage and item", () => {
+	test("creates a template with one empty item", () => {
 		const template = createEmptyTemplate(NOW, seqIds("e"));
-		expect(template).toMatchObject({
-			id: "e-3",
+		expect(template).toEqual({
+			id: "e-2",
 			name: "",
-			sequenceMode: "stages",
-			stages: [{ id: "e-1", name: "Stage 1" }],
-			items: [
-				{
-					id: "e-2",
-					title: "",
-					description: "",
-					dependsOn: [],
-					stageId: "e-1",
-				},
-			],
+			description: "",
+			items: [{ id: "e-1", title: "", description: "", dependsOn: [] }],
 			createdAt: NOW,
 			updatedAt: NOW,
 		});
@@ -56,8 +40,7 @@ describe("createEmptyTemplate", () => {
 describe("addTemplate / updateTemplate / deleteTemplate", () => {
 	test("addTemplate validates and rejects duplicate ids", () => {
 		const template = makeTemplate();
-		const added = addTemplate(makeState(), template);
-		expect(added).toEqual({
+		expect(addTemplate(makeState(), template)).toEqual({
 			ok: true,
 			value: makeState({ templates: [template] }),
 		});
@@ -155,109 +138,42 @@ describe("addTemplate / updateTemplate / deleteTemplate", () => {
 });
 
 describe("template structure helpers", () => {
-	test("moveStage moves stages and bounds checks", () => {
+	test("moveTemplateItem validates and reorders with clamping", () => {
 		const template = makeTemplate();
-		expect(moveStage(template, "missing", 1)).toBe(template);
-		expect(moveStage(template, "stage-1", -1)).toBe(template);
-		expect(moveStage(template, "stage-2", 1)).toBe(template);
-		const moved = moveStage(template, "stage-1", 1);
-		expect(moved.stages.map((s) => s.id)).toEqual(["stage-2", "stage-1"]);
-		expect(moveStage(moved, "stage-1", -1).stages.map((s) => s.id)).toEqual([
-			"stage-1",
-			"stage-2",
-		]);
-	});
-
-	test("moveTemplateItem validates and reorders in stages mode", () => {
-		const template = makeTemplate();
-		expect(moveTemplateItem(template, "missing", "stage-1", 0)).toBe(template);
-		expect(moveTemplateItem(template, "item-1", undefined, 0)).toBe(template);
-		expect(moveTemplateItem(template, "item-1", "nope", 0)).toBe(template);
-
-		const within = moveTemplateItem(template, "item-1", "stage-1", 1);
-		expect(within.items.map((i) => i.id)).toEqual([
-			"item-2",
-			"item-1",
-			"item-3",
-		]);
-
-		const across = moveTemplateItem(template, "item-1", "stage-2", 99);
-		expect(across.items.map((i) => i.id)).toEqual([
-			"item-2",
-			"item-3",
-			"item-1",
-		]);
-		expect(across.items.find((i) => i.id === "item-1")!.stageId).toBe(
-			"stage-2",
-		);
-
-		const clampedLow = moveTemplateItem(template, "item-2", "stage-1", -5);
-		expect(clampedLow.items.map((i) => i.id)).toEqual([
-			"item-2",
-			"item-1",
-			"item-3",
-		]);
-
-		const emptyStage = {
-			...template,
-			stages: [...template.stages, { id: "stage-3", name: "Stage 3" }],
-		};
-		const intoEmpty = moveTemplateItem(emptyStage, "item-1", "stage-3", 0);
-		expect(intoEmpty.items.at(-1)!.id).toBe("item-1");
-		expect(intoEmpty.items.at(-1)!.stageId).toBe("stage-3");
-	});
-
-	test("moveTemplateItem reorders queue and dag items", () => {
-		const queue = makeQueueTemplate();
-		const moved = moveTemplateItem(queue, "q-1", undefined, 1);
-		expect(moved.items.map((i) => i.id)).toEqual(["q-2", "q-1"]);
+		expect(moveTemplateItem(template, "missing", 0)).toBe(template);
 		expect(
-			moveTemplateItem(queue, "q-2", undefined, -1).items.map((i) => i.id),
-		).toEqual(["q-2", "q-1"]);
+			moveTemplateItem(template, "item-1", 1).items.map((i) => i.id),
+		).toEqual(["item-2", "item-1", "item-3"]);
 		expect(
-			moveTemplateItem(queue, "q-2", undefined, 99).items.map((i) => i.id),
-		).toEqual(["q-1", "q-2"]);
+			moveTemplateItem(template, "item-1", 99).items.map((i) => i.id),
+		).toEqual(["item-2", "item-3", "item-1"]);
+		expect(
+			moveTemplateItem(template, "item-2", -5).items.map((i) => i.id),
+		).toEqual(["item-2", "item-1", "item-3"]);
 		const dag = makeDagTemplate();
-		expect(
-			moveTemplateItem(dag, "d-1", undefined, 3).items.map((i) => i.id),
-		).toEqual(["d-2", "d-3", "d-4", "d-1"]);
-	});
-
-	test("addStage / removeStage", () => {
-		const template = makeTemplate();
-		const added = addStage(template, { id: "stage-3", name: "Stage 3" });
-		expect(added.stages.map((s) => s.id)).toEqual([
-			"stage-1",
-			"stage-2",
-			"stage-3",
+		expect(moveTemplateItem(dag, "d-1", 3).items.map((i) => i.id)).toEqual([
+			"d-2",
+			"d-3",
+			"d-4",
+			"d-1",
 		]);
-		const removed = removeStage(added, "stage-2");
-		expect(removed.stages.map((s) => s.id)).toEqual(["stage-1", "stage-3"]);
-		expect(removed.items.map((i) => i.id)).toEqual(["item-1", "item-2"]);
 	});
 
-	test("addTemplateItem assigns stage only when given", () => {
-		const template = makeQueueTemplate();
-		const withStage = addTemplateItem(
+	test("addTemplateItem appends and resets dependencies", () => {
+		const template = makeTemplate();
+		const next = addTemplateItem(
 			template,
-			{ id: "q-3", title: "Three", description: "", dependsOn: ["q-1"] },
-			"stage-1",
+			makeTemplateItem({ id: "item-4", title: "Four", dependsOn: ["item-1"] }),
 		);
-		expect(withStage.items.at(-1)).toMatchObject({
-			id: "q-3",
-			stageId: "stage-1",
+		expect(next.items.at(-1)).toEqual({
+			id: "item-4",
+			title: "Four",
+			description: "",
 			dependsOn: [],
 		});
-		const withoutStage = addTemplateItem(
-			template,
-			{ id: "q-4", title: "Four", description: "", dependsOn: ["q-1"] },
-			undefined,
-		);
-		expect(withoutStage.items.at(-1)).not.toHaveProperty("stageId");
-		expect(withoutStage.items.at(-1)!.dependsOn).toEqual([]);
 	});
 
-	test("removeTemplateItem removes dependents references", () => {
+	test("removeTemplateItem removes dependent references", () => {
 		const dag = makeDagTemplate();
 		const removed = removeTemplateItem(dag, "d-2");
 		expect(removed.items.map((i) => i.id)).toEqual(["d-1", "d-3", "d-4"]);
@@ -277,84 +193,14 @@ describe("template structure helpers", () => {
 		const next = replaceTemplateItem(template, replacement);
 		expect(next.items[1]).toEqual(replacement);
 		expect(next.items[1]).not.toBe(replacement);
+		expect(next.items[1]!.dependsOn).not.toBe(replacement.dependsOn);
 		expect(next.items[0]).toBe(template.items[0]);
 	});
 
-	test("renameStage renames only the matching stage", () => {
+	test("setTemplateProject sets and clears projectId", () => {
 		const template = makeTemplate();
-		const next = renameStage(template, "stage-2", "Renamed");
-		expect(next.stages).toEqual([
-			{ id: "stage-1", name: "Stage 1" },
-			{ id: "stage-2", name: "Renamed" },
-		]);
-	});
-
-	test("setTemplateSequenceMode converts between modes", () => {
-		const queue = makeQueueTemplate({
-			items: [
-				{ id: "q-1", title: "One", description: "", dependsOn: ["x"] },
-				{ id: "q-2", title: "Two", description: "", dependsOn: [] },
-			],
-		});
-		const toStages = setTemplateSequenceMode(queue, "stages", seqIds("s"));
-		expect(toStages.sequenceMode).toBe("stages");
-		expect(toStages.stages).toEqual([{ id: "s-1", name: "Stage 1" }]);
-		expect(
-			toStages.items.every(
-				(i) => i.stageId === "s-1" && i.dependsOn.length === 0,
-			),
-		).toBe(true);
-
-		const stagesToStages = setTemplateSequenceMode(
-			makeTemplate(),
-			"stages",
-			seqIds("unused"),
-		);
-		expect(stagesToStages.stages).toHaveLength(2);
-		expect(stagesToStages.items[0]!.stageId).toBe("stage-1");
-
-		const toQueue = setTemplateSequenceMode(
-			makeTemplate(),
-			"queue",
-			seqIds("unused"),
-		);
-		expect(toQueue.sequenceMode).toBe("queue");
-		expect(toQueue.stages).toEqual([]);
-		expect(
-			toQueue.items.every((i) => !("stageId" in i) && i.dependsOn.length === 0),
-		).toBe(true);
-
-		const toDag = setTemplateSequenceMode(
-			makeTemplate(),
-			"dag",
-			seqIds("unused"),
-		);
-		expect(toDag.sequenceMode).toBe("dag");
-		expect(toDag.stages).toEqual([]);
-		expect(toDag.items.every((i) => !("stageId" in i))).toBe(true);
-	});
-
-	test("field helpers handle add, update, and clear", () => {
-		const item = { id: "i", title: "T", description: "", dependsOn: [] };
-		const estimated = withEstimate(item, 10);
-		expect(estimated.estimateMinutes).toBe(10);
-		expect(withEstimate(estimated, undefined)).not.toHaveProperty(
-			"estimateMinutes",
-		);
-
-		const template = makeTemplate();
-		const rule = {
-			frequency: "daily" as const,
-			startDate: "2026-01-01",
-			timeOfDay: "09:00",
-		};
-		expect(setTemplateRecurrence(template, rule).recurrence).toEqual(rule);
-		expect(
-			setTemplateRecurrence(setTemplateRecurrence(template, rule), undefined),
-		).not.toHaveProperty("recurrence");
-
-		expect(setTemplateProject(template, "p1").projectId).toBe("p1");
 		const withProject = setTemplateProject(template, "p1");
+		expect(withProject.projectId).toBe("p1");
 		expect(setTemplateProject(withProject, "")).not.toHaveProperty("projectId");
 	});
 

@@ -5,15 +5,9 @@ import type {
 	ChecklistTemplate,
 	ItemStatus,
 	RunStatus,
-	Stage,
 	TemplateItem,
 } from "./types";
-import {
-	isIsoDate,
-	isNonEmptyString,
-	isPositiveInt,
-	isTimeOfDay,
-} from "./validation";
+import { isNonEmptyString } from "./validation";
 
 export type Availability = "ready" | "locked";
 export type ItemAction = {
@@ -25,12 +19,8 @@ export function isTerminalStatus(status: ItemStatus): boolean {
 	return status === "done" || status === "skipped";
 }
 
-export function cloneStages(stages: Stage[]): Stage[] {
-	return stages.map((stage) => ({ ...stage }));
-}
-
 function itemFromTemplate(item: TemplateItem): ChecklistItem {
-	const result: ChecklistItem = {
+	return {
 		id: item.id,
 		title: item.title,
 		description: item.description,
@@ -38,10 +28,6 @@ function itemFromTemplate(item: TemplateItem): ChecklistItem {
 		status: "todo",
 		notes: "",
 	};
-	if (item.estimateMinutes !== undefined)
-		result.estimateMinutes = item.estimateMinutes;
-	if (item.stageId !== undefined) result.stageId = item.stageId;
-	return result;
 }
 
 export function instantiateChecklist(template: ChecklistTemplate): Checklist {
@@ -49,8 +35,6 @@ export function instantiateChecklist(template: ChecklistTemplate): Checklist {
 		templateId: template.id,
 		templateName: template.name,
 		frozen: false,
-		sequenceMode: template.sequenceMode,
-		stages: cloneStages(template.stages),
 		items: template.items.map(itemFromTemplate),
 	};
 }
@@ -67,8 +51,6 @@ export function syncChecklistFromTemplate(
 	return {
 		...checklist,
 		templateName: template.name,
-		sequenceMode: template.sequenceMode,
-		stages: cloneStages(template.stages),
 		items: template.items.map((item) => {
 			const next = itemFromTemplate(item);
 			next.notes = previousNotes.get(item.id) ?? "";
@@ -117,60 +99,16 @@ export function validateTemplate(
 		if (!isNonEmptyString(item.title)) return err("Every item needs a title.");
 		if (itemIds.has(item.id)) return err("Item ids must be unique.");
 		itemIds.add(item.id);
-		if (
-			item.estimateMinutes !== undefined &&
-			!isPositiveInt(item.estimateMinutes)
-		) {
-			return err("Estimate must be a positive whole number.");
+	}
+	for (const item of template.items) {
+		for (const dep of item.dependsOn) {
+			if (!itemIds.has(dep)) return err("Dependency refers to a missing item.");
+			if (dep === item.id) return err("An item cannot depend on itself.");
 		}
 	}
-
-	if (template.sequenceMode === "stages") {
-		if (template.stages.length === 0) return err("Add at least one stage.");
-		const stageIds = new Set<string>();
-		for (const stage of template.stages) {
-			if (!isNonEmptyString(stage.name))
-				return err("Every stage needs a name.");
-			if (stageIds.has(stage.id)) return err("Stage ids must be unique.");
-			stageIds.add(stage.id);
-		}
-		for (const item of template.items) {
-			if (item.stageId === undefined)
-				return err("Every item must belong to a stage.");
-			if (!stageIds.has(item.stageId))
-				return err("Item refers to a missing stage.");
-			if (item.dependsOn.length > 0)
-				return err("Dependencies are only allowed in DAG mode.");
-		}
-	} else {
-		if (template.stages.length > 0)
-			return err("Stages are only allowed in stages mode.");
-		for (const item of template.items) {
-			if (item.stageId !== undefined)
-				return err("Stage assignment is only allowed in stages mode.");
-			if (template.sequenceMode === "queue") {
-				if (item.dependsOn.length > 0)
-					return err("Dependencies are only allowed in DAG mode.");
-			} else {
-				for (const dep of item.dependsOn) {
-					if (!itemIds.has(dep))
-						return err("Dependency refers to a missing item.");
-					if (dep === item.id) return err("An item cannot depend on itself.");
-				}
-			}
-		}
-		if (template.sequenceMode === "dag" && hasDependencyCycle(template.items)) {
-			return err("Dependencies must not form a cycle.");
-		}
+	if (hasDependencyCycle(template.items)) {
+		return err("Dependencies must not form a cycle.");
 	}
-
-	if (template.recurrence) {
-		if (!isIsoDate(template.recurrence.startDate))
-			return err("Schedule start date is invalid.");
-		if (!isTimeOfDay(template.recurrence.timeOfDay))
-			return err("Schedule time is invalid.");
-	}
-
 	return ok(template);
 }
 
@@ -178,34 +116,18 @@ export function deriveAvailability(
 	checklist: Checklist,
 ): Record<string, Availability> {
 	const availability: Record<string, Availability> = {};
-	for (const item of checklist.items) availability[item.id] = "locked";
-
-	if (checklist.sequenceMode === "stages") {
-		for (const stage of checklist.stages) {
-			const stageItems = checklist.items.filter(
-				(item) => item.stageId === stage.id,
-			);
-			if (stageItems.every((item) => isTerminalStatus(item.status))) continue;
-			for (const item of stageItems) {
-				if (item.status === "todo") availability[item.id] = "ready";
-			}
-			break;
+	const byId = new Map(checklist.items.map((item) => [item.id, item]));
+	for (const item of checklist.items) {
+		if (item.status !== "todo") {
+			availability[item.id] = "locked";
+			continue;
 		}
-	} else if (checklist.sequenceMode === "queue") {
-		const next = checklist.items.find((item) => !isTerminalStatus(item.status));
-		if (next && next.status === "todo") availability[next.id] = "ready";
-	} else {
-		const byId = new Map(checklist.items.map((item) => [item.id, item]));
-		for (const item of checklist.items) {
-			if (item.status !== "todo") continue;
-			if (
-				item.dependsOn.every((id) => isTerminalStatus(byId.get(id)!.status))
-			) {
-				availability[item.id] = "ready";
-			}
-		}
+		availability[item.id] = item.dependsOn.every((id) =>
+			isTerminalStatus(byId.get(id)!.status),
+		)
+			? "ready"
+			: "locked";
 	}
-
 	return availability;
 }
 

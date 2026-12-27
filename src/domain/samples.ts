@@ -4,110 +4,77 @@ function sampleItem(
 	id: string,
 	title: string,
 	description: string,
-	estimateMinutes: number,
-	stageId?: string,
+	dependsOn: string[] = [],
 ): TemplateItem {
-	const item: TemplateItem = {
-		id,
-		title,
-		description,
-		estimateMinutes,
-		dependsOn: [],
-	};
-	if (stageId !== undefined) item.stageId = stageId;
-	return item;
+	return { id, title, description, dependsOn };
 }
 
 export function createSampleTemplates(
 	now: string,
 	nextId: () => string,
 ): ChecklistTemplate[] {
-	const prepStage = nextId();
-	const verifyStage = nextId();
-	const publishStage = nextId();
+	const changelogId = nextId();
+	const testsId = nextId();
+	const bumpId = nextId();
+	const buildId = nextId();
+	const smokeId = nextId();
+	const publishId = nextId();
 
 	const release: ChecklistTemplate = {
 		id: nextId(),
 		name: "Release a version",
-		description: "A staged checklist for shipping a release.",
-		tags: ["release", "engineering"],
-		sequenceMode: "stages",
-		stages: [
-			{ id: prepStage, name: "Prepare" },
-			{ id: verifyStage, name: "Verify" },
-			{ id: publishStage, name: "Publish" },
-		],
+		description: "A dependency graph for shipping a release.",
 		items: [
 			sampleItem(
-				nextId(),
+				changelogId,
 				"Update changelog",
 				"Summarize user-facing changes.",
-				20,
-				prepStage,
 			),
+			sampleItem(testsId, "Run test suite", "All tests must pass."),
+			sampleItem(bumpId, "Bump version", "Update the version number."),
 			sampleItem(
-				nextId(),
-				"Run test suite",
-				"All tests must pass.",
-				15,
-				prepStage,
-			),
-			sampleItem(
-				nextId(),
-				"Bump version",
-				"Update the version number.",
-				5,
-				prepStage,
-			),
-			sampleItem(
-				nextId(),
+				buildId,
 				"Build artifacts",
 				"Produce the distribution files.",
-				10,
-				verifyStage,
+				[changelogId, testsId, bumpId],
 			),
-			sampleItem(
-				nextId(),
-				"Smoke test",
-				"Check the built app manually.",
-				15,
-				verifyStage,
-			),
-			sampleItem(
-				nextId(),
-				"Tag and publish",
-				"Create the tag and publish.",
-				10,
-				publishStage,
-			),
+			sampleItem(smokeId, "Smoke test", "Check the built app manually.", [
+				buildId,
+			]),
+			sampleItem(publishId, "Tag and publish", "Create the tag and publish.", [
+				smokeId,
+			]),
 		],
 		createdAt: now,
 		updatedAt: now,
 	};
 
+	const inboxId = nextId();
+	const prioritiesId = nextId();
+	const blockId = nextId();
+
 	const queue: ChecklistTemplate = {
 		id: nextId(),
 		name: "Daily reset",
 		description: "A short ordered routine to start the day.",
-		tags: ["routine"],
-		sequenceMode: "queue",
-		stages: [],
 		items: [
-			sampleItem(nextId(), "Clear inbox", "Process new messages.", 10),
+			sampleItem(inboxId, "Clear inbox", "Process new messages."),
 			sampleItem(
-				nextId(),
+				prioritiesId,
 				"Pick three priorities",
 				"Choose the day’s focus.",
-				5,
+				[inboxId],
 			),
-			sampleItem(nextId(), "Plan the first block", "Schedule deep work.", 10),
+			sampleItem(blockId, "Plan the first block", "Schedule deep work.", [
+				prioritiesId,
+			]),
 		],
 		createdAt: now,
 		updatedAt: now,
 	};
 
 	const designId = nextId();
-	const buildId = nextId();
+	const buildSiteId = nextId();
 	const contentId = nextId();
 	const launchId = nextId();
 	const announceId = nextId();
@@ -115,43 +82,32 @@ export function createSampleTemplates(
 		designId,
 		"Design the page",
 		"Sketch layout and content.",
-		60,
 	);
 	const build = sampleItem(
-		buildId,
+		buildSiteId,
 		"Build the page",
 		"Implement the design.",
-		120,
+		[designId],
 	);
-	build.dependsOn = [designId];
 	const content = sampleItem(
 		contentId,
 		"Draft launch copy",
 		"Write the announcement.",
-		30,
 	);
-	const launch = sampleItem(
-		launchId,
-		"Deploy site",
-		"Publish to production.",
-		20,
-	);
-	launch.dependsOn = [buildId];
+	const launch = sampleItem(launchId, "Deploy site", "Publish to production.", [
+		buildSiteId,
+	]);
 	const announce = sampleItem(
 		announceId,
 		"Announce launch",
 		"Share with the audience.",
-		15,
+		[contentId, launchId],
 	);
-	announce.dependsOn = [contentId, launchId];
 
 	const launchTemplate: ChecklistTemplate = {
 		id: nextId(),
 		name: "Launch a website",
 		description: "A dependency graph with parallel branches.",
-		tags: ["marketing", "engineering"],
-		sequenceMode: "dag",
-		stages: [],
 		items: [design, build, content, launch, announce],
 		createdAt: now,
 		updatedAt: now,

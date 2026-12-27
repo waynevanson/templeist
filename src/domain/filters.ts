@@ -18,7 +18,6 @@ export interface TaskFilters {
 export interface TemplateFilters {
 	query: string;
 	projectId: string;
-	tag: string;
 }
 
 export interface RunFilters {
@@ -95,8 +94,7 @@ export function filterTemplates(
 		.filter(
 			(template) =>
 				matchesQuery(filters.query, [template.name, template.description]) &&
-				matchesProject(template.projectId, filters.projectId) &&
-				matchesTag(template.tags, filters.tag),
+				matchesProject(template.projectId, filters.projectId),
 		)
 		.toSorted((a, b) => a.name.localeCompare(b.name));
 }
@@ -120,8 +118,6 @@ export function filterRuns(
 
 export function allTags(state: AppData): string[] {
 	const tags = new Set<string>();
-	for (const template of state.templates)
-		for (const tag of template.tags) tags.add(tag);
 	for (const task of state.tasks) for (const tag of task.tags) tags.add(tag);
 	for (const run of state.runs) for (const tag of run.tags) tags.add(tag);
 	return [...tags].toSorted((a, b) => a.localeCompare(b));

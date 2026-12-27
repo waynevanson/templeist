@@ -2,7 +2,6 @@ export type Id = string;
 export type IsoDateTime = string;
 export type IsoDate = string;
 
-export type SequenceMode = "stages" | "queue" | "dag";
 export type ItemStatus = "todo" | "in_progress" | "done" | "skipped";
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type ThemePreference = "light" | "dark" | "system";
@@ -14,17 +13,10 @@ export interface Project {
 	createdAt: IsoDateTime;
 }
 
-export interface Stage {
-	id: Id;
-	name: string;
-}
-
 export interface ChecklistItem {
 	id: Id;
 	title: string;
 	description: string;
-	estimateMinutes?: number;
-	stageId?: Id;
 	dependsOn: Id[];
 	status: ItemStatus;
 	notes: string;
@@ -34,22 +26,14 @@ export interface ChecklistItem {
 
 export type TemplateItem = Pick<
 	ChecklistItem,
-	"id" | "title" | "description" | "estimateMinutes" | "stageId" | "dependsOn"
+	"id" | "title" | "description" | "dependsOn"
 >;
 
 export interface Checklist {
 	templateId: Id;
 	templateName: string;
 	frozen: boolean;
-	sequenceMode: SequenceMode;
-	stages: Stage[];
 	items: ChecklistItem[];
-}
-
-export interface RecurrenceRule {
-	frequency: "daily" | "weekly" | "monthly";
-	startDate: IsoDate;
-	timeOfDay: string;
 }
 
 export interface ChecklistTemplate {
@@ -57,12 +41,7 @@ export interface ChecklistTemplate {
 	name: string;
 	description: string;
 	projectId?: Id;
-	tags: string[];
-	sequenceMode: SequenceMode;
-	stages: Stage[];
 	items: TemplateItem[];
-	recurrence?: RecurrenceRule;
-	lastScheduledOccurrence?: string;
 	createdAt: IsoDateTime;
 	updatedAt: IsoDateTime;
 }
@@ -90,7 +69,6 @@ export interface ChecklistRun {
 	tags: string[];
 	dueDate?: IsoDate;
 	checklist: Checklist;
-	scheduledFor?: IsoDateTime;
 	createdAt: IsoDateTime;
 }
 

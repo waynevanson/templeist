@@ -1,27 +1,17 @@
 import { syncChecklistFromTemplate, validateTemplate } from "./checklists";
 import { err, ok, type Result } from "./result";
-import type {
-	AppData,
-	ChecklistTemplate,
-	RecurrenceRule,
-	Stage,
-	TemplateItem,
-} from "./types";
+import type { AppData, ChecklistTemplate, TemplateItem } from "./types";
 
 export function createEmptyTemplate(
 	now: string,
 	nextId: () => string,
 ): ChecklistTemplate {
-	const stageId = nextId();
 	const itemId = nextId();
 	return {
 		id: nextId(),
 		name: "",
 		description: "",
-		tags: [],
-		sequenceMode: "stages",
-		stages: [{ id: stageId, name: "Stage 1" }],
-		items: [{ id: itemId, title: "", description: "", dependsOn: [], stageId }],
+		items: [{ id: itemId, title: "", description: "", dependsOn: [] }],
 		createdAt: now,
 		updatedAt: now,
 	};
@@ -90,53 +80,13 @@ export function deleteTemplate(state: AppData, templateId: string): AppData {
 	return { ...state, templates, runs, tasks };
 }
 
-export function moveStage(
-	template: ChecklistTemplate,
-	stageId: string,
-	delta: -1 | 1,
-): ChecklistTemplate {
-	const index = template.stages.findIndex((stage) => stage.id === stageId);
-	if (index < 0) return template;
-	const target = index + delta;
-	if (target < 0 || target >= template.stages.length) return template;
-	const stages = [...template.stages];
-	const [stage] = stages.splice(index, 1);
-	stages.splice(target, 0, stage!);
-	return { ...template, stages };
-}
-
 export function moveTemplateItem(
 	template: ChecklistTemplate,
 	itemId: string,
-	targetStageId: string | undefined,
 	targetIndex: number,
 ): ChecklistTemplate {
 	const item = template.items.find((candidate) => candidate.id === itemId);
 	if (!item) return template;
-
-	if (template.sequenceMode === "stages") {
-		if (targetStageId === undefined) return template;
-		if (!template.stages.some((stage) => stage.id === targetStageId))
-			return template;
-		const remaining = template.items.filter(
-			(candidate) => candidate.id !== itemId,
-		);
-		const targetItems = remaining.filter(
-			(candidate) => candidate.stageId === targetStageId,
-		);
-		const index = Math.max(0, Math.min(targetIndex, targetItems.length));
-		const moved: TemplateItem = { ...item, stageId: targetStageId };
-		const ordered: TemplateItem[] = [];
-		for (const stage of template.stages) {
-			const inStage = remaining.filter(
-				(candidate) => candidate.stageId === stage.id,
-			);
-			if (stage.id === targetStageId) inStage.splice(index, 0, moved);
-			ordered.push(...inStage);
-		}
-		return { ...template, items: ordered };
-	}
-
 	const remaining = template.items.filter(
 		(candidate) => candidate.id !== itemId,
 	);
@@ -145,29 +95,11 @@ export function moveTemplateItem(
 	return { ...template, items: remaining };
 }
 
-export function addStage(
-	template: ChecklistTemplate,
-	stage: Stage,
-): ChecklistTemplate {
-	return { ...template, stages: [...template.stages, stage] };
-}
-
-export function removeStage(
-	template: ChecklistTemplate,
-	stageId: string,
-): ChecklistTemplate {
-	const stages = template.stages.filter((stage) => stage.id !== stageId);
-	const items = template.items.filter((item) => item.stageId !== stageId);
-	return { ...template, stages, items };
-}
-
 export function addTemplateItem(
 	template: ChecklistTemplate,
 	item: TemplateItem,
-	stageId: string | undefined,
 ): ChecklistTemplate {
 	const nextItem: TemplateItem = { ...item, dependsOn: [] };
-	if (stageId !== undefined) nextItem.stageId = stageId;
 	return { ...template, items: [...template.items, nextItem] };
 }
 
@@ -190,19 +122,6 @@ export function removeTemplateItem(
 	};
 }
 
-export function renameStage(
-	template: ChecklistTemplate,
-	stageId: string,
-	name: string,
-): ChecklistTemplate {
-	return {
-		...template,
-		stages: template.stages.map((stage) =>
-			stage.id === stageId ? { ...stage, name } : stage,
-		),
-	};
-}
-
 export function replaceTemplateItem(
 	template: ChecklistTemplate,
 	updated: TemplateItem,
@@ -215,52 +134,6 @@ export function replaceTemplateItem(
 				: item,
 		),
 	};
-}
-
-export function setTemplateSequenceMode(
-	template: ChecklistTemplate,
-	sequenceMode: ChecklistTemplate["sequenceMode"],
-	nextId: () => string,
-): ChecklistTemplate {
-	if (sequenceMode === "stages") {
-		const stages =
-			template.stages.length > 0
-				? template.stages.map((stage) => ({ ...stage }))
-				: [{ id: nextId(), name: "Stage 1" }];
-		const firstStageId = stages[0]!.id;
-		const items = template.items.map((item) => {
-			const next: TemplateItem = { ...item, dependsOn: [] };
-			next.stageId = next.stageId ?? firstStageId;
-			return next;
-		});
-		return { ...template, sequenceMode, stages, items };
-	}
-	const items = template.items.map((item) => {
-		const next: TemplateItem = { ...item, dependsOn: [] };
-		delete next.stageId;
-		return next;
-	});
-	return { ...template, sequenceMode, stages: [], items };
-}
-
-export function withEstimate(
-	item: TemplateItem,
-	estimateMinutes: number | undefined,
-): TemplateItem {
-	const next: TemplateItem = { ...item };
-	if (estimateMinutes === undefined) delete next.estimateMinutes;
-	else next.estimateMinutes = estimateMinutes;
-	return next;
-}
-
-export function setTemplateRecurrence(
-	template: ChecklistTemplate,
-	recurrence: RecurrenceRule | undefined,
-): ChecklistTemplate {
-	const next: ChecklistTemplate = { ...template };
-	if (recurrence === undefined) delete next.recurrence;
-	else next.recurrence = recurrence;
-	return next;
 }
 
 export function setTemplateProject(
