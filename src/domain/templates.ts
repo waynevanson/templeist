@@ -1,6 +1,12 @@
 import { syncChecklistFromTemplate, validateTemplate } from "./checklists";
 import { err, ok, type Result } from "./result";
-import type { AppData, ChecklistTemplate, Stage, TemplateItem } from "./types";
+import type {
+	AppData,
+	ChecklistTemplate,
+	RecurrenceRule,
+	Stage,
+	TemplateItem,
+} from "./types";
 
 export function createEmptyTemplate(
 	now: string,
@@ -235,4 +241,34 @@ export function setTemplateSequenceMode(
 		return next;
 	});
 	return { ...template, sequenceMode, stages: [], items };
+}
+
+export function withEstimate(
+	item: TemplateItem,
+	estimateMinutes: number | undefined,
+): TemplateItem {
+	const next: TemplateItem = { ...item };
+	if (estimateMinutes === undefined) delete next.estimateMinutes;
+	else next.estimateMinutes = estimateMinutes;
+	return next;
+}
+
+export function setTemplateRecurrence(
+	template: ChecklistTemplate,
+	recurrence: RecurrenceRule | undefined,
+): ChecklistTemplate {
+	const next: ChecklistTemplate = { ...template };
+	if (recurrence === undefined) delete next.recurrence;
+	else next.recurrence = recurrence;
+	return next;
+}
+
+export function setTemplateProject(
+	template: ChecklistTemplate,
+	projectId: string,
+): ChecklistTemplate {
+	const next: ChecklistTemplate = { ...template };
+	if (projectId === "") delete next.projectId;
+	else next.projectId = projectId;
+	return next;
 }

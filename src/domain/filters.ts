@@ -52,6 +52,10 @@ export function isOverdue(dueDate: string, today: string): boolean {
 	return dueDate < today;
 }
 
+export function isTaskOverdue(task: Task, today: string): boolean {
+	return task.dueDate !== undefined && isOverdue(task.dueDate, today);
+}
+
 const TASK_STATUS_RANK: Record<TaskStatus, number> = {
 	todo: 0,
 	in_progress: 1,

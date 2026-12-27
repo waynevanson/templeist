@@ -23,8 +23,11 @@ import {
 	removeTemplateItem,
 	renameStage,
 	replaceTemplateItem,
+	setTemplateProject,
+	setTemplateRecurrence,
 	setTemplateSequenceMode,
 	updateTemplate,
+	withEstimate,
 } from "./templates";
 
 describe("createEmptyTemplate", () => {
@@ -329,6 +332,30 @@ describe("template structure helpers", () => {
 		expect(toDag.sequenceMode).toBe("dag");
 		expect(toDag.stages).toEqual([]);
 		expect(toDag.items.every((i) => !("stageId" in i))).toBe(true);
+	});
+
+	test("field helpers handle add, update, and clear", () => {
+		const item = { id: "i", title: "T", description: "", dependsOn: [] };
+		const estimated = withEstimate(item, 10);
+		expect(estimated.estimateMinutes).toBe(10);
+		expect(withEstimate(estimated, undefined)).not.toHaveProperty(
+			"estimateMinutes",
+		);
+
+		const template = makeTemplate();
+		const rule = {
+			frequency: "daily" as const,
+			startDate: "2026-01-01",
+			timeOfDay: "09:00",
+		};
+		expect(setTemplateRecurrence(template, rule).recurrence).toEqual(rule);
+		expect(
+			setTemplateRecurrence(setTemplateRecurrence(template, rule), undefined),
+		).not.toHaveProperty("recurrence");
+
+		expect(setTemplateProject(template, "p1").projectId).toBe("p1");
+		const withProject = setTemplateProject(template, "p1");
+		expect(setTemplateProject(withProject, "")).not.toHaveProperty("projectId");
 	});
 
 	test("instantiateChecklist snapshot is independent of the template", () => {

@@ -11,6 +11,7 @@ import {
 	isPositiveInt,
 	isTimeOfDay,
 	parseLocalDate,
+	parseOptionalNumber,
 } from "./validation";
 
 describe("tags", () => {
@@ -60,6 +61,12 @@ describe("validation", () => {
 		expect(isTimeOfDay("23:59")).toBe(true);
 		expect(isTimeOfDay("24:00")).toBe(false);
 		expect(isTimeOfDay("9:00")).toBe(false);
+	});
+
+	test("parseOptionalNumber", () => {
+		expect(parseOptionalNumber("  ")).toBeUndefined();
+		expect(parseOptionalNumber(" 12 ")).toBe(12);
+		expect(Number.isNaN(parseOptionalNumber("abc"))).toBe(true);
 	});
 
 	test("local date helpers", () => {

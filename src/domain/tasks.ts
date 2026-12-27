@@ -36,6 +36,33 @@ export function buildTask(input: TaskInput, now: string, id: string): Task {
 	return task;
 }
 
+export interface TaskFieldsInput {
+	title: string;
+	description: string;
+	notes: string;
+	projectId: string;
+	tags: string[];
+	dueDate: string;
+	estimateMinutes: number | undefined;
+}
+
+export function withTaskFields(task: Task, input: TaskFieldsInput): Task {
+	const next: Task = {
+		...task,
+		title: input.title,
+		description: input.description,
+		notes: input.notes,
+		tags: input.tags,
+	};
+	if (input.projectId === "") delete next.projectId;
+	else next.projectId = input.projectId;
+	if (input.dueDate === "") delete next.dueDate;
+	else next.dueDate = input.dueDate;
+	if (input.estimateMinutes === undefined) delete next.estimateMinutes;
+	else next.estimateMinutes = input.estimateMinutes;
+	return next;
+}
+
 export function validateTask(task: Task): Result<Task> {
 	if (!isNonEmptyString(task.title)) return err("Task title is required.");
 	if (task.dueDate !== undefined && !isIsoDate(task.dueDate)) {

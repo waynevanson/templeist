@@ -1,12 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
-	makeChecklist,
 	makeRun,
 	makeState,
 	makeTask,
 	makeTemplate,
 	NOW,
-	seqIds,
 } from "../test/fixtures";
 import { addProject, deleteProject, renameProject } from "./projects";
 import {
@@ -25,6 +23,7 @@ import {
 	setTaskStatus,
 	updateTask,
 	validateTask,
+	withTaskFields,
 } from "./tasks";
 
 const LATER = "2026-12-28T00:00:00.000Z";
@@ -149,6 +148,46 @@ describe("tasks", () => {
 		expect(minimal).not.toHaveProperty("projectId");
 		expect(minimal).not.toHaveProperty("dueDate");
 		expect(minimal).not.toHaveProperty("estimateMinutes");
+	});
+
+	test("withTaskFields sets and clears optional fields", () => {
+		const task = makeTask({
+			projectId: "p1",
+			dueDate: "2026-12-31",
+			estimateMinutes: 10,
+		});
+		const cleared = withTaskFields(task, {
+			title: "New",
+			description: "Desc",
+			notes: "Notes",
+			projectId: "",
+			tags: ["a"],
+			dueDate: "",
+			estimateMinutes: undefined,
+		});
+		expect(cleared).toMatchObject({
+			title: "New",
+			description: "Desc",
+			notes: "Notes",
+			tags: ["a"],
+		});
+		expect(cleared).not.toHaveProperty("projectId");
+		expect(cleared).not.toHaveProperty("dueDate");
+		expect(cleared).not.toHaveProperty("estimateMinutes");
+		const filled = withTaskFields(task, {
+			title: "New",
+			description: "",
+			notes: "",
+			projectId: "p2",
+			tags: [],
+			dueDate: "2027-01-01",
+			estimateMinutes: 20,
+		});
+		expect(filled).toMatchObject({
+			projectId: "p2",
+			dueDate: "2027-01-01",
+			estimateMinutes: 20,
+		});
 	});
 
 	test("validateTask checks title, due date, and estimate", () => {
@@ -325,21 +364,11 @@ describe("runs", () => {
 	test("startRun instantiates a checklist from a template", () => {
 		const template = makeTemplate({ tags: ["release"], projectId: "p1" });
 		const state = makeState({ templates: [template] });
-		expect(
-			startRun(state, "missing", {
-				now: NOW,
-				nowDate: new Date(NOW),
-				nextId: seqIds("r"),
-			}),
-		).toEqual({
+		expect(startRun(state, "missing", "r-1", NOW)).toEqual({
 			ok: false,
 			error: "Template not found.",
 		});
-		const started = startRun(state, "tpl-1", {
-			now: NOW,
-			nowDate: new Date(NOW),
-			nextId: seqIds("r"),
-		});
+		const started = startRun(state, "tpl-1", "r-1", NOW);
 		expect(started.ok).toBe(true);
 		if (!started.ok) return;
 		expect(started.value.runs[0]).toMatchObject({
@@ -357,11 +386,8 @@ describe("runs", () => {
 		const noProject = startRun(
 			makeState({ templates: [makeTemplate()] }),
 			"tpl-1",
-			{
-				now: NOW,
-				nowDate: new Date(NOW),
-				nextId: seqIds("r"),
-			},
+			"r-2",
+			NOW,
 		);
 		expect(noProject.ok && noProject.value.runs[0]).not.toHaveProperty(
 			"projectId",

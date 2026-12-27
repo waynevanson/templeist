@@ -5,7 +5,7 @@ import {
 } from "./checklists";
 import { err, ok, type Result } from "./result";
 import { parseTags } from "./tags";
-import type { AppData, ChecklistRun, MutationContext } from "./types";
+import type { AppData, ChecklistRun } from "./types";
 import { isIsoDate, isNonEmptyString } from "./validation";
 
 export interface RunMetaInput {
@@ -18,18 +18,19 @@ export interface RunMetaInput {
 export function startRun(
 	state: AppData,
 	templateId: string,
-	context: MutationContext,
+	runId: string,
+	now: string,
 ): Result<AppData> {
 	const template = state.templates.find(
 		(candidate) => candidate.id === templateId,
 	);
 	if (!template) return err("Template not found.");
 	const run: ChecklistRun = {
-		id: context.nextId(),
+		id: runId,
 		name: template.name,
 		tags: [...template.tags],
 		checklist: instantiateChecklist(template),
-		createdAt: context.now,
+		createdAt: now,
 	};
 	if (template.projectId !== undefined) run.projectId = template.projectId;
 	return ok({ ...state, runs: [...state.runs, run] });

@@ -71,6 +71,10 @@ export function AppStateProvider(props: ParentProps) {
 	const [state, setState] = createSignal<AppData>(initial);
 	let current = initial;
 	const [error, setError] = createSignal<string | null>(initialError);
+	// Never overwrite data saved by a newer schema version unless the user
+	// explicitly replaces the workspace (reset/import) or another tab writes
+	// compatible data.
+	let readOnly = loadResult.status === "unsupported";
 
 	let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -79,6 +83,7 @@ export function AppStateProvider(props: ParentProps) {
 			clearTimeout(saveTimer);
 			saveTimer = undefined;
 		}
+		if (readOnly) return;
 		const saved = saveState(
 			window.localStorage,
 			current,
@@ -89,6 +94,7 @@ export function AppStateProvider(props: ParentProps) {
 	};
 
 	const scheduleSave = () => {
+		if (readOnly) return;
 		if (saveTimer !== undefined) clearTimeout(saveTimer);
 		saveTimer = setTimeout(() => {
 			saveTimer = undefined;
@@ -129,11 +135,17 @@ export function AppStateProvider(props: ParentProps) {
 		commit({ ...current, templates: [...current.templates, ...samples] });
 	};
 
-	const resetAll = () => commit(emptyState());
+	const resetAll = () => {
+		readOnly = false;
+		commit(emptyState());
+	};
 
 	const importWorkspace = (raw: string): Result<AppData> => {
 		const result = parseWorkspaceJson(raw);
-		if (result.ok) commit(result.value);
+		if (result.ok) {
+			readOnly = false;
+			commit(result.value);
+		}
 		return result;
 	};
 
@@ -169,6 +181,7 @@ export function AppStateProvider(props: ParentProps) {
 		const parsed = parseStateJson(event.newValue);
 		if (parsed.ok) {
 			current = parsed.value;
+			readOnly = false;
 			setState(parsed.value);
 			setError(null);
 		} else {

@@ -44,3 +44,8 @@ export function formatLocalDateTime(date: Date): string {
 	const minutes = String(date.getMinutes()).padStart(2, "0");
 	return `${formatLocalDate(date)}T${hours}:${minutes}`;
 }
+
+export function parseOptionalNumber(raw: string): number | undefined {
+	const trimmed = raw.trim();
+	return trimmed === "" ? undefined : Number(trimmed);
+}

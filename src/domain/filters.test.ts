@@ -14,6 +14,7 @@ import {
 	filterTasks,
 	filterTemplates,
 	isOverdue,
+	isTaskOverdue,
 	matchesQuery,
 } from "./filters";
 
@@ -31,6 +32,10 @@ describe("isOverdue", () => {
 	test("compares iso dates", () => {
 		expect(isOverdue("2026-01-01", "2026-01-02")).toBe(true);
 		expect(isOverdue("2026-01-02", "2026-01-02")).toBe(false);
+		expect(
+			isTaskOverdue(makeTask({ dueDate: "2026-01-01" }), "2026-01-02"),
+		).toBe(true);
+		expect(isTaskOverdue(makeTask(), "2026-01-02")).toBe(false);
 	});
 });
 
