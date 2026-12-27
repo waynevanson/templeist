@@ -360,7 +360,7 @@ describe("TasksPage", () => {
 				state: tasksState(),
 			});
 		expect(
-			queryByRole("button", { name: "Set Ready" }),
+			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 		check(
 			within(rowFor(container, "First task")).getByLabelText(
@@ -375,16 +375,22 @@ describe("TasksPage", () => {
 			true,
 		);
 		expect(getByText("2 selected")).toBeInTheDocument();
-		expect(getByRole("group", { name: "Bulk actions" }).parentElement).toBe(
+		const bulkGroup = getByRole("group", { name: "Bulk actions" });
+		expect(bulkGroup.parentElement).toBe(
 			within(container).getByLabelText("Search tasks").parentElement,
 		);
-
+		const bulkToggle = () =>
+			within(bulkGroup).getByRole("checkbox", { name: "Done" });
 		const doneCheckbox = (title: string) =>
 			within(rowFor(container, title)).getByRole("checkbox", {
 				name: "Done",
 			});
 
-		click(getByRole("button", { name: "Set Completed" }));
+		expect(bulkToggle()).toHaveAttribute("aria-checked", "false");
+		expect(bulkToggle().querySelector('path[d="M5.5 8h5"]')).toBeNull();
+
+		click(bulkToggle());
+		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Another task")).toHaveAttribute(
 			"aria-checked",
@@ -392,7 +398,8 @@ describe("TasksPage", () => {
 		);
 		expect(doneCheckbox("Blocked task")).toBeEnabled();
 
-		click(getByRole("button", { name: "Set Ready" }));
+		click(bulkToggle());
+		expect(bulkToggle()).toHaveAttribute("aria-checked", "false");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "false");
 		expect(doneCheckbox("Another task")).toHaveAttribute(
 			"aria-checked",
@@ -400,7 +407,12 @@ describe("TasksPage", () => {
 		);
 		expect(doneCheckbox("Blocked task")).toBeDisabled();
 
-		click(getByRole("button", { name: "Set Completed" }));
+		click(doneCheckbox("First task"));
+		expect(bulkToggle()).toHaveAttribute("aria-checked", "mixed");
+		expect(bulkToggle().querySelector('path[d="M5.5 8h5"]')).not.toBeNull();
+
+		click(bulkToggle());
+		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Another task")).toHaveAttribute(
 			"aria-checked",
@@ -428,7 +440,7 @@ describe("TasksPage", () => {
 		click(getByRole("button", { name: "Clear selection" }));
 		expect(queryByText("1 selected")).not.toBeInTheDocument();
 		expect(
-			queryByRole("button", { name: "Set Ready" }),
+			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 	});
 
@@ -443,7 +455,8 @@ describe("TasksPage", () => {
 			),
 			true,
 		);
-		click(getByRole("button", { name: "Set Completed" }));
+		const bulkGroup = getByRole("group", { name: "Bulk actions" });
+		click(within(bulkGroup).getByRole("checkbox", { name: "Done" }));
 		expect(getByRole("alert")).toHaveTextContent("Task is locked.");
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("checkbox", {
@@ -451,16 +464,14 @@ describe("TasksPage", () => {
 			}),
 		).toHaveAttribute("aria-checked", "false");
 
-		click(getByRole("button", { name: "Set Ready" }));
-		expect(queryByRole("alert")).not.toBeInTheDocument();
-
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
 				name: "Right join First task",
 			}),
 		);
+		expect(queryByRole("alert")).not.toBeInTheDocument();
 		expect(
-			queryByRole("button", { name: "Set Ready" }),
+			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 	});
 
@@ -496,7 +507,7 @@ describe("TasksPage", () => {
 			queryByRole("link", { name: "Another task" }),
 		).not.toBeInTheDocument();
 		expect(
-			queryByRole("button", { name: "Set Ready" }),
+			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 
 		window.dispatchEvent(new Event("pagehide"));

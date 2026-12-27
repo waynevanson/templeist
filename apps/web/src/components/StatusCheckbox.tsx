@@ -9,7 +9,9 @@ const STATUS_CHECKED_CLASS =
 const STATUS_UNCHECKED_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
 
-export function StatusIcon(props: { status: TaskStatus }) {
+export type StatusIconStatus = TaskStatus | "indeterminate";
+
+export function StatusIcon(props: { status: StatusIconStatus }) {
 	return (
 		<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 			<circle cx="8" cy="8" r="5.75" stroke="currentColor" stroke-width="1.5" />
@@ -20,6 +22,14 @@ export function StatusIcon(props: { status: TaskStatus }) {
 					stroke-width="1.5"
 					stroke-linecap="round"
 					stroke-linejoin="round"
+				/>
+			</Show>
+			<Show when={props.status === "indeterminate"}>
+				<path
+					d="M5.5 8h5"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
 				/>
 			</Show>
 		</svg>

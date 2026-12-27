@@ -20,6 +20,13 @@ import {
 import type { TaskStatus } from "../domain/types";
 import { useAppState } from "../state/app-state";
 
+const BULK_ACTION_CLASS =
+	"inline-flex aspect-square h-9 w-9 items-center justify-center transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
+const BULK_ACTION_IDLE_CLASS =
+	"text-slate-600 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700";
+const BULK_ACTION_DONE_CLASS =
+	"bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800";
+
 export default function TasksPage() {
 	const app = useAppState();
 	const [newTitle, setNewTitle] = createSignal("");
@@ -41,6 +48,16 @@ export default function TasksPage() {
 			status: status(),
 		}),
 	);
+	const selectedTasks = createMemo(() =>
+		app.state().tasks.filter((task) => selectedIds().includes(task.id)),
+	);
+	const selectedStatus = (): TaskStatus | "indeterminate" => {
+		const tasks = selectedTasks();
+		const doneCount = tasks.filter((task) => task.status === "done").length;
+		if (doneCount === 0) return "todo";
+		if (doneCount === tasks.length) return "done";
+		return "indeterminate";
+	};
 
 	const createTask = (event: Event) => {
 		event.preventDefault();
@@ -80,7 +97,9 @@ export default function TasksPage() {
 		setBulkError("");
 	};
 
-	const setSelectedStatus = (nextStatus: TaskStatus) => {
+	const toggleSelectedStatus = () => {
+		const nextStatus: TaskStatus =
+			selectedStatus() === "done" ? "todo" : "done";
 		const result = app.apply((state, ctx) =>
 			setTasksStatus(state, selectedIds(), nextStatus, ctx.now),
 		);
@@ -191,33 +210,37 @@ export default function TasksPage() {
 						<div
 							role="group"
 							aria-label="Bulk actions"
-							class="inline-flex items-stretch divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+							class="inline-flex items-stretch divide-x divide-slate-300 border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							<span class="inline-flex items-center px-2 py-1.5 text-xs font-medium tabular-nums">
+							<span class="inline-flex items-center px-3 text-sm font-medium tabular-nums">
 								{selectedIds().length} selected
 							</span>
 							<button
 								type="button"
-								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-								aria-label="Set Ready"
-								title="Set Ready"
-								onClick={() => setSelectedStatus("todo")}
+								role="checkbox"
+								class={[
+									BULK_ACTION_CLASS,
+									{
+										[BULK_ACTION_DONE_CLASS]: selectedStatus() === "done",
+										[BULK_ACTION_IDLE_CLASS]: selectedStatus() !== "done",
+									},
+								]}
+								aria-label="Done"
+								title="Toggle selected tasks done"
+								aria-checked={
+									selectedStatus() === "done"
+										? "true"
+										: selectedStatus() === "indeterminate"
+											? "mixed"
+											: "false"
+								}
+								onClick={toggleSelectedStatus}
 							>
-								<StatusIcon status="todo" />
+								<StatusIcon status={selectedStatus()} />
 							</button>
-
 							<button
 								type="button"
-								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-								aria-label="Set Completed"
-								title="Set Completed"
-								onClick={() => setSelectedStatus("done")}
-							>
-								<StatusIcon status="done" />
-							</button>
-							<button
-								type="button"
-								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
+								class="inline-flex aspect-square h-9 w-9 items-center justify-center text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
 								aria-label="Delete"
 								title="Delete selected tasks"
 								onClick={() => setConfirmBulkDelete(true)}
@@ -239,7 +262,7 @@ export default function TasksPage() {
 							</button>
 							<button
 								type="button"
-								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								class={[BULK_ACTION_CLASS, BULK_ACTION_IDLE_CLASS]}
 								aria-label="Clear selection"
 								title="Clear selection"
 								onClick={clearSelection}
