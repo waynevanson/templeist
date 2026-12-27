@@ -76,7 +76,7 @@ describe("TaskDetailPage", () => {
 		);
 	});
 
-	test("renders task fields, dependencies, and checklist items", () => {
+	test("renders task fields, dependencies, and steps", () => {
 		const { getByRole, getByLabelText, queryByLabelText, queryByText } =
 			renderApp({
 				path: "/tasks/task-1",
@@ -98,7 +98,6 @@ describe("TaskDetailPage", () => {
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Ready");
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeEnabled();
-		expect(within(bar).getByRole("button", { name: "Pause" })).toBeDisabled();
 		expect(within(bar).getByRole("button", { name: "Complete" })).toBeEnabled();
 		expect(within(bar).getByRole("button", { name: "Skip" })).toBeEnabled();
 
@@ -107,7 +106,7 @@ describe("TaskDetailPage", () => {
 		expect(getByRole("checkbox", { name: "Skippable" })).not.toBeChecked();
 		expect(queryByLabelText("Child one")).not.toBeInTheDocument();
 
-		expect(queryByText("No checklist items yet.")).not.toBeInTheDocument();
+		expect(queryByText("No steps yet.")).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Child one" })).toHaveAttribute(
 			"href",
 			"/tasks/child-1",
@@ -116,7 +115,7 @@ describe("TaskDetailPage", () => {
 		expect(rowFor("Child two")).toHaveTextContent("Locked");
 	});
 
-	test("renders a terminal task with an empty checklist", () => {
+	test("renders a terminal task with no steps", () => {
 		const { getByLabelText, queryByText, getByRole, getByText } = renderApp({
 			path: "/tasks/task-2",
 			state: detailState(),
@@ -124,12 +123,12 @@ describe("TaskDetailPage", () => {
 
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task notes")).toHaveValue("");
-		expect(getByText("No checklist items yet.")).toBeInTheDocument();
+		expect(getByText("No steps yet.")).toBeInTheDocument();
 		expect(queryByText("Child one")).not.toBeInTheDocument();
 
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Done");
-		for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+		for (const name of ["Start", "Complete", "Skip"]) {
 			expect(within(bar).getByRole("button", { name })).toBeDisabled();
 		}
 		expect(getByRole("link", { name: "Back to tasks" })).toHaveAttribute(
@@ -147,14 +146,13 @@ describe("TaskDetailPage", () => {
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Locked");
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
-		expect(within(bar).getByRole("button", { name: "Pause" })).toBeDisabled();
 		expect(
 			within(bar).getByRole("button", { name: "Complete" }),
 		).toBeDisabled();
 		expect(within(bar).getByRole("button", { name: "Skip" })).toBeDisabled();
 	});
 
-	test("moves a task through start, pause, and complete", () => {
+	test("moves a task through start and complete", () => {
 		renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -164,14 +162,10 @@ describe("TaskDetailPage", () => {
 		click(within(bar).getByRole("button", { name: "Start" }));
 		expect(bar).toHaveTextContent("Status: In progress");
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
-		expect(within(bar).getByRole("button", { name: "Pause" })).toBeEnabled();
-
-		click(within(bar).getByRole("button", { name: "Pause" }));
-		expect(bar).toHaveTextContent("Status: Ready");
 
 		click(within(bar).getByRole("button", { name: "Complete" }));
 		expect(bar).toHaveTextContent("Status: Done");
-		for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+		for (const name of ["Start", "Complete", "Skip"]) {
 			expect(within(bar).getByRole("button", { name })).toBeDisabled();
 		}
 	});
@@ -187,7 +181,7 @@ describe("TaskDetailPage", () => {
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
 	});
 
-	test("runs child checklist actions and unlocks dependents", () => {
+	test("runs child step actions and unlocks dependents", () => {
 		renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -204,29 +198,29 @@ describe("TaskDetailPage", () => {
 		expect(rowFor("Child two")).toHaveTextContent("In progress");
 	});
 
-	test("adds checklist items with validation", () => {
+	test("adds steps with validation", () => {
 		const { getByLabelText, getByRole, queryByRole, queryByText } = renderApp({
 			path: "/tasks/task-2",
 			state: detailState(),
 		});
-		expect(queryByText("No checklist items yet.")).toBeInTheDocument();
+		expect(queryByText("No steps yet.")).toBeInTheDocument();
 
-		const itemInput = getByLabelText("New checklist item title");
+		const itemInput = getByLabelText("New step title");
 		const form = itemInput.closest("form")!;
 		submit(form);
 		expect(getByRole("alert")).toHaveTextContent("Task title is required.");
 
-		input(itemInput, "Sub item");
+		input(itemInput, "Sub step");
 		submit(form);
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 		expect(itemInput).toHaveValue("");
-		expect(queryByText("No checklist items yet.")).not.toBeInTheDocument();
-		expect(rowFor("Sub item")).toHaveTextContent("Ready");
+		expect(queryByText("No steps yet.")).not.toBeInTheDocument();
+		expect(rowFor("Sub step")).toHaveTextContent("Ready");
 
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		const saved = storedState()!.tasks.find(
-			(task) => task.title === "Sub item",
+			(task) => task.title === "Sub step",
 		)!;
 		expect(saved.parentId).toBe("task-2");
 	});
@@ -267,7 +261,7 @@ describe("TaskDetailPage", () => {
 		});
 	});
 
-	test("deletes a task and its checklist after confirmation", async () => {
+	test("deletes a task and its steps after confirmation", async () => {
 		const { getByRole, queryByRole, queryByText } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -275,9 +269,7 @@ describe("TaskDetailPage", () => {
 
 		click(getByRole("button", { name: "Delete task" }));
 		let dialog = getByRole("dialog", { name: "Delete task" });
-		expect(dialog).toHaveTextContent(
-			"This removes the task and its checklist.",
-		);
+		expect(dialog).toHaveTextContent("This removes the task and its steps.");
 		click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
 

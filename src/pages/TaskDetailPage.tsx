@@ -144,14 +144,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={task().status !== "in_progress"}
-					onClick={() => act(props.taskId, "pause")}
-				>
-					Pause
-				</button>
-				<button
-					type="button"
-					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
 					disabled={!canAct()}
 					onClick={() => act(props.taskId, "complete")}
 				>
@@ -220,12 +212,10 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			</form>
 
 			<div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-				<h2 class="font-semibold">Checklist</h2>
+				<h2 class="font-semibold">Steps</h2>
 				<Show
 					when={children().length > 0}
-					fallback={
-						<p class="text-sm text-slate-500">No checklist items yet.</p>
-					}
+					fallback={<p class="text-sm text-slate-500">No steps yet.</p>}
 				>
 					<TaskList
 						tasks={children()}
@@ -236,8 +226,8 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				<form class="flex flex-wrap gap-2" onSubmit={addItem}>
 					<input
 						class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-						aria-label="New checklist item title"
-						placeholder="Add a checklist item"
+						aria-label="New step title"
+						placeholder="Add a step"
 						value={newItemTitle()}
 						onInput={(event) => setNewItemTitle(event.currentTarget.value)}
 					/>
@@ -245,7 +235,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						type="submit"
 						class="rounded-md border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
 					>
-						Add item
+						Add step
 					</button>
 				</form>
 				<Show when={itemError() !== ""}>
@@ -266,7 +256,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				<Show when={confirmDelete()}>
 					<ConfirmDialog
 						title="Delete task"
-						message="This removes the task and its checklist."
+						message="This removes the task and its steps."
 						confirmLabel="Delete task"
 						onCancel={() => setConfirmDelete(false)}
 						onConfirm={remove}

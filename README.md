@@ -1,14 +1,14 @@
 # templeist
 
-A local-first task manager with nested checklists and dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
+A local-first task manager with nested steps and dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
 
 ## Features
 
-- **Tasks and checklist items are one thing**: every work item is a task, including checklist items. A task with child tasks is a checklist; adding a checklist item adds a task nested under its parent. All tasks share the same fields and actions and appear in the task list, search, and status filters.
-- **Parallel checklists**: all items in a checklist can be worked on at once. There is no concurrency or WIP cap anywhere.
+- **Tasks and steps are one thing**: every work item is a task, including steps. A task with child tasks is a step list; adding a step adds a task nested under its parent. All tasks share the same fields and actions and appear in the task list, search, and status filters.
+- **Parallel steps**: all steps of a task can be worked on at once. There is no concurrency or WIP cap anywhere.
 - **DAG sequencing**: a task may depend on sibling tasks (same parent). It unlocks once every dependency is `done` or `skipped`. Dependency choices are limited to siblings, and cycles are rejected.
-- **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`), `Pause` (`in_progress` → `todo`), and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
-- **Organization**: notes on tasks, text search, and status filters across all tasks, including nested checklist tasks.
+- **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`) and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
+- **Organization**: notes on tasks, text search, and status filters across all tasks, including nested step tasks.
 - **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
 
@@ -141,5 +141,5 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - Multi-tab writes are last-write-wins (no CRDT/merge).
 - Stored schema version is fixed at 1; forward-compatible data is protected from overwrite but not migrated.
 - There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, notes, status, optional parent, and sibling dependencies only.
-- Dependencies are only allowed among siblings in the same checklist (tasks sharing a parent task); there are no cross-checklist dependencies.
+- Dependencies are only allowed among siblings in the same step list (tasks sharing a parent task); there are no cross-list dependencies.
 - Browser tests currently target Chromium only, matching the flake's Playwright browser selection.

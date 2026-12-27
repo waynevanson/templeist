@@ -74,7 +74,7 @@ describe("filterTasks", () => {
 			}),
 			makeTask({
 				id: "child",
-				title: "Checklist child",
+				title: "Step child",
 				parentId: "t1",
 				createdAt: "2026-01-04T00:00:00.000Z",
 			}),
@@ -99,7 +99,7 @@ describe("filterTasks", () => {
 			filterTasks(state, { ...all, query: "quarterly" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
-			filterTasks(state, { ...all, query: "checklist" }).map((t) => t.id),
+			filterTasks(state, { ...all, query: "step" }).map((t) => t.id),
 		).toEqual(["child"]);
 		expect(
 			filterTasks(state, { ...all, status: "in_progress" }).map((t) => t.id),

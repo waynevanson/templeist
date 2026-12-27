@@ -3,7 +3,7 @@ import type { AppData, Id, Task, TaskStatus } from "./types";
 import { isNonEmptyString } from "./validation";
 
 export type Availability = "ready" | "locked";
-export type TaskActionType = "start" | "pause" | "complete" | "skip";
+export type TaskActionType = "start" | "complete" | "skip";
 
 export interface TaskAction {
 	type: TaskActionType;
@@ -100,7 +100,7 @@ export function validateTask(state: AppData, task: Task): Result<Task> {
 		const dep = byId.get(depId);
 		if (!dep) return err("Dependency not found.");
 		if (dep.parentId !== task.parentId) {
-			return err("Dependencies must be in the same checklist.");
+			return err("Dependencies must be in the same step list.");
 		}
 	}
 	if (hasDependencyCycle(byId, task.id)) {
@@ -155,14 +155,6 @@ export function applyTaskAction(
 			if (task.status !== "todo") return err("Only todo tasks can be started.");
 			if (!ready) return err("Task is locked.");
 			next = { ...task, status: "in_progress", startedAt: now, updatedAt: now };
-			break;
-		}
-		case "pause": {
-			if (task.status !== "in_progress") {
-				return err("Only in-progress tasks can be paused.");
-			}
-			next = { ...task, status: "todo", updatedAt: now };
-			delete next.startedAt;
 			break;
 		}
 		case "complete": {

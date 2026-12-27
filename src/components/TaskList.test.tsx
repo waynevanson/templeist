@@ -40,9 +40,6 @@ describe("TaskList", () => {
 			within(readyRow).getByRole("button", { name: "Start" }),
 		).toBeEnabled();
 		expect(
-			within(readyRow).getByRole("button", { name: "Pause" }),
-		).toBeDisabled();
-		expect(
 			within(readyRow).getByRole("button", { name: "Complete" }),
 		).toBeEnabled();
 		expect(
@@ -59,7 +56,7 @@ describe("TaskList", () => {
 
 		const lockedRow = rowFor(container, "Locked task");
 		expect(lockedRow).toHaveTextContent("Locked");
-		for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+		for (const name of ["Start", "Complete", "Skip"]) {
 			expect(within(lockedRow).getByRole("button", { name })).toBeDisabled();
 		}
 
@@ -75,21 +72,16 @@ describe("TaskList", () => {
 			within(activeRow).getByRole("button", { name: "Start" }),
 		).toBeDisabled();
 		expect(
-			within(activeRow).getByRole("button", { name: "Pause" }),
-		).toBeEnabled();
-		expect(
 			within(activeRow).getByRole("button", { name: "Complete" }),
 		).toBeEnabled();
 		expect(
 			within(activeRow).getByRole("button", { name: "Skip" }),
 		).toBeEnabled();
-		fireEvent.click(within(activeRow).getByRole("button", { name: "Pause" }));
 		fireEvent.click(
 			within(activeRow).getByRole("button", { name: "Complete" }),
 		);
 		fireEvent.click(within(activeRow).getByRole("button", { name: "Skip" }));
 		expect(onAction.mock.calls.slice(3)).toEqual([
-			["active", "pause"],
 			["active", "complete"],
 			["active", "skip"],
 		]);
@@ -100,7 +92,7 @@ describe("TaskList", () => {
 		] as const) {
 			const row = rowFor(container, title);
 			expect(row).toHaveTextContent(label);
-			for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+			for (const name of ["Start", "Complete", "Skip"]) {
 				expect(within(row).getByRole("button", { name })).toBeDisabled();
 			}
 		}

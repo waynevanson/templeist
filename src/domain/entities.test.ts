@@ -135,7 +135,7 @@ describe("validateTask", () => {
 			),
 		).toEqual({
 			ok: false,
-			error: "Dependencies must be in the same checklist.",
+			error: "Dependencies must be in the same step list.",
 		});
 
 		const cyclic = makeState({
@@ -222,7 +222,7 @@ describe("applyTaskAction", () => {
 		});
 	}
 
-	test("starts, pauses, completes, and skips valid transitions", () => {
+	test("starts, completes, and skips valid transitions", () => {
 		const state = sample();
 		const started = applyTaskAction(state, { type: "start", taskId: "a" }, NOW);
 		expect(started.ok).toBe(true);
@@ -233,16 +233,6 @@ describe("applyTaskAction", () => {
 			updatedAt: NOW,
 		});
 		expect(started.value.tasks[1]).toBe(state.tasks[1]);
-
-		const paused = applyTaskAction(
-			started.value,
-			{ type: "pause", taskId: "a" },
-			LATER,
-		);
-		expect(paused.ok).toBe(true);
-		if (!paused.ok) return;
-		expect(paused.value.tasks[0]).toMatchObject({ status: "todo" });
-		expect(paused.value.tasks[0]).not.toHaveProperty("startedAt");
 
 		const completed = applyTaskAction(
 			started.value,
@@ -312,18 +302,6 @@ describe("applyTaskAction", () => {
 		if (skippedActive.ok) {
 			expect(skippedActive.value.tasks[3]!.status).toBe("skipped");
 		}
-		const pausedActive = applyTaskAction(
-			state,
-			{ type: "pause", taskId: "active" },
-			NOW,
-		);
-		expect(pausedActive.ok).toBe(true);
-		if (pausedActive.ok) {
-			expect(pausedActive.value.tasks[3]).toMatchObject({
-				id: "active",
-				status: "todo",
-			});
-		}
 
 		const resolvedDep = makeState({
 			tasks: [
@@ -350,12 +328,6 @@ describe("applyTaskAction", () => {
 		expect(
 			applyTaskAction(state, { type: "start", taskId: "done" }, NOW),
 		).toEqual({ ok: false, error: "Only todo tasks can be started." });
-		expect(applyTaskAction(state, { type: "pause", taskId: "a" }, NOW)).toEqual(
-			{
-				ok: false,
-				error: "Only in-progress tasks can be paused.",
-			},
-		);
 		expect(
 			applyTaskAction(state, { type: "complete", taskId: "b" }, NOW),
 		).toEqual({ ok: false, error: "Task is locked." });
@@ -399,7 +371,7 @@ describe("deleteTask", () => {
 		expect(next.tasks[1]).toBe(unaffected);
 	});
 
-	test("deleting a checklist item keeps its parent", () => {
+	test("deleting a step keeps its parent", () => {
 		const parent = makeTask({ id: "parent" });
 		const child = makeTask({ id: "child", parentId: "parent" });
 		const state = makeState({ tasks: [parent, child] });

@@ -108,13 +108,6 @@ describe("TasksPage", () => {
 		expect(rowFor(container, "First task")).toHaveTextContent("Done");
 		expect(rowFor(container, "Blocked task")).toHaveTextContent("Ready");
 
-		click(
-			within(rowFor(container, "Active task")).getByRole("button", {
-				name: "Pause",
-			}),
-		);
-		expect(rowFor(container, "Active task")).toHaveTextContent("Ready");
-
 		const linkNames = () =>
 			Array.from(
 				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
@@ -136,7 +129,7 @@ describe("TasksPage", () => {
 		change(statusFilter, "skipped");
 		expect(linkNames()).toEqual(["Skipped task"]);
 		change(statusFilter, "in_progress");
-		expect(linkNames()).toEqual([]);
+		expect(linkNames()).toEqual(["Active task"]);
 		change(statusFilter, "all");
 		expect(linkNames()).toHaveLength(6);
 

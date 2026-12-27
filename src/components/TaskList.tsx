@@ -59,14 +59,6 @@ export default function TaskList(props: TaskListProps) {
 									<button
 										type="button"
 										class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-										disabled={!isActive()}
-										onClick={() => props.onAction(task.id, "pause")}
-									>
-										Pause
-									</button>
-									<button
-										type="button"
-										class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
 										disabled={!canAct()}
 										onClick={() => props.onAction(task.id, "complete")}
 									>

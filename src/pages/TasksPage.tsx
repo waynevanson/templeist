@@ -37,7 +37,7 @@ export default function TasksPage() {
 
 	const handleAction = (
 		taskId: string,
-		type: "start" | "pause" | "complete" | "skip",
+		type: "start" | "complete" | "skip",
 	) => {
 		app.apply((state, ctx) =>
 			applyTaskAction(state, { type, taskId }, ctx.now),
