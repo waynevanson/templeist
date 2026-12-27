@@ -44,10 +44,6 @@
               PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
               NIX_PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;
             };
-            shellHook = ''
-              echo "templeist: node $(node --version) · pnpm $(pnpm --version)"
-              echo "playwright browsers: $PLAYWRIGHT_BROWSERS_PATH"
-            '';
           };
         }
       );
