@@ -113,7 +113,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 					/>
 				</label>
 				<fieldset class="space-y-2 text-xs">
-					<legend class="text-slate-500">Depends on</legend>
+					<legend class="text-sm">Depends on</legend>
 					<input
 						class={inputClass}
 						aria-label="Search dependencies"
