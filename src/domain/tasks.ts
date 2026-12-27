@@ -4,76 +4,45 @@ import {
 	instantiateChecklist,
 } from "./checklists";
 import { err, ok, type Result } from "./result";
-import { parseTags } from "./tags";
 import type { AppData, Checklist, Task, TaskStatus } from "./types";
-import { isIsoDate, isNonEmptyString, isPositiveInt } from "./validation";
+import { isNonEmptyString } from "./validation";
 
 export interface TaskInput {
 	title: string;
-	description: string;
-	tags: string[];
-	dueDate?: string;
-	estimateMinutes?: number;
 	notes: string;
 }
 
 export function buildTask(input: TaskInput, now: string, id: string): Task {
-	const task: Task = {
+	return {
 		id,
 		title: input.title.trim(),
-		description: input.description,
 		status: "todo",
-		tags: parseTags(input.tags),
 		notes: input.notes,
 		createdAt: now,
 		updatedAt: now,
 	};
-	if (input.dueDate !== undefined) task.dueDate = input.dueDate;
-	if (input.estimateMinutes !== undefined)
-		task.estimateMinutes = input.estimateMinutes;
-	return task;
 }
 
 export interface TaskFieldsInput {
 	title: string;
-	description: string;
 	notes: string;
-	tags: string[];
-	dueDate: string;
-	estimateMinutes: number | undefined;
 }
 
 export function withTaskFields(task: Task, input: TaskFieldsInput): Task {
-	const next: Task = {
+	return {
 		...task,
 		title: input.title,
-		description: input.description,
 		notes: input.notes,
-		tags: input.tags,
 	};
-	if (input.dueDate === "") delete next.dueDate;
-	else next.dueDate = input.dueDate;
-	if (input.estimateMinutes === undefined) delete next.estimateMinutes;
-	else next.estimateMinutes = input.estimateMinutes;
-	return next;
 }
 
 export function validateTask(task: Task): Result<Task> {
 	if (!isNonEmptyString(task.title)) return err("Task title is required.");
-	if (task.dueDate !== undefined && !isIsoDate(task.dueDate)) {
-		return err("Due date is invalid.");
-	}
-	if (
-		task.estimateMinutes !== undefined &&
-		!isPositiveInt(task.estimateMinutes)
-	) {
-		return err("Estimate must be a positive whole number.");
-	}
 	return ok(task);
 }
 
 function normalizeTask(task: Task): Task {
-	return { ...task, title: task.title.trim(), tags: parseTags(task.tags) };
+	return { ...task, title: task.title.trim() };
 }
 
 export function addTask(state: AppData, task: Task): Result<AppData> {

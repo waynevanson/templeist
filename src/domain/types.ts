@@ -42,11 +42,7 @@ export interface ChecklistTemplate {
 export interface Task {
 	id: Id;
 	title: string;
-	description: string;
 	status: TaskStatus;
-	tags: string[];
-	dueDate?: IsoDate;
-	estimateMinutes?: number;
 	notes: string;
 	checklist?: Checklist;
 	createdAt: IsoDateTime;

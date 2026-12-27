@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { checklistProgress } from "../domain/checklists";
-import { allTags, filterTasks } from "../domain/filters";
+import { filterTasks } from "../domain/filters";
 import { addTask, buildTask } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
@@ -17,13 +17,11 @@ export default function TasksPage() {
 	const [newTitle, setNewTitle] = createSignal("");
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
-	const [tag, setTag] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
 
 	const filtered = createMemo(() =>
 		filterTasks(app.state(), {
 			query: query(),
-			tag: tag(),
 			status: status(),
 		}),
 	);
@@ -33,11 +31,7 @@ export default function TasksPage() {
 		const result = app.apply((state, ctx) =>
 			addTask(
 				state,
-				buildTask(
-					{ title: newTitle(), description: "", tags: [], notes: "" },
-					ctx.now,
-					ctx.nextId(),
-				),
+				buildTask({ title: newTitle(), notes: "" }, ctx.now, ctx.nextId()),
 			),
 		);
 		if (result.ok) {
@@ -81,17 +75,6 @@ export default function TasksPage() {
 				/>
 				<select
 					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-					aria-label="Filter tasks by tag"
-					value={tag()}
-					onChange={(event) => setTag(event.currentTarget.value)}
-				>
-					<option value="">All tags</option>
-					<For each={allTags(app.state())}>
-						{(item) => <option value={item}>{item}</option>}
-					</For>
-				</select>
-				<select
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
 					aria-label="Filter tasks by status"
 					value={status()}
 					onChange={(event) =>
@@ -125,20 +108,14 @@ export default function TasksPage() {
 										{STATUS_LABEL[task.status]}
 									</span>
 								</div>
-								<div class="mt-1 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
-									<Show when={task.dueDate !== undefined}>
-										<span>Due {task.dueDate}</span>
-									</Show>
-									<Show when={task.estimateMinutes !== undefined}>
-										<span>{task.estimateMinutes} min</span>
-									</Show>
-									<Show when={task.checklist}>
+								<Show when={task.checklist}>
+									<div class="mt-1 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
 										<span>
 											Checklist {checklistProgress(task.checklist!).resolved} /{" "}
 											{checklistProgress(task.checklist!).total}
 										</span>
-									</Show>
-								</div>
+									</div>
+								</Show>
 							</li>
 						)}
 					</For>

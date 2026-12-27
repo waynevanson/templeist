@@ -41,11 +41,7 @@ export const checklistSchema = v.object({
 const taskSchema = v.object({
 	id: v.string(),
 	title: v.string(),
-	description: v.string(),
 	status: v.picklist(["todo", "in_progress", "done"]),
-	tags: v.array(v.string()),
-	dueDate: v.optional(v.string()),
-	estimateMinutes: v.optional(v.number()),
 	notes: v.string(),
 	checklist: v.optional(checklistSchema),
 	createdAt: v.string(),

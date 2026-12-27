@@ -12,13 +12,9 @@ function tasksState() {
 		tasks: [
 			makeTask({
 				id: "task-1",
-				title: "Overdue task",
-				description: "Pay the bills",
-				notes: "Monthly",
+				title: "First task",
+				notes: "Pay the bills",
 				status: "todo",
-				tags: ["urgent"],
-				dueDate: "2000-01-01",
-				estimateMinutes: 30,
 				checklist: makeChecklist({
 					items: [
 						makeChecklistItem({ id: "c-1", status: "done" }),
@@ -30,8 +26,8 @@ function tasksState() {
 			makeTask({
 				id: "task-2",
 				title: "Active task",
+				notes: "Call supplier",
 				status: "in_progress",
-				tags: ["later"],
 				createdAt: "2026-12-26T10:00:00.000Z",
 				updatedAt: "2026-12-26T10:00:00.000Z",
 			}),
@@ -39,7 +35,6 @@ function tasksState() {
 				id: "task-3",
 				title: "Done task",
 				status: "done",
-				tags: ["urgent"],
 				createdAt: "2026-12-25T10:00:00.000Z",
 				updatedAt: "2026-12-25T10:00:00.000Z",
 			}),
@@ -66,29 +61,27 @@ describe("TasksPage", () => {
 		expect(getByText("Write tests")).toBeInTheDocument();
 	});
 
-	test("renders task metadata and filters by query, tag, and status", () => {
-		const { getByRole, getByLabelText, getByText, queryByRole, queryByText } =
-			renderApp({ path: "/tasks", state: tasksState() });
+	test("renders task metadata and filters by query and status", () => {
+		const { getByRole, getByLabelText, getByText, queryByRole } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
 
-		const overdueLink = getByRole("link", { name: "Overdue task" });
-		expect(overdueLink).toHaveAttribute("href", "/tasks/task-1");
-		const overdueRow = overdueLink.closest("li")!;
-		expect(overdueRow).toHaveTextContent("To do");
-		expect(overdueRow).toHaveTextContent("Due 2000-01-01");
-		expect(overdueRow).toHaveTextContent("30 min");
-		expect(overdueRow).toHaveTextContent("Checklist 2 / 3");
+		const firstLink = getByRole("link", { name: "First task" });
+		expect(firstLink).toHaveAttribute("href", "/tasks/task-1");
+		const firstRow = firstLink.closest("li")!;
+		expect(firstRow).toHaveTextContent("To do");
+		expect(firstRow).toHaveTextContent("Checklist 2 / 3");
+		expect(firstRow).not.toHaveTextContent("min");
+		expect(firstRow).not.toHaveTextContent("Due");
 
 		const activeRow = getByRole("link", { name: "Active task" }).closest("li")!;
 		expect(activeRow).toHaveTextContent("In progress");
-		expect(activeRow).not.toHaveTextContent("Due ");
-		expect(activeRow).not.toHaveTextContent("min");
 		expect(activeRow).not.toHaveTextContent("Checklist");
 		expect(
 			getByRole("link", { name: "Done task" }).closest("li"),
 		).toHaveTextContent("Done");
-
-		expect(getByRole("option", { name: "urgent" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "later" })).toBeInTheDocument();
+		expect(() => getByLabelText("Filter tasks by tag")).toThrow();
 
 		const linkNames = () =>
 			Array.from(
@@ -96,16 +89,12 @@ describe("TasksPage", () => {
 			).map((link) => link.textContent);
 
 		const search = getByLabelText("Search tasks");
+		input(search, "supplier");
+		expect(linkNames()).toEqual(["Active task"]);
 		input(search, "Active");
 		expect(linkNames()).toEqual(["Active task"]);
 		input(search, "");
-		expect(linkNames()).toEqual(["Overdue task", "Active task", "Done task"]);
-
-		const tagFilter = getByLabelText("Filter tasks by tag");
-		change(tagFilter, "later");
-		expect(linkNames()).toEqual(["Active task"]);
-		change(tagFilter, "");
-		expect(linkNames()).toHaveLength(3);
+		expect(linkNames()).toEqual(["First task", "Active task", "Done task"]);
 
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
@@ -117,9 +106,6 @@ describe("TasksPage", () => {
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
-		expect(
-			queryByRole("link", { name: "Overdue task" }),
-		).not.toBeInTheDocument();
-		expect(queryByText("Overdue task")).not.toBeInTheDocument();
+		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 	});
 });

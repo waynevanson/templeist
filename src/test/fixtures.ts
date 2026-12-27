@@ -94,9 +94,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
 	return {
 		id: "task-1",
 		title: "A task",
-		description: "",
 		status: "todo",
-		tags: [],
 		notes: "",
 		createdAt: NOW,
 		updatedAt: NOW,

@@ -10,7 +10,6 @@ import type {
 
 export interface TaskFilters {
 	query: string;
-	tag: string;
 	status: TaskStatus | "all";
 }
 
@@ -24,25 +23,14 @@ export interface RunFilters {
 	status: RunStatus | "all";
 }
 
-export function matchesQuery(
-	query: string,
-	fields: Array<string | undefined>,
-): boolean {
+export function matchesQuery(query: string, fields: string[]): boolean {
 	const needle = query.trim().toLowerCase();
 	if (!needle) return true;
-	return fields.some((field) => (field ?? "").toLowerCase().includes(needle));
+	return fields.some((field) => field.toLowerCase().includes(needle));
 }
 
 function matchesTag(tags: string[], filter: string): boolean {
 	return !filter || tags.includes(filter);
-}
-
-export function isOverdue(dueDate: string, today: string): boolean {
-	return dueDate < today;
-}
-
-export function isTaskOverdue(task: Task, today: string): boolean {
-	return task.dueDate !== undefined && isOverdue(task.dueDate, today);
 }
 
 const TASK_STATUS_RANK: Record<TaskStatus, number> = {
@@ -54,9 +42,6 @@ const TASK_STATUS_RANK: Record<TaskStatus, number> = {
 export function compareTasks(a: Task, b: Task): number {
 	const rank = TASK_STATUS_RANK[a.status] - TASK_STATUS_RANK[b.status];
 	if (rank !== 0) return rank;
-	if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
-	if (a.dueDate) return -1;
-	if (b.dueDate) return 1;
 	return b.createdAt.localeCompare(a.createdAt);
 }
 
@@ -64,12 +49,7 @@ export function filterTasks(state: AppData, filters: TaskFilters): Task[] {
 	return state.tasks
 		.filter(
 			(task) =>
-				matchesQuery(filters.query, [
-					task.title,
-					task.description,
-					task.notes,
-				]) &&
-				matchesTag(task.tags, filters.tag) &&
+				matchesQuery(filters.query, [task.title, task.notes]) &&
 				(filters.status === "all" || task.status === filters.status),
 		)
 		.toSorted(compareTasks);
@@ -104,7 +84,6 @@ export function filterRuns(
 
 export function allTags(state: AppData): string[] {
 	const tags = new Set<string>();
-	for (const task of state.tasks) for (const tag of task.tags) tags.add(tag);
 	for (const run of state.runs) for (const tag of run.tags) tags.add(tag);
 	return [...tags].toSorted((a, b) => a.localeCompare(b));
 }

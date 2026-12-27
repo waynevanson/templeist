@@ -8,7 +8,7 @@ A local-first task manager with reusable dependency-graph checklists. Builds wit
 - **DAG sequencing**: templates are dependency graphs. Items unlock once all their dependencies are `done` or `skipped`.
 - **No concurrency or WIP limits** anywhere. Actions are manual: `Start` (`todo` → `in_progress`), `Pause` (`in_progress` → `todo`), and `Complete`/`Skip` from ready-`todo` or `in_progress`. Locked items cannot be acted on.
 - **Live checklists** follow template edits until the first action, which freezes them. Deleting a template freezes linked checklists and keeps their content. Item notes are preserved by item id while live.
-- **Organization**: due dates and tags on tasks and runs, search, and filters across tasks, templates, and runs.
+- **Organization**: tags and due dates on runs, notes on tasks, search, and filters across tasks, templates, and runs.
 - **Template editor**: add, remove, and reorder items (buttons or drag-and-drop), edit titles and descriptions, and choose DAG dependencies.
 - **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, sample templates, JSON workspace export/import, and per-template JSON export/import.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
@@ -118,7 +118,7 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - **Corrupt saved data**: the app starts with an empty workspace, backs up the original value under `templeist:state:v1:corrupt:<timestamp>`, and shows a dismissible warning.
 - **Newer schema version**: the app shows a warning and runs read-only without overwriting stored data. Explicitly importing a workspace, resetting all data, or receiving compatible data from another tab re-enables saving.
 - **Multi-tab sync**: other tabs receive `storage` events and replace their in-memory state. Saves are debounced; concurrent edits are last-write-wins.
-- **Legacy data**: older saved data or exported files that contain projects, project assignments, stages, queue mode, template tags, recurrence rules, or item estimates load without those fields; templates become DAG-only and stage ordering is not converted into dependencies.
+- **Legacy data**: older saved data or exported files that contain projects, project assignments, stages, queue mode, template tags, recurrence rules, or item estimates, or remove task descriptions/tags/due dates/estimates, load without those fields; templates become DAG-only and stage ordering is not converted into dependencies.
 - **Import/export**: workspace files use `{ "kind": "templeist.workspace", "schemaVersion": 1, ... }`; template files use `{ "kind": "templeist.template", "schemaVersion": 1, ... }`. Imported templates get fresh ids so they can be re-imported safely.
 
 ## Project layout
@@ -142,4 +142,5 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - Stored schema version is fixed at 1; forward-compatible data is protected from overwrite but not migrated.
 - Templates are always DAGs; there are no stage or queue sequencing modes, no template recurrence, no template tags, and no per-item time estimates.
 - There is no project grouping; tasks, templates, and runs are flat lists.
+- Tasks track only a title, status, notes, and an optional checklist.
 - Browser tests currently target Chromium only, matching the flake's Playwright browser selection.

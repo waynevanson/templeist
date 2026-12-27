@@ -1,6 +1,4 @@
 import { runStatus } from "../domain/checklists";
-import { isTaskOverdue } from "../domain/filters";
-import { formatLocalDate } from "../domain/validation";
 import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
 
@@ -15,11 +13,8 @@ function Stat(props: { label: string; value: number }) {
 
 export default function DashboardPage() {
 	const app = useAppState();
-	const today = () => formatLocalDate(new Date());
 	const activeTasks = () =>
 		app.state().tasks.filter((task) => task.status !== "done").length;
-	const overdueTasks = () =>
-		app.state().tasks.filter((task) => isTaskOverdue(task, today())).length;
 	const activeRuns = () =>
 		app.state().runs.filter((run) => runStatus(run.checklist) === "active")
 			.length;
@@ -35,9 +30,8 @@ export default function DashboardPage() {
 					Start from a template
 				</a>
 			</div>
-			<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 				<Stat label="Active tasks" value={activeTasks()} />
-				<Stat label="Overdue tasks" value={overdueTasks()} />
 				<Stat label="Active runs" value={activeRuns()} />
 				<Stat label="Templates" value={app.state().templates.length} />
 			</div>

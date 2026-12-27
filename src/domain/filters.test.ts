@@ -13,8 +13,6 @@ import {
 	filterRuns,
 	filterTasks,
 	filterTemplates,
-	isOverdue,
-	isTaskOverdue,
 	matchesQuery,
 } from "./filters";
 
@@ -23,25 +21,12 @@ describe("matchesQuery", () => {
 		expect(matchesQuery("", ["anything"])).toBe(true);
 		expect(matchesQuery("  ", ["anything"])).toBe(true);
 		expect(matchesQuery("HELLO", ["x", "say hello there"])).toBe(true);
-		expect(matchesQuery("hello", [undefined, "other"])).toBe(false);
-		expect(matchesQuery("hello", [undefined])).toBe(false);
-	});
-});
-
-describe("isOverdue", () => {
-	test("compares iso dates", () => {
-		expect(isOverdue("2026-01-01", "2026-01-02")).toBe(true);
-		expect(isOverdue("2026-01-02", "2026-01-02")).toBe(false);
-		expect(
-			isTaskOverdue(makeTask({ dueDate: "2026-01-01" }), "2026-01-02"),
-		).toBe(true);
-		expect(isTaskOverdue(makeTask(), "2026-01-02")).toBe(false);
+		expect(matchesQuery("hello", ["other", "more"])).toBe(false);
 	});
 });
 
 describe("compareTasks", () => {
-	const base = makeTask();
-	test("orders by status, due date, then creation time", () => {
+	test("orders by status then newest first", () => {
 		expect(
 			compareTasks(makeTask({ status: "todo" }), makeTask({ status: "done" })),
 		).toBeLessThan(0);
@@ -56,22 +41,16 @@ describe("compareTasks", () => {
 		).toBe(0);
 		expect(
 			compareTasks(
-				makeTask({ dueDate: "2026-01-01" }),
-				makeTask({ dueDate: "2026-01-02" }),
-			),
-		).toBeLessThan(0);
-		expect(
-			compareTasks(makeTask({ dueDate: "2026-01-01" }), base),
-		).toBeLessThan(0);
-		expect(
-			compareTasks(base, makeTask({ dueDate: "2026-01-01" })),
-		).toBeGreaterThan(0);
-		expect(
-			compareTasks(
 				makeTask({ createdAt: "2026-01-01T00:00:00.000Z" }),
 				makeTask({ createdAt: "2026-01-02T00:00:00.000Z" }),
 			),
 		).toBeGreaterThan(0);
+		expect(
+			compareTasks(
+				makeTask({ createdAt: "2026-01-03T00:00:00.000Z" }),
+				makeTask({ createdAt: "2026-01-02T00:00:00.000Z" }),
+			),
+		).toBeLessThan(0);
 	});
 });
 
@@ -81,19 +60,15 @@ describe("filterTasks", () => {
 			makeTask({
 				id: "t1",
 				title: "Write report",
-				description: "Quarterly",
 				notes: "Include charts",
-				tags: ["work"],
 				status: "todo",
-				dueDate: "2026-01-02",
 				createdAt: "2026-01-02T00:00:00.000Z",
 			}),
 			makeTask({
 				id: "t2",
 				title: "Buy milk",
-				tags: ["home"],
+				notes: "Quarterly shopping",
 				status: "in_progress",
-				dueDate: "2026-01-01",
 				createdAt: "2026-01-03T00:00:00.000Z",
 			}),
 			makeTask({
@@ -104,7 +79,7 @@ describe("filterTasks", () => {
 			}),
 		],
 	});
-	const all = { query: "", tag: "", status: "all" as const };
+	const all = { query: "", status: "all" as const };
 
 	test("returns everything sorted when unfiltered", () => {
 		expect(filterTasks(state, all).map((t) => t.id)).toEqual([
@@ -114,23 +89,20 @@ describe("filterTasks", () => {
 		]);
 	});
 
-	test("filters by query, tag, and status", () => {
+	test("filters by query across title and notes and by status", () => {
 		expect(
 			filterTasks(state, { ...all, query: "charts" }).map((t) => t.id),
 		).toEqual(["t1"]);
 		expect(
 			filterTasks(state, { ...all, query: "quarterly" }).map((t) => t.id),
-		).toEqual(["t1"]);
-		expect(
-			filterTasks(state, { ...all, tag: "home" }).map((t) => t.id),
 		).toEqual(["t2"]);
-		expect(filterTasks(state, { ...all, tag: "missing" })).toEqual([]);
 		expect(
 			filterTasks(state, { ...all, status: "in_progress" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, status: "todo" }).map((t) => t.id),
 		).toEqual(["t1"]);
+		expect(filterTasks(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });
 
@@ -207,12 +179,11 @@ describe("filterRuns", () => {
 });
 
 describe("allTags", () => {
-	test("returns the sorted union of tags across tasks and runs", () => {
+	test("returns the sorted union of run tags", () => {
 		const state = makeState({
-			tasks: [makeTask({ tags: ["beta", "alpha"] })],
-			runs: [makeRun({ tags: ["gamma"] })],
+			runs: [makeRun({ tags: ["gamma", "alpha"] })],
 		});
-		expect(allTags(state)).toEqual(["alpha", "beta", "gamma"]);
+		expect(allTags(state)).toEqual(["alpha", "gamma"]);
 	});
 });
 

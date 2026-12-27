@@ -4,7 +4,6 @@ import ChecklistView from "../components/ChecklistView";
 import ConfirmDialog from "../components/ConfirmDialog";
 import type { ItemAction } from "../domain/checklists";
 import { ok } from "../domain/result";
-import { parseTags } from "../domain/tags";
 import {
 	applyTaskChecklistAction,
 	attachTaskChecklist,
@@ -15,7 +14,6 @@ import {
 	withTaskFields,
 } from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
-import { parseOptionalNumber } from "../domain/validation";
 import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
 
@@ -36,15 +34,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	// The form edits a local draft seeded once from the task.
 	const initial = untrack(() => props.task());
 	const [title, setTitle] = createSignal(initial.title);
-	const [description, setDescription] = createSignal(initial.description);
 	const [notes, setNotes] = createSignal(initial.notes);
-	const [tagsText, setTagsText] = createSignal(initial.tags.join(", "));
-	const [dueDate, setDueDate] = createSignal(initial.dueDate ?? "");
-	const [estimateText, setEstimateText] = createSignal(
-		initial.estimateMinutes === undefined
-			? ""
-			: String(initial.estimateMinutes),
-	);
 	const [formError, setFormError] = createSignal("");
 	const [templateId, setTemplateId] = createSignal("");
 	const [confirmDelete, setConfirmDelete] = createSignal(false);
@@ -53,11 +43,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 		event.preventDefault();
 		const candidate = withTaskFields(task(), {
 			title: title(),
-			description: description(),
 			notes: notes(),
-			tags: parseTags(tagsText()),
-			dueDate: dueDate(),
-			estimateMinutes: parseOptionalNumber(estimateText()),
 		});
 		const result = app.apply((state, ctx) =>
 			updateTask(state, candidate, ctx.now),
@@ -155,15 +141,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 					/>
 				</label>
 				<label class="block text-sm">
-					Description
-					<textarea
-						class={inputClass}
-						aria-label="Task description"
-						value={description()}
-						onInput={(event) => setDescription(event.currentTarget.value)}
-					/>
-				</label>
-				<label class="block text-sm">
 					Notes
 					<textarea
 						class={inputClass}
@@ -172,39 +149,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						onInput={(event) => setNotes(event.currentTarget.value)}
 					/>
 				</label>
-				<div class="grid gap-3 sm:grid-cols-2">
-					<label class="block text-sm">
-						Tags
-						<input
-							class={inputClass}
-							aria-label="Task tags"
-							placeholder="comma, separated"
-							value={tagsText()}
-							onInput={(event) => setTagsText(event.currentTarget.value)}
-						/>
-					</label>
-					<label class="block text-sm">
-						Due date
-						<input
-							class={inputClass}
-							type="date"
-							aria-label="Task due date"
-							value={dueDate()}
-							onInput={(event) => setDueDate(event.currentTarget.value)}
-						/>
-					</label>
-					<label class="block text-sm">
-						Estimate (minutes)
-						<input
-							class={inputClass}
-							type="number"
-							min="1"
-							aria-label="Task estimate"
-							value={estimateText()}
-							onInput={(event) => setEstimateText(event.currentTarget.value)}
-						/>
-					</label>
-				</div>
 				<button
 					type="submit"
 					class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white"

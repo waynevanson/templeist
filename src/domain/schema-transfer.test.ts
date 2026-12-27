@@ -58,9 +58,6 @@ function richState(): AppData {
 		tasks: [
 			makeTask({
 				id: "task-1",
-				tags: ["work"],
-				dueDate: "2026-12-31",
-				estimateMinutes: 30,
 				notes: "Some notes",
 				checklist: baseChecklist,
 				completedAt: NOW,
@@ -137,7 +134,20 @@ describe("schema parsing", () => {
 					updatedAt: NOW,
 				},
 			],
-			tasks: [],
+			tasks: [
+				{
+					id: "task-1",
+					title: "Legacy task",
+					description: "old",
+					status: "todo",
+					tags: ["old"],
+					dueDate: "2026-01-01",
+					estimateMinutes: 20,
+					notes: "Notes",
+					createdAt: NOW,
+					updatedAt: NOW,
+				},
+			],
 			runs: [],
 			preferences: { theme: "system" },
 		};
@@ -150,6 +160,14 @@ describe("schema parsing", () => {
 			name: "Legacy",
 			description: "",
 			items: [{ id: "item-1", title: "One", description: "", dependsOn: [] }],
+			createdAt: NOW,
+			updatedAt: NOW,
+		});
+		expect(parsed.value.tasks[0]).toEqual({
+			id: "task-1",
+			title: "Legacy task",
+			status: "todo",
+			notes: "Notes",
 			createdAt: NOW,
 			updatedAt: NOW,
 		});

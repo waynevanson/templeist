@@ -29,100 +29,45 @@ import {
 const LATER = "2026-12-28T00:00:00.000Z";
 
 describe("tasks", () => {
-	test("buildTask builds with and without optional fields", () => {
-		const full = buildTask(
-			{
-				title: "  Do it ",
-				description: "Desc",
-				tags: ["Home", "home", "urgent"],
-				dueDate: "2026-12-31",
-				estimateMinutes: 30,
-				notes: "Notes",
-			},
-			NOW,
-			"task-1",
-		);
-		expect(full).toEqual({
+	test("buildTask builds a trimmed task with notes", () => {
+		expect(
+			buildTask({ title: "  Do it ", notes: "Notes" }, NOW, "task-1"),
+		).toEqual({
 			id: "task-1",
 			title: "Do it",
-			description: "Desc",
 			status: "todo",
-			tags: ["home", "urgent"],
-			dueDate: "2026-12-31",
-			estimateMinutes: 30,
 			notes: "Notes",
 			createdAt: NOW,
 			updatedAt: NOW,
 		});
-		const minimal = buildTask(
-			{ title: "Minimal", description: "", tags: [], notes: "" },
-			NOW,
-			"task-2",
-		);
-		expect(minimal).not.toHaveProperty("dueDate");
-		expect(minimal).not.toHaveProperty("estimateMinutes");
 	});
 
-	test("withTaskFields sets and clears optional fields", () => {
-		const task = makeTask({
-			dueDate: "2026-12-31",
-			estimateMinutes: 10,
+	test("withTaskFields updates title and notes", () => {
+		const task = makeTask({ notes: "Old notes" });
+		const next = withTaskFields(task, {
+			title: "New title",
+			notes: "New notes",
 		});
-		const cleared = withTaskFields(task, {
-			title: "New",
-			description: "Desc",
-			notes: "Notes",
-			tags: ["a"],
-			dueDate: "",
-			estimateMinutes: undefined,
-		});
-		expect(cleared).toMatchObject({
-			title: "New",
-			description: "Desc",
-			notes: "Notes",
-			tags: ["a"],
-		});
-		expect(cleared).not.toHaveProperty("dueDate");
-		expect(cleared).not.toHaveProperty("estimateMinutes");
-		const filled = withTaskFields(task, {
-			title: "New",
-			description: "",
-			notes: "",
-			tags: [],
-			dueDate: "2027-01-01",
-			estimateMinutes: 20,
-		});
-		expect(filled).toMatchObject({
-			dueDate: "2027-01-01",
-			estimateMinutes: 20,
+		expect(next).toMatchObject({
+			id: "task-1",
+			title: "New title",
+			notes: "New notes",
+			createdAt: NOW,
 		});
 	});
 
-	test("validateTask checks title, due date, and estimate", () => {
+	test("validateTask requires a title", () => {
 		expect(validateTask(makeTask({ title: " " }))).toEqual({
 			ok: false,
 			error: "Task title is required.",
 		});
-		expect(validateTask(makeTask({ dueDate: "bad" }))).toEqual({
-			ok: false,
-			error: "Due date is invalid.",
-		});
-		expect(validateTask(makeTask({ estimateMinutes: 0 }))).toEqual({
-			ok: false,
-			error: "Estimate must be a positive whole number.",
-		});
-		expect(
-			validateTask(makeTask({ dueDate: "2026-12-31", estimateMinutes: 5 })).ok,
-		).toBe(true);
+		expect(validateTask(makeTask({ title: "Valid" })).ok).toBe(true);
 	});
 
 	test("addTask validates, normalizes, and rejects duplicates", () => {
-		const task = makeTask({ title: "  T ", tags: ["A", "a", "B"] });
+		const task = makeTask({ title: "  T " });
 		const added = addTask(makeState(), task);
-		expect(added.ok && added.value.tasks[0]).toMatchObject({
-			title: "T",
-			tags: ["a", "b"],
-		});
+		expect(added.ok && added.value.tasks[0]).toMatchObject({ title: "T" });
 		expect(addTask(makeState({ tasks: [task] }), task)).toEqual({
 			ok: false,
 			error: "A task with this id already exists.",
@@ -143,14 +88,9 @@ describe("tasks", () => {
 			ok: false,
 			error: "Task title is required.",
 		});
-		const result = updateTask(
-			state,
-			makeTask({ title: " New ", tags: ["X"] }),
-			LATER,
-		);
+		const result = updateTask(state, makeTask({ title: " New " }), LATER);
 		expect(result.ok && result.value.tasks[0]).toMatchObject({
 			title: "New",
-			tags: ["x"],
 			updatedAt: LATER,
 		});
 	});

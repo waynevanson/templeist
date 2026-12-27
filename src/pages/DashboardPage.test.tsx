@@ -11,8 +11,8 @@ import {
 } from "../test/fixtures";
 
 describe("DashboardPage", () => {
-	test("shows counts for active and overdue tasks, active runs, and templates", () => {
-		const { getByRole } = renderApp({
+	test("shows counts for active tasks, active runs, and templates", () => {
+		const { getByRole, queryByText } = renderApp({
 			path: "/",
 			state: makeState({
 				templates: [
@@ -20,11 +20,7 @@ describe("DashboardPage", () => {
 					makeTemplate({ id: "tpl-2" }),
 				],
 				tasks: [
-					makeTask({
-						id: "task-1",
-						status: "todo",
-						dueDate: "2000-01-01",
-					}),
+					makeTask({ id: "task-1", status: "todo" }),
 					makeTask({ id: "task-2", status: "in_progress" }),
 					makeTask({ id: "task-3", status: "done" }),
 				],
@@ -47,9 +43,9 @@ describe("DashboardPage", () => {
 			within(main).getByText(label).parentElement!;
 
 		expect(stat("Active tasks")).toHaveTextContent("Active tasks2");
-		expect(stat("Overdue tasks")).toHaveTextContent("Overdue tasks1");
 		expect(stat("Active runs")).toHaveTextContent("Active runs1");
 		expect(stat("Templates")).toHaveTextContent("Templates2");
+		expect(queryByText("Overdue tasks")).not.toBeInTheDocument();
 
 		expect(
 			getByRole("link", { name: "Start from a template" }),
@@ -74,7 +70,6 @@ describe("DashboardPage", () => {
 		const stat = (label: string) =>
 			within(main).getByText(label).parentElement!;
 		expect(stat("Active tasks")).toHaveTextContent("Active tasks0");
-		expect(stat("Overdue tasks")).toHaveTextContent("Overdue tasks0");
 		expect(stat("Active runs")).toHaveTextContent("Active runs0");
 		expect(stat("Templates")).toHaveTextContent("Templates0");
 	});

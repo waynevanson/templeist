@@ -19,12 +19,8 @@ function detailState() {
 			makeTask({
 				id: "task-1",
 				title: "Full task",
-				description: "Task description",
 				notes: "Task notes",
 				status: "todo",
-				tags: ["alpha", "beta"],
-				dueDate: "2099-01-02",
-				estimateMinutes: 45,
 			}),
 			makeTask({ id: "task-2", title: "Bare task", status: "done" }),
 		],
@@ -54,19 +50,23 @@ describe("TaskDetailPage", () => {
 		);
 	});
 
-	test("renders a task with all optional fields populated", () => {
-		const { getByRole, getByLabelText } = renderApp({
+	test("renders a task with title and notes only", () => {
+		const { getByRole, getByLabelText, queryByLabelText } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
 
 		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
-		expect(getByLabelText("Task description")).toHaveValue("Task description");
 		expect(getByLabelText("Task notes")).toHaveValue("Task notes");
-		expect(getByLabelText("Task tags")).toHaveValue("alpha, beta");
-		expect(getByLabelText("Task due date")).toHaveValue("2099-01-02");
-		expect(getByLabelText("Task estimate")).toHaveValue(45);
+		for (const label of [
+			"Task description",
+			"Task tags",
+			"Task due date",
+			"Task estimate",
+		]) {
+			expect(queryByLabelText(label)).not.toBeInTheDocument();
+		}
 
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: To do");
@@ -82,18 +82,14 @@ describe("TaskDetailPage", () => {
 		expect(document.body).toHaveTextContent("No checklist attached.");
 	});
 
-	test("renders a task with optional fields absent", () => {
+	test("renders a done task with empty notes", () => {
 		const { getByLabelText, getByRole } = renderApp({
 			path: "/tasks/task-2",
 			state: detailState(),
 		});
 
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
-		expect(getByLabelText("Task description")).toHaveValue("");
 		expect(getByLabelText("Task notes")).toHaveValue("");
-		expect(getByLabelText("Task tags")).toHaveValue("");
-		expect(getByLabelText("Task due date")).toHaveValue("");
-		expect(getByLabelText("Task estimate")).toHaveValue(null);
 
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Done");
@@ -133,35 +129,30 @@ describe("TaskDetailPage", () => {
 		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
 	});
 
-	test("saves edited fields and clears optional ones", () => {
+	test("saves edited title and notes", () => {
 		const { getByLabelText, getByRole } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
 
 		const titleInput = getByLabelText("Task title");
-		const form = titleInput.closest("form")!;
 		input(titleInput, "Edited task");
-		input(getByLabelText("Task description"), "Edited description");
 		input(getByLabelText("Task notes"), "Edited notes");
-		input(getByLabelText("Task tags"), "gamma, delta, gamma");
-		input(getByLabelText("Task due date"), "");
-		input(getByLabelText("Task estimate"), "");
-		submit(form);
+		submit(titleInput.closest("form")!);
 
 		expect(getByRole("heading", { name: "Edited task" })).toBeInTheDocument();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		const saved = storedState()!;
-		expect(saved.tasks[0]).toMatchObject({
+		const saved = storedState()!.tasks[0]!;
+		expect(saved).toMatchObject({
 			id: "task-1",
 			title: "Edited task",
-			description: "Edited description",
 			notes: "Edited notes",
-			tags: ["gamma", "delta"],
 		});
-		expect(saved.tasks[0]!.dueDate).toBeUndefined();
-		expect(saved.tasks[0]!.estimateMinutes).toBeUndefined();
+		expect(saved).not.toHaveProperty("description");
+		expect(saved).not.toHaveProperty("tags");
+		expect(saved).not.toHaveProperty("dueDate");
+		expect(saved).not.toHaveProperty("estimateMinutes");
 	});
 
 	test("surfaces task validation errors and recovers", () => {

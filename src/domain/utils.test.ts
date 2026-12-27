@@ -3,13 +3,7 @@ import { emptyState } from "./defaults";
 import { createId } from "./ids";
 import { err, ok } from "./result";
 import { normalizeTag, parseTags } from "./tags";
-import {
-	formatLocalDate,
-	isIsoDate,
-	isNonEmptyString,
-	isPositiveInt,
-	parseOptionalNumber,
-} from "./validation";
+import { formatLocalDate, isIsoDate, isNonEmptyString } from "./validation";
 
 describe("tags", () => {
 	test("normalizes a tag", () => {
@@ -38,25 +32,12 @@ describe("validation", () => {
 		expect(isNonEmptyString("   ")).toBe(false);
 	});
 
-	test("isPositiveInt", () => {
-		expect(isPositiveInt(1)).toBe(true);
-		expect(isPositiveInt(0)).toBe(false);
-		expect(isPositiveInt(-2)).toBe(false);
-		expect(isPositiveInt(1.5)).toBe(false);
-	});
-
 	test("isIsoDate", () => {
 		expect(isIsoDate("2026-12-27")).toBe(true);
 		expect(isIsoDate("2024-02-29")).toBe(true);
 		expect(isIsoDate("2026-02-29")).toBe(false);
 		expect(isIsoDate("2026-13-01")).toBe(false);
 		expect(isIsoDate("27-12-2026")).toBe(false);
-	});
-
-	test("parseOptionalNumber", () => {
-		expect(parseOptionalNumber("  ")).toBeUndefined();
-		expect(parseOptionalNumber(" 12 ")).toBe(12);
-		expect(Number.isNaN(parseOptionalNumber("abc"))).toBe(true);
 	});
 
 	test("formatLocalDate", () => {

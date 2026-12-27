@@ -4,10 +4,6 @@ export function isNonEmptyString(value: string): boolean {
 	return value.trim().length > 0;
 }
 
-export function isPositiveInt(value: number): boolean {
-	return Number.isInteger(value) && value > 0;
-}
-
 export function isIsoDate(value: string): boolean {
 	if (!ISO_DATE.test(value)) return false;
 	const parts = value.split("-").map(Number);
@@ -27,9 +23,4 @@ export function formatLocalDate(date: Date): string {
 	const month = String(date.getMonth() + 1).padStart(2, "0");
 	const day = String(date.getDate()).padStart(2, "0");
 	return `${year}-${month}-${day}`;
-}
-
-export function parseOptionalNumber(raw: string): number | undefined {
-	const trimmed = raw.trim();
-	return trimmed === "" ? undefined : Number(trimmed);
 }
