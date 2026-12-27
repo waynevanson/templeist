@@ -1,16 +1,15 @@
 # templeist
 
-A local-first task manager with reusable dependency-graph checklists. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
+A local-first task manager with nested checklists and dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
 
 ## Features
 
-- **One checklist engine, three surfaces**: reusable **templates**, **runs** instantiated from templates, and **tasks** that can optionally attach a checklist instantiated from a template.
-- **DAG sequencing**: templates are dependency graphs. Items unlock once all their dependencies are `done` or `skipped`.
-- **No concurrency or WIP limits** anywhere. Actions are manual: `Start` (`todo` → `in_progress`), `Pause` (`in_progress` → `todo`), and `Complete`/`Skip` from ready-`todo` or `in_progress`. Locked items cannot be acted on.
-- **Live checklists** follow template edits until the first action, which freezes them. Deleting a template freezes linked checklists and keeps their content. Item notes are preserved by item id while live.
-- **Organization**: tags and due dates on runs, notes on tasks, search, and filters across tasks, templates, and runs.
-- **Template editor**: add, remove, and reorder items (buttons or drag-and-drop), edit titles and descriptions, and choose DAG dependencies.
-- **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, sample templates, JSON workspace export/import, and per-template JSON export/import.
+- **Tasks and checklist items are one thing**: every work item is a task. A top-level task (`parentId` unset) is a regular task; a task nested under a parent is a checklist item of that parent. Both use the same fields and actions.
+- **Parallel checklists**: all items in a checklist can be worked on at once. There is no concurrency or WIP cap anywhere.
+- **DAG sequencing**: a task may depend on sibling tasks (same parent). It unlocks once every dependency is `done` or `skipped`. Dependency choices are limited to siblings, and cycles are rejected.
+- **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`), `Pause` (`in_progress` → `todo`), and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
+- **Organization**: notes on tasks, text search, and status filters across top-level tasks. Checklist items are reached through their parent task.
+- **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
 
 ## Getting started on NixOS
@@ -115,19 +114,20 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 ## Data model and persistence behavior
 
 - All data lives in one browser's `localStorage` under `templeist:state:v1`. Nothing leaves the device; clearing site data wipes the workspace.
+- The workspace stores `tasks` (each with `id`, `title`, `notes`, `status`, optional `parentId`, `dependsOn`, timestamps) and `preferences` (theme).
 - **Corrupt saved data**: the app starts with an empty workspace, backs up the original value under `templeist:state:v1:corrupt:<timestamp>`, and shows a dismissible warning.
 - **Newer schema version**: the app shows a warning and runs read-only without overwriting stored data. Explicitly importing a workspace, resetting all data, or receiving compatible data from another tab re-enables saving.
 - **Multi-tab sync**: other tabs receive `storage` events and replace their in-memory state. Saves are debounced; concurrent edits are last-write-wins.
-- **Legacy data**: older saved data or exported files that contain projects, project assignments, stages, queue mode, template tags, recurrence rules, or item estimates, or remove task descriptions/tags/due dates/estimates, load without those fields; templates become DAG-only and stage ordering is not converted into dependencies.
-- **Import/export**: workspace files use `{ "kind": "templeist.workspace", "schemaVersion": 1, ... }`; template files use `{ "kind": "templeist.template", "schemaVersion": 1, ... }`. Imported templates get fresh ids so they can be re-imported safely.
+- **Legacy data**: older saved data or exported files that contain projects, project assignments, templates, runs, stages, queue modes, recurrence rules, tags, due dates, descriptions, or estimates load without those fields; missing `dependsOn` arrays default to empty.
+- **Import/export**: workspace files use `{ "kind": "templeist.workspace", "schemaVersion": 1, ... }`. There is no separate template file format.
 
 ## Project layout
 
-- `src/domain/` — pure TypeScript model: validation, DAG checklist engine, template/task/run mutations, filters, JSON schemas/transfer, samples.
+- `src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, recursive deletion, filters, JSON schemas/transfer, defaults.
 - `src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
 - `src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
-- `src/components/` — shared UI (`AppShell`, `ChecklistView`, `ConfirmDialog`).
-- `src/pages/` — routed pages: dashboard, tasks, task detail, templates, template editor, runs, run detail, settings, not found.
+- `src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
+- `src/pages/` — routed pages: dashboard, tasks, task detail, settings, not found.
 - `src/router.tsx` — Solid Router route table and parameter wrappers.
 - `src/lib/paths.ts` — base-path-aware links.
 - `src/test/` — fixtures and browser test helpers.
@@ -140,7 +140,6 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - Storage is per browser profile and origin; there is no account or cloud sync.
 - Multi-tab writes are last-write-wins (no CRDT/merge).
 - Stored schema version is fixed at 1; forward-compatible data is protected from overwrite but not migrated.
-- Templates are always DAGs; there are no stage or queue sequencing modes, no template recurrence, no template tags, and no per-item time estimates.
-- There is no project grouping; tasks, templates, and runs are flat lists.
-- Tasks track only a title, status, notes, and an optional checklist.
+- There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, notes, status, optional parent, and sibling dependencies only.
+- Dependencies are only allowed among siblings in the same checklist; there are no cross-checklist dependencies.
 - Browser tests currently target Chromium only, matching the flake's Playwright browser selection.

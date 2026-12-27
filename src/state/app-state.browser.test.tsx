@@ -15,7 +15,7 @@ import {
 	storedState,
 	TEST_NOW,
 } from "../test/app-test-utils";
-import { makeState, makeTemplate, NOW } from "../test/fixtures";
+import { makeState, makeTask, NOW } from "../test/fixtures";
 import { type AppStateApi, AppStateProvider, useAppState } from "./app-state";
 
 function renderProvider(options: { state?: AppData; raw?: string } = {}) {
@@ -25,7 +25,7 @@ function renderProvider(options: { state?: AppData; raw?: string } = {}) {
 	let api!: AppStateApi;
 	function Probe() {
 		api = useAppState();
-		return <p>{api.state().templates.length}</p>;
+		return <p>{api.state().tasks.length}</p>;
 	}
 	const result = render(() => (
 		<AppStateProvider>
@@ -40,11 +40,11 @@ describe("AppStateProvider", () => {
 	test("loads saved state into the context", () => {
 		const { api, container } = renderProvider({
 			state: makeState({
-				templates: [makeTemplate({ id: "tpl-1", name: "Saved" })],
+				tasks: [makeTask({ id: "task-saved", title: "Saved" })],
 			}),
 		});
 		expect(api.error()).toBeNull();
-		expect(api.state().templates).toHaveLength(1);
+		expect(api.state().tasks).toHaveLength(1);
 		expect(container).toHaveTextContent("1");
 	});
 
@@ -55,7 +55,7 @@ describe("AppStateProvider", () => {
 
 		const failed = api.apply(() => err("Nope."));
 		expect(failed).toEqual({ ok: false, error: "Nope." });
-		expect(api.state().templates).toEqual([]);
+		expect(api.state().tasks).toEqual([]);
 		vi.advanceTimersByTime(500);
 		flush();
 		expect(storedState()).toBeNull();
@@ -69,7 +69,7 @@ describe("AppStateProvider", () => {
 			capturedId = ctx.nextId();
 			return ok({
 				...state,
-				templates: [makeTemplate({ id: "tpl-new", name: "Created" })],
+				tasks: [makeTask({ id: "task-new", title: "Created" })],
 			});
 		});
 		expect(applied.ok).toBe(true);
@@ -77,18 +77,14 @@ describe("AppStateProvider", () => {
 		expect(capturedNow).toBe(capturedDate?.toISOString());
 		expect(capturedId).toMatch(/^[0-9a-f-]{36}$/);
 		flush();
-		expect(api.state().templates.map((template) => template.name)).toEqual([
-			"Created",
-		]);
+		expect(api.state().tasks.map((task) => task.title)).toEqual(["Created"]);
 
 		vi.advanceTimersByTime(199);
 		flush();
 		expect(storedState()).toBeNull();
 		vi.advanceTimersByTime(1);
 		flush();
-		expect(storedState()!.templates.map((template) => template.name)).toEqual([
-			"Created",
-		]);
+		expect(storedState()!.tasks.map((task) => task.title)).toEqual(["Created"]);
 	});
 
 	test("does not overwrite newer-version data until replaced explicitly", () => {
@@ -97,7 +93,7 @@ describe("AppStateProvider", () => {
 		const { api } = renderProvider({ raw });
 
 		expect(api.error()).toBe("Saved data uses a newer version (2).");
-		expect(api.state().templates).toEqual([]);
+		expect(api.state().tasks).toEqual([]);
 
 		api.setTheme("dark");
 		flush();
@@ -119,7 +115,7 @@ describe("AppStateProvider", () => {
 				schemaVersion: 1,
 				exportedAt: NOW,
 				data: makeState({
-					templates: [makeTemplate({ id: "tpl-imported", name: "Imported" })],
+					tasks: [makeTask({ id: "task-imported", title: "Imported" })],
 				}),
 			}),
 		);
@@ -127,7 +123,7 @@ describe("AppStateProvider", () => {
 		flush();
 		vi.advanceTimersByTime(200);
 		flush();
-		expect(storedState()!.templates.map((template) => template.name)).toEqual([
+		expect(storedState()!.tasks.map((task) => task.title)).toEqual([
 			"Imported",
 		]);
 		expect(api.error()).toBeNull();
@@ -152,7 +148,7 @@ describe("AppStateProvider", () => {
 		const raw = JSON.stringify({ schemaVersion: 2 });
 		const { api } = renderProvider({ raw });
 		const next = makeState({
-			templates: [makeTemplate({ id: "tpl-sync", name: "Synced" })],
+			tasks: [makeTask({ id: "task-sync", title: "Synced" })],
 		});
 
 		window.dispatchEvent(
@@ -163,9 +159,7 @@ describe("AppStateProvider", () => {
 		);
 		flush();
 
-		expect(api.state().templates.map((template) => template.name)).toEqual([
-			"Synced",
-		]);
+		expect(api.state().tasks.map((task) => task.title)).toEqual(["Synced"]);
 		expect(api.error()).toBeNull();
 
 		api.setTheme("dark");
@@ -247,13 +241,13 @@ describe("AppStateProvider", () => {
 			new StorageEvent("storage", {
 				key: "some-other-key",
 				newValue: serializePersistedState(
-					makeState({ templates: [makeTemplate({ id: "x" })] }),
+					makeState({ tasks: [makeTask({ id: "x" })] }),
 					NOW,
 				),
 			}),
 		);
 		flush();
-		expect(api.state().templates).toEqual([]);
+		expect(api.state().tasks).toEqual([]);
 
 		window.dispatchEvent(
 			new StorageEvent("storage", {
@@ -262,7 +256,7 @@ describe("AppStateProvider", () => {
 			}),
 		);
 		flush();
-		expect(api.state().templates).toEqual([]);
+		expect(api.state().tasks).toEqual([]);
 
 		window.dispatchEvent(
 			new StorageEvent("storage", {
@@ -272,23 +266,21 @@ describe("AppStateProvider", () => {
 		);
 		flush();
 		expect(api.error()).toBe("Saved data is corrupted.");
-		expect(api.state().templates).toEqual([]);
+		expect(api.state().tasks).toEqual([]);
 
 		window.dispatchEvent(
 			new StorageEvent("storage", {
 				key: STORAGE_KEY,
 				newValue: serializePersistedState(
 					makeState({
-						templates: [
-							makeTemplate({ id: "tpl-sync", name: "From other tab" }),
-						],
+						tasks: [makeTask({ id: "task-sync", title: "From other tab" })],
 					}),
 					NOW,
 				),
 			}),
 		);
 		flush();
-		expect(api.state().templates.map((template) => template.name)).toEqual([
+		expect(api.state().tasks.map((task) => task.title)).toEqual([
 			"From other tab",
 		]);
 		expect(api.error()).toBeNull();

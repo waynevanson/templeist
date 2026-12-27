@@ -1,16 +1,9 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
-import { checklistProgress } from "../domain/checklists";
+import { createMemo, createSignal, Show } from "solid-js";
+import TaskList from "../components/TaskList";
 import { filterTasks } from "../domain/filters";
-import { addTask, buildTask } from "../domain/tasks";
+import { addTask, applyTaskAction, buildTask } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
-import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
-
-const STATUS_LABEL: Record<TaskStatus, string> = {
-	todo: "To do",
-	in_progress: "In progress",
-	done: "Done",
-};
 
 export default function TasksPage() {
 	const app = useAppState();
@@ -40,6 +33,15 @@ export default function TasksPage() {
 		} else {
 			setCreateError(result.error);
 		}
+	};
+
+	const handleAction = (
+		taskId: string,
+		type: "start" | "pause" | "complete" | "skip",
+	) => {
+		app.apply((state, ctx) =>
+			applyTaskAction(state, { type, taskId }, ctx.now),
+		);
 	};
 
 	return (
@@ -85,6 +87,7 @@ export default function TasksPage() {
 					<option value="todo">To do</option>
 					<option value="in_progress">In progress</option>
 					<option value="done">Done</option>
+					<option value="skipped">Skipped</option>
 				</select>
 			</div>
 			<Show
@@ -93,33 +96,11 @@ export default function TasksPage() {
 					<p class="text-sm text-slate-500">No tasks match your filters.</p>
 				}
 			>
-				<ul class="space-y-2">
-					<For each={filtered()}>
-						{(task) => (
-							<li class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-								<div class="flex flex-wrap items-center justify-between gap-2">
-									<a
-										class="font-medium underline"
-										href={appPaths.task(task.id)}
-									>
-										{task.title}
-									</a>
-									<span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">
-										{STATUS_LABEL[task.status]}
-									</span>
-								</div>
-								<Show when={task.checklist}>
-									<div class="mt-1 flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
-										<span>
-											Checklist {checklistProgress(task.checklist!).resolved} /{" "}
-											{checklistProgress(task.checklist!).total}
-										</span>
-									</div>
-								</Show>
-							</li>
-						)}
-					</For>
-				</ul>
+				<TaskList
+					tasks={filtered()}
+					allTasks={app.state().tasks}
+					onAction={handleAction}
+				/>
 			</Show>
 		</section>
 	);

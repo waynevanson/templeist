@@ -7,7 +7,7 @@ import { makeState } from "../test/fixtures";
 
 describe("AppShell", () => {
 	test("renders navigation and switches themes", () => {
-		const { getByRole } = renderApp({
+		const { getByRole, queryByRole } = renderApp({
 			state: makeState({ preferences: { theme: "light" } }),
 		});
 
@@ -23,18 +23,12 @@ describe("AppShell", () => {
 			"href",
 			"/tasks",
 		);
-		expect(getByRole("link", { name: "Templates" })).toHaveAttribute(
-			"href",
-			"/templates",
-		);
-		expect(getByRole("link", { name: "Runs" })).toHaveAttribute(
-			"href",
-			"/runs",
-		);
 		expect(getByRole("link", { name: "Settings" })).toHaveAttribute(
 			"href",
 			"/settings",
 		);
+		expect(queryByRole("link", { name: "Templates" })).not.toBeInTheDocument();
+		expect(queryByRole("link", { name: "Runs" })).not.toBeInTheDocument();
 
 		const theme = getByRole("combobox", { name: "Theme" });
 		expect(theme).toHaveValue("light");

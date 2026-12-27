@@ -22,12 +22,6 @@ export default function AppShell(props: ParentProps) {
 						<a class={navLinkClass} href={appPaths.tasks()}>
 							Tasks
 						</a>
-						<a class={navLinkClass} href={appPaths.templates()}>
-							Templates
-						</a>
-						<a class={navLinkClass} href={appPaths.runs()}>
-							Runs
-						</a>
 						<a class={navLinkClass} href={appPaths.settings()}>
 							Settings
 						</a>

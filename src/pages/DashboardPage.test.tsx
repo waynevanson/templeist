@@ -1,40 +1,18 @@
 import { within } from "@solidjs/testing-library";
 import { describe, expect, test } from "vitest";
 import { renderApp } from "../test/app-test-utils";
-import {
-	makeChecklist,
-	makeChecklistItem,
-	makeRun,
-	makeState,
-	makeTask,
-	makeTemplate,
-} from "../test/fixtures";
+import { makeState, makeTask } from "../test/fixtures";
 
 describe("DashboardPage", () => {
-	test("shows counts for active tasks, active runs, and templates", () => {
-		const { getByRole, queryByText } = renderApp({
+	test("shows counts for active, resolved, and total tasks", () => {
+		const { getByRole } = renderApp({
 			path: "/",
 			state: makeState({
-				templates: [
-					makeTemplate({ id: "tpl-1" }),
-					makeTemplate({ id: "tpl-2" }),
-				],
 				tasks: [
 					makeTask({ id: "task-1", status: "todo" }),
 					makeTask({ id: "task-2", status: "in_progress" }),
 					makeTask({ id: "task-3", status: "done" }),
-				],
-				runs: [
-					makeRun({ id: "run-1" }),
-					makeRun({
-						id: "run-2",
-						checklist: makeChecklist({
-							items: [
-								makeChecklistItem({ id: "c-1", status: "done" }),
-								makeChecklistItem({ id: "c-2", status: "skipped" }),
-							],
-						}),
-					}),
+					makeTask({ id: "task-4", status: "skipped" }),
 				],
 			}),
 		});
@@ -43,24 +21,20 @@ describe("DashboardPage", () => {
 			within(main).getByText(label).parentElement!;
 
 		expect(stat("Active tasks")).toHaveTextContent("Active tasks2");
-		expect(stat("Active runs")).toHaveTextContent("Active runs1");
-		expect(stat("Templates")).toHaveTextContent("Templates2");
-		expect(queryByText("Overdue tasks")).not.toBeInTheDocument();
+		expect(stat("Resolved tasks")).toHaveTextContent("Resolved tasks2");
+		expect(stat("Total tasks")).toHaveTextContent("Total tasks4");
 
-		expect(
-			getByRole("link", { name: "Start from a template" }),
-		).toHaveAttribute("href", "/templates");
+		expect(getByRole("link", { name: "Add a task" })).toHaveAttribute(
+			"href",
+			"/tasks",
+		);
 		expect(getByRole("link", { name: "Open tasks" })).toHaveAttribute(
 			"href",
 			"/tasks",
 		);
-		expect(getByRole("link", { name: "Open templates" })).toHaveAttribute(
+		expect(getByRole("link", { name: "Open settings" })).toHaveAttribute(
 			"href",
-			"/templates",
-		);
-		expect(getByRole("link", { name: "Open runs" })).toHaveAttribute(
-			"href",
-			"/runs",
+			"/settings",
 		);
 	});
 
@@ -70,7 +44,7 @@ describe("DashboardPage", () => {
 		const stat = (label: string) =>
 			within(main).getByText(label).parentElement!;
 		expect(stat("Active tasks")).toHaveTextContent("Active tasks0");
-		expect(stat("Active runs")).toHaveTextContent("Active runs0");
-		expect(stat("Templates")).toHaveTextContent("Templates0");
+		expect(stat("Resolved tasks")).toHaveTextContent("Resolved tasks0");
+		expect(stat("Total tasks")).toHaveTextContent("Total tasks0");
 	});
 });

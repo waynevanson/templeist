@@ -2,42 +2,12 @@ import { describe, expect, test } from "vitest";
 import { emptyState } from "./defaults";
 import { createId } from "./ids";
 import { err, ok } from "./result";
-import { normalizeTag, parseTags } from "./tags";
-import { formatLocalDate, isIsoDate, isNonEmptyString } from "./validation";
-
-describe("tags", () => {
-	test("normalizes a tag", () => {
-		expect(normalizeTag("  Work ")).toBe("work");
-	});
-
-	test("parses comma-separated tags, trimming, lowercasing, and deduplicating", () => {
-		expect(parseTags(" Work, home ,, WORK, urgent ")).toEqual([
-			"work",
-			"home",
-			"urgent",
-		]);
-	});
-
-	test("parses an array of tags", () => {
-		expect(parseTags(["Alpha", "alpha", " ", "Beta"])).toEqual([
-			"alpha",
-			"beta",
-		]);
-	});
-});
+import { formatLocalDate, isNonEmptyString } from "./validation";
 
 describe("validation", () => {
 	test("isNonEmptyString", () => {
 		expect(isNonEmptyString("x")).toBe(true);
 		expect(isNonEmptyString("   ")).toBe(false);
-	});
-
-	test("isIsoDate", () => {
-		expect(isIsoDate("2026-12-27")).toBe(true);
-		expect(isIsoDate("2024-02-29")).toBe(true);
-		expect(isIsoDate("2026-02-29")).toBe(false);
-		expect(isIsoDate("2026-13-01")).toBe(false);
-		expect(isIsoDate("27-12-2026")).toBe(false);
 	});
 
 	test("formatLocalDate", () => {
@@ -58,9 +28,7 @@ describe("misc", () => {
 
 	test("emptyState", () => {
 		expect(emptyState()).toEqual({
-			templates: [],
 			tasks: [],
-			runs: [],
 			preferences: { theme: "system" },
 		});
 	});

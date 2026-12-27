@@ -9,13 +9,11 @@ import {
 	storedState,
 	TEST_NOW,
 } from "../test/app-test-utils";
-import { makeRun, makeState, makeTask, makeTemplate } from "../test/fixtures";
+import { makeState, makeTask } from "../test/fixtures";
 
 function settingsState() {
 	return makeState({
-		templates: [makeTemplate({ id: "tpl-1" })],
-		tasks: [makeTask({ id: "task-1" })],
-		runs: [makeRun({ id: "run-1" })],
+		tasks: [makeTask({ id: "task-1", title: "Release" })],
 	});
 }
 
@@ -34,10 +32,14 @@ describe("SettingsPage", () => {
 				downloads.push({ href: this.href, download: this.download });
 			});
 
-		const { getByRole } = renderApp({
+		const { getByRole, queryByRole } = renderApp({
 			path: "/settings",
 			state: settingsState(),
 		});
+
+		expect(
+			queryByRole("button", { name: "Load samples" }),
+		).not.toBeInTheDocument();
 
 		click(getByRole("button", { name: "Export workspace" }));
 		expect(getByRole("status")).toHaveTextContent("Workspace exported.");
@@ -52,10 +54,10 @@ describe("SettingsPage", () => {
 		const blob = createObjectURL.mock.calls[0]![0] as Blob;
 		const exported = JSON.parse(await blob.text()) as {
 			kind: string;
-			data: { templates: Array<{ name: string }> };
+			data: { tasks: Array<{ title: string }> };
 		};
 		expect(exported.kind).toBe("templeist.workspace");
-		expect(exported.data.templates[0]!.name).toBe("Release");
+		expect(exported.data.tasks[0]!.title).toBe("Release");
 	});
 
 	test("imports a workspace file and reports invalid files", async () => {
@@ -67,7 +69,7 @@ describe("SettingsPage", () => {
 
 		const workspace = serializeWorkspace(
 			makeState({
-				templates: [makeTemplate({ id: "tpl-imported", name: "Imported" })],
+				tasks: [makeTask({ id: "task-imported", title: "Imported" })],
 			}),
 			TEST_NOW,
 		);
@@ -79,7 +81,7 @@ describe("SettingsPage", () => {
 		expect(input.value).toBe("");
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.templates.map((template) => template.name)).toEqual([
+		expect(storedState()!.tasks.map((task) => task.title)).toEqual([
 			"Imported",
 		]);
 
@@ -92,7 +94,7 @@ describe("SettingsPage", () => {
 		);
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.templates.map((template) => template.name)).toEqual([
+		expect(storedState()!.tasks.map((task) => task.title)).toEqual([
 			"Imported",
 		]);
 
@@ -108,43 +110,29 @@ describe("SettingsPage", () => {
 		expect(getByRole("status").textContent).toMatch(/^Invalid workspace file:/);
 	});
 
-	test("loads samples and resets all data after confirmation", () => {
+	test("resets all data after confirmation", () => {
 		const { getByRole, queryByRole } = renderApp({
 			path: "/settings",
 			state: settingsState(),
 		});
 
-		click(getByRole("button", { name: "Load sample templates" }));
-		expect(getByRole("status")).toHaveTextContent("Sample templates added.");
-		window.dispatchEvent(new Event("pagehide"));
-		flush();
-		expect(storedState()!.templates).toHaveLength(4);
-
 		click(getByRole("button", { name: "Reset all data" }));
 		let dialog = getByRole("dialog", { name: "Reset all data" });
-		expect(dialog).toHaveTextContent(
-			"This removes all templates, tasks, and runs.",
-		);
+		expect(dialog).toHaveTextContent("This removes all tasks.");
 		click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
-		expect(getByRole("status")).toHaveTextContent("Sample templates added.");
+		expect(queryByRole("status")).not.toBeInTheDocument();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.templates).toHaveLength(4);
+		expect(storedState()!.tasks).toHaveLength(1);
 
 		click(getByRole("button", { name: "Reset all data" }));
 		dialog = getByRole("dialog", { name: "Reset all data" });
-		expect(dialog).toHaveTextContent(
-			"This removes all templates, tasks, and runs.",
-		);
 		click(within(dialog).getByRole("button", { name: "Reset" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
 		expect(getByRole("status")).toHaveTextContent("All data reset.");
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		const saved = storedState()!;
-		expect(saved.templates).toEqual([]);
-		expect(saved.tasks).toEqual([]);
-		expect(saved.runs).toEqual([]);
+		expect(storedState()!.tasks).toEqual([]);
 	});
 });

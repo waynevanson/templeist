@@ -1,4 +1,4 @@
-import { runStatus } from "../domain/checklists";
+import { isTerminalStatus } from "../domain/tasks";
 import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
 
@@ -14,10 +14,9 @@ function Stat(props: { label: string; value: number }) {
 export default function DashboardPage() {
 	const app = useAppState();
 	const activeTasks = () =>
-		app.state().tasks.filter((task) => task.status !== "done").length;
-	const activeRuns = () =>
-		app.state().runs.filter((run) => runStatus(run.checklist) === "active")
-			.length;
+		app.state().tasks.filter((task) => !isTerminalStatus(task.status)).length;
+	const resolvedTasks = () =>
+		app.state().tasks.filter((task) => isTerminalStatus(task.status)).length;
 
 	return (
 		<section class="space-y-6">
@@ -25,25 +24,22 @@ export default function DashboardPage() {
 				<h1 class="text-2xl font-semibold">Dashboard</h1>
 				<a
 					class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white"
-					href={appPaths.templates()}
+					href={appPaths.tasks()}
 				>
-					Start from a template
+					Add a task
 				</a>
 			</div>
 			<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
 				<Stat label="Active tasks" value={activeTasks()} />
-				<Stat label="Active runs" value={activeRuns()} />
-				<Stat label="Templates" value={app.state().templates.length} />
+				<Stat label="Resolved tasks" value={resolvedTasks()} />
+				<Stat label="Total tasks" value={app.state().tasks.length} />
 			</div>
 			<div class="flex flex-wrap gap-4 text-sm">
 				<a class="underline" href={appPaths.tasks()}>
 					Open tasks
 				</a>
-				<a class="underline" href={appPaths.templates()}>
-					Open templates
-				</a>
-				<a class="underline" href={appPaths.runs()}>
-					Open runs
+				<a class="underline" href={appPaths.settings()}>
+					Open settings
 				</a>
 			</div>
 		</section>

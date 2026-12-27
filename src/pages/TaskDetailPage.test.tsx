@@ -2,7 +2,7 @@ import { within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 import {
-	change,
+	check,
 	click,
 	input,
 	renderApp,
@@ -10,11 +10,10 @@ import {
 	storedState,
 	submit,
 } from "../test/app-test-utils";
-import { makeState, makeTask, makeTemplate } from "../test/fixtures";
+import { makeState, makeTask, NOW } from "../test/fixtures";
 
 function detailState() {
 	return makeState({
-		templates: [makeTemplate({ id: "tpl-1", name: "Release" })],
 		tasks: [
 			makeTask({
 				id: "task-1",
@@ -22,7 +21,26 @@ function detailState() {
 				notes: "Task notes",
 				status: "todo",
 			}),
-			makeTask({ id: "task-2", title: "Bare task", status: "done" }),
+			makeTask({
+				id: "task-2",
+				title: "Bare task",
+				status: "done",
+				completedAt: NOW,
+			}),
+			makeTask({
+				id: "task-3",
+				title: "Blocked task",
+				status: "todo",
+				dependsOn: ["task-1"],
+			}),
+			makeTask({ id: "task-4", title: "Skippable", status: "todo" }),
+			makeTask({ id: "child-1", title: "Child one", parentId: "task-1" }),
+			makeTask({
+				id: "child-2",
+				title: "Child two",
+				parentId: "task-1",
+				dependsOn: ["child-1"],
+			}),
 		],
 	});
 }
@@ -33,6 +51,14 @@ function statusBar(): HTMLElement {
 	);
 	if (!label?.parentElement) throw new Error("Status bar not found");
 	return label.parentElement;
+}
+
+function rowFor(title: string): HTMLElement {
+	const row = Array.from(document.querySelectorAll("li")).find((item) =>
+		item.textContent?.includes(title),
+	);
+	if (!row) throw new Error(`No row for ${title}`);
+	return row;
 }
 
 describe("TaskDetailPage", () => {
@@ -50,11 +76,12 @@ describe("TaskDetailPage", () => {
 		);
 	});
 
-	test("renders a task with title and notes only", () => {
-		const { getByRole, getByLabelText, queryByLabelText } = renderApp({
-			path: "/tasks/task-1",
-			state: detailState(),
-		});
+	test("renders task fields, dependencies, and checklist items", () => {
+		const { getByRole, getByLabelText, queryByLabelText, queryByText } =
+			renderApp({
+				path: "/tasks/task-1",
+				state: detailState(),
+			});
 
 		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
@@ -69,44 +96,66 @@ describe("TaskDetailPage", () => {
 		}
 
 		const bar = statusBar();
-		expect(bar).toHaveTextContent("Status: To do");
+		expect(bar).toHaveTextContent("Status: Ready");
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeEnabled();
 		expect(within(bar).getByRole("button", { name: "Pause" })).toBeDisabled();
-		expect(
-			within(bar).getByRole("button", { name: "Mark done" }),
-		).toBeEnabled();
-		expect(within(bar).getByRole("button", { name: "Reopen" })).toBeDisabled();
+		expect(within(bar).getByRole("button", { name: "Complete" })).toBeEnabled();
+		expect(within(bar).getByRole("button", { name: "Skip" })).toBeEnabled();
 
-		expect(getByLabelText("Checklist template")).toHaveValue("");
-		expect(getByRole("button", { name: "Attach checklist" })).toBeDisabled();
-		expect(document.body).toHaveTextContent("No checklist attached.");
+		expect(getByRole("checkbox", { name: "Bare task" })).not.toBeChecked();
+		expect(getByRole("checkbox", { name: "Blocked task" })).not.toBeChecked();
+		expect(getByRole("checkbox", { name: "Skippable" })).not.toBeChecked();
+		expect(queryByLabelText("Child one")).not.toBeInTheDocument();
+
+		expect(queryByText("No checklist items yet.")).not.toBeInTheDocument();
+		expect(getByRole("link", { name: "Child one" })).toHaveAttribute(
+			"href",
+			"/tasks/child-1",
+		);
+		expect(rowFor("Child one")).toHaveTextContent("Ready");
+		expect(rowFor("Child two")).toHaveTextContent("Locked");
 	});
 
-	test("renders a done task with empty notes", () => {
-		const { getByLabelText, getByRole } = renderApp({
+	test("renders a terminal task with an empty checklist", () => {
+		const { getByLabelText, queryByText, getByRole, getByText } = renderApp({
 			path: "/tasks/task-2",
 			state: detailState(),
 		});
 
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task notes")).toHaveValue("");
+		expect(getByText("No checklist items yet.")).toBeInTheDocument();
+		expect(queryByText("Child one")).not.toBeInTheDocument();
 
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Done");
-		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
-		expect(within(bar).getByRole("button", { name: "Pause" })).toBeDisabled();
-		expect(
-			within(bar).getByRole("button", { name: "Mark done" }),
-		).toBeDisabled();
-		expect(within(bar).getByRole("button", { name: "Reopen" })).toBeEnabled();
+		for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+			expect(within(bar).getByRole("button", { name })).toBeDisabled();
+		}
 		expect(getByRole("link", { name: "Back to tasks" })).toHaveAttribute(
 			"href",
 			"/tasks",
 		);
 	});
 
-	test("moves a task through its status transitions", () => {
+	test("shows locked state for blocked tasks", () => {
 		const { getByRole } = renderApp({
+			path: "/tasks/task-3",
+			state: detailState(),
+		});
+		expect(getByRole("checkbox", { name: "Full task" })).toBeChecked();
+		const bar = statusBar();
+		expect(bar).toHaveTextContent("Status: Locked");
+		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
+		expect(within(bar).getByRole("button", { name: "Pause" })).toBeDisabled();
+		expect(
+			within(bar).getByRole("button", { name: "Complete" }),
+		).toBeDisabled();
+		expect(within(bar).getByRole("button", { name: "Skip" })).toBeDisabled();
+	});
+
+	test("moves a task through start, pause, and complete", () => {
+		renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
@@ -118,44 +167,71 @@ describe("TaskDetailPage", () => {
 		expect(within(bar).getByRole("button", { name: "Pause" })).toBeEnabled();
 
 		click(within(bar).getByRole("button", { name: "Pause" }));
-		expect(bar).toHaveTextContent("Status: To do");
+		expect(bar).toHaveTextContent("Status: Ready");
 
-		click(within(bar).getByRole("button", { name: "Mark done" }));
+		click(within(bar).getByRole("button", { name: "Complete" }));
 		expect(bar).toHaveTextContent("Status: Done");
-		expect(within(bar).getByRole("button", { name: "Reopen" })).toBeEnabled();
-
-		click(within(bar).getByRole("button", { name: "Reopen" }));
-		expect(bar).toHaveTextContent("Status: To do");
-		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
+		for (const name of ["Start", "Pause", "Complete", "Skip"]) {
+			expect(within(bar).getByRole("button", { name })).toBeDisabled();
+		}
 	});
 
-	test("saves edited title and notes", () => {
-		const { getByLabelText, getByRole } = renderApp({
+	test("skips a task from the status bar", () => {
+		renderApp({
+			path: "/tasks/task-4",
+			state: detailState(),
+		});
+		const bar = statusBar();
+		click(within(bar).getByRole("button", { name: "Skip" }));
+		expect(bar).toHaveTextContent("Status: Skipped");
+		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
+	});
+
+	test("runs child checklist actions and unlocks dependents", () => {
+		renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
 
-		const titleInput = getByLabelText("Task title");
-		input(titleInput, "Edited task");
-		input(getByLabelText("Task notes"), "Edited notes");
-		submit(titleInput.closest("form")!);
+		expect(rowFor("Child two")).toHaveTextContent("Locked");
+		click(
+			within(rowFor("Child one")).getByRole("button", { name: "Complete" }),
+		);
+		expect(rowFor("Child one")).toHaveTextContent("Done");
+		expect(rowFor("Child two")).toHaveTextContent("Ready");
 
-		expect(getByRole("heading", { name: "Edited task" })).toBeInTheDocument();
-		window.dispatchEvent(new Event("pagehide"));
-		flush();
-		const saved = storedState()!.tasks[0]!;
-		expect(saved).toMatchObject({
-			id: "task-1",
-			title: "Edited task",
-			notes: "Edited notes",
-		});
-		expect(saved).not.toHaveProperty("description");
-		expect(saved).not.toHaveProperty("tags");
-		expect(saved).not.toHaveProperty("dueDate");
-		expect(saved).not.toHaveProperty("estimateMinutes");
+		click(within(rowFor("Child two")).getByRole("button", { name: "Start" }));
+		expect(rowFor("Child two")).toHaveTextContent("In progress");
 	});
 
-	test("surfaces task validation errors and recovers", () => {
+	test("adds checklist items with validation", () => {
+		const { getByLabelText, getByRole, queryByRole, queryByText } = renderApp({
+			path: "/tasks/task-2",
+			state: detailState(),
+		});
+		expect(queryByText("No checklist items yet.")).toBeInTheDocument();
+
+		const itemInput = getByLabelText("New checklist item title");
+		const form = itemInput.closest("form")!;
+		submit(form);
+		expect(getByRole("alert")).toHaveTextContent("Task title is required.");
+
+		input(itemInput, "Sub item");
+		submit(form);
+		expect(queryByRole("alert")).not.toBeInTheDocument();
+		expect(itemInput).toHaveValue("");
+		expect(queryByText("No checklist items yet.")).not.toBeInTheDocument();
+		expect(rowFor("Sub item")).toHaveTextContent("Ready");
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!.tasks.find(
+			(task) => task.title === "Sub item",
+		)!;
+		expect(saved.parentId).toBe("task-2");
+	});
+
+	test("saves title, notes, and dependencies with validation", () => {
 		const { getByLabelText, getByRole, queryByRole } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -163,56 +239,35 @@ describe("TaskDetailPage", () => {
 
 		const titleInput = getByLabelText("Task title");
 		const form = titleInput.closest("form")!;
-		input(titleInput, "   ");
+		input(titleInput, "Edited task");
+		input(getByLabelText("Task notes"), "Edited notes");
+		const bareDependency = getByRole("checkbox", { name: "Bare task" });
+		const blockedDependency = getByRole("checkbox", { name: "Blocked task" });
+		check(bareDependency, true);
+		check(blockedDependency, true);
+		check(blockedDependency, false);
+		check(blockedDependency, true);
 		submit(form);
-		expect(getByRole("alert")).toHaveTextContent("Task title is required.");
+		expect(getByRole("alert")).toHaveTextContent(
+			"Dependencies must not form a cycle.",
+		);
 
-		input(titleInput, "Recovered task");
+		check(blockedDependency, false);
 		submit(form);
 		expect(queryByRole("alert")).not.toBeInTheDocument();
-		expect(
-			getByRole("heading", { name: "Recovered task" }),
-		).toBeInTheDocument();
-	});
+		expect(getByRole("heading", { name: "Edited task" })).toBeInTheDocument();
 
-	test("attaches, runs, and detaches a task checklist", () => {
-		const { getByLabelText, getByRole, queryByRole } = renderApp({
-			path: "/tasks/task-1",
-			state: detailState(),
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!.tasks.find((task) => task.id === "task-1")!;
+		expect(saved).toMatchObject({
+			title: "Edited task",
+			notes: "Edited notes",
+			dependsOn: ["task-2"],
 		});
-
-		const templateSelect = getByLabelText("Checklist template");
-		expect(getByRole("button", { name: "Attach checklist" })).toBeDisabled();
-		expect(document.body).toHaveTextContent("No checklist attached.");
-
-		change(templateSelect, "tpl-1");
-		click(getByRole("button", { name: "Attach checklist" }));
-
-		expect(document.body).not.toHaveTextContent("No checklist attached.");
-		expect(document.body).toHaveTextContent("0 / 3 completed");
-		expect(
-			getByRole("button", { name: "Detach checklist" }),
-		).toBeInTheDocument();
-
-		const firstRow = () =>
-			Array.from(document.querySelectorAll("li")).find((row) =>
-				row.textContent?.includes("First"),
-			)!;
-		expect(firstRow()).toHaveTextContent("Ready");
-		click(within(firstRow()).getByRole("button", { name: "Start" }));
-		expect(firstRow()).toHaveTextContent("In progress");
-		click(within(firstRow()).getByRole("button", { name: "Complete" }));
-		expect(firstRow()).toHaveTextContent("Done");
-		expect(document.body).toHaveTextContent("1 / 3 completed");
-
-		click(getByRole("button", { name: "Detach checklist" }));
-		expect(document.body).toHaveTextContent("No checklist attached.");
-		expect(
-			queryByRole("button", { name: "Detach checklist" }),
-		).not.toBeInTheDocument();
 	});
 
-	test("deletes a task after confirmation and returns to the list", async () => {
+	test("deletes a task and its checklist after confirmation", async () => {
 		const { getByRole, queryByRole, queryByText } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -233,9 +288,17 @@ describe("TaskDetailPage", () => {
 
 		expect(getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
 		expect(queryByText("Full task")).not.toBeInTheDocument();
+		expect(queryByText("Child one")).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Bare task" })).toBeInTheDocument();
+
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.tasks.map((task) => task.id)).toEqual(["task-2"]);
+		const saved = storedState()!.tasks;
+		expect(saved.map((task) => task.id)).toEqual([
+			"task-2",
+			"task-3",
+			"task-4",
+		]);
+		expect(saved.find((task) => task.id === "task-3")!.dependsOn).toEqual([]);
 	});
 });

@@ -12,10 +12,5 @@ export const appPaths = {
 	home: () => withBase(baseUrl(), "/"),
 	tasks: () => withBase(baseUrl(), "/tasks"),
 	task: (id: string) => withBase(baseUrl(), `/tasks/${encodeURIComponent(id)}`),
-	templates: () => withBase(baseUrl(), "/templates"),
-	template: (id: string) =>
-		withBase(baseUrl(), `/templates/${encodeURIComponent(id)}`),
-	runs: () => withBase(baseUrl(), "/runs"),
-	run: (id: string) => withBase(baseUrl(), `/runs/${encodeURIComponent(id)}`),
 	settings: () => withBase(baseUrl(), "/settings"),
 };

@@ -1,11 +1,13 @@
+import { within } from "@solidjs/testing-library";
 import { describe, expect, test } from "vitest";
-import { change, input, renderApp, submit } from "../test/app-test-utils";
 import {
-	makeChecklist,
-	makeChecklistItem,
-	makeState,
-	makeTask,
-} from "../test/fixtures";
+	change,
+	click,
+	input,
+	renderApp,
+	submit,
+} from "../test/app-test-utils";
+import { makeState, makeTask } from "../test/fixtures";
 
 function tasksState() {
 	return makeState({
@@ -15,31 +17,45 @@ function tasksState() {
 				title: "First task",
 				notes: "Pay the bills",
 				status: "todo",
-				checklist: makeChecklist({
-					items: [
-						makeChecklistItem({ id: "c-1", status: "done" }),
-						makeChecklistItem({ id: "c-2", status: "skipped" }),
-						makeChecklistItem({ id: "c-3", status: "todo" }),
-					],
-				}),
+				createdAt: "2026-12-27T10:00:00.000Z",
 			}),
 			makeTask({
 				id: "task-2",
 				title: "Active task",
 				notes: "Call supplier",
 				status: "in_progress",
-				createdAt: "2026-12-26T10:00:00.000Z",
-				updatedAt: "2026-12-26T10:00:00.000Z",
 			}),
 			makeTask({
 				id: "task-3",
 				title: "Done task",
 				status: "done",
-				createdAt: "2026-12-25T10:00:00.000Z",
-				updatedAt: "2026-12-25T10:00:00.000Z",
+			}),
+			makeTask({
+				id: "task-4",
+				title: "Skipped task",
+				status: "skipped",
+			}),
+			makeTask({
+				id: "task-5",
+				title: "Blocked task",
+				status: "todo",
+				dependsOn: ["task-1"],
+			}),
+			makeTask({
+				id: "child-1",
+				title: "Child item",
+				parentId: "task-1",
 			}),
 		],
 	});
+}
+
+function rowFor(container: HTMLElement, title: string): HTMLElement {
+	const row = within(container)
+		.getAllByRole("listitem")
+		.find((item) => item.textContent?.includes(title));
+	if (!row) throw new Error(`No row for ${title}`);
+	return row;
 }
 
 describe("TasksPage", () => {
@@ -61,48 +77,61 @@ describe("TasksPage", () => {
 		expect(getByText("Write tests")).toBeInTheDocument();
 	});
 
-	test("renders task metadata and filters by query and status", () => {
-		const { getByRole, getByLabelText, getByText, queryByRole } = renderApp({
+	test("renders top-level tasks and filters by query and status", () => {
+		const { getByLabelText, getByText, queryByRole, container } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
 
-		const firstLink = getByRole("link", { name: "First task" });
-		expect(firstLink).toHaveAttribute("href", "/tasks/task-1");
-		const firstRow = firstLink.closest("li")!;
-		expect(firstRow).toHaveTextContent("To do");
-		expect(firstRow).toHaveTextContent("Checklist 2 / 3");
-		expect(firstRow).not.toHaveTextContent("min");
-		expect(firstRow).not.toHaveTextContent("Due");
-
-		const activeRow = getByRole("link", { name: "Active task" }).closest("li")!;
-		expect(activeRow).toHaveTextContent("In progress");
-		expect(activeRow).not.toHaveTextContent("Checklist");
+		expect(queryByRole("link", { name: "Child item" })).not.toBeInTheDocument();
+		expect(rowFor(container, "First task")).toHaveTextContent("Ready");
+		expect(rowFor(container, "Active task")).toHaveTextContent("In progress");
+		expect(rowFor(container, "Done task")).toHaveTextContent("Done");
+		expect(rowFor(container, "Skipped task")).toHaveTextContent("Skipped");
+		expect(rowFor(container, "Blocked task")).toHaveTextContent("Locked");
 		expect(
-			getByRole("link", { name: "Done task" }).closest("li"),
-		).toHaveTextContent("Done");
-		expect(() => getByLabelText("Filter tasks by tag")).toThrow();
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Start",
+			}),
+		).toBeDisabled();
+
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Complete",
+			}),
+		);
+		expect(rowFor(container, "First task")).toHaveTextContent("Done");
+		expect(rowFor(container, "Blocked task")).toHaveTextContent("Ready");
+
+		click(
+			within(rowFor(container, "Active task")).getByRole("button", {
+				name: "Pause",
+			}),
+		);
+		expect(rowFor(container, "Active task")).toHaveTextContent("Ready");
 
 		const linkNames = () =>
 			Array.from(
-				document.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
+				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
 			).map((link) => link.textContent);
 
 		const search = getByLabelText("Search tasks");
 		input(search, "supplier");
 		expect(linkNames()).toEqual(["Active task"]);
-		input(search, "Active");
-		expect(linkNames()).toEqual(["Active task"]);
+		input(search, "First");
+		expect(linkNames()).toEqual(["First task"]);
 		input(search, "");
-		expect(linkNames()).toEqual(["First task", "Active task", "Done task"]);
+		expect(linkNames()).toHaveLength(5);
 
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
-		expect(linkNames()).toEqual(["Done task"]);
+		expect(linkNames()).toEqual(["First task", "Done task"]);
+		change(statusFilter, "skipped");
+		expect(linkNames()).toEqual(["Skipped task"]);
 		change(statusFilter, "in_progress");
-		expect(linkNames()).toEqual(["Active task"]);
+		expect(linkNames()).toEqual([]);
 		change(statusFilter, "all");
-		expect(linkNames()).toHaveLength(3);
+		expect(linkNames()).toHaveLength(5);
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();

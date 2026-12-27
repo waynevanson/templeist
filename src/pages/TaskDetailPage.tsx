@@ -1,15 +1,15 @@
 import { useNavigate } from "@solidjs/router";
 import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
-import ChecklistView from "../components/ChecklistView";
 import ConfirmDialog from "../components/ConfirmDialog";
-import type { ItemAction } from "../domain/checklists";
+import TaskList from "../components/TaskList";
 import { ok } from "../domain/result";
 import {
-	applyTaskChecklistAction,
-	attachTaskChecklist,
+	addTask,
+	applyTaskAction,
+	buildTask,
 	deleteTask,
-	detachTaskChecklist,
-	setTaskStatus,
+	deriveAvailability,
+	type TaskActionType,
 	updateTask,
 	withTaskFields,
 } from "../domain/tasks";
@@ -21,6 +21,7 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 	todo: "To do",
 	in_progress: "In progress",
 	done: "Done",
+	skipped: "Skipped",
 };
 
 const inputClass =
@@ -35,15 +36,52 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const initial = untrack(() => props.task());
 	const [title, setTitle] = createSignal(initial.title);
 	const [notes, setNotes] = createSignal(initial.notes);
+	const [dependsOn, setDependsOn] = createSignal<string[]>([
+		...initial.dependsOn,
+	]);
 	const [formError, setFormError] = createSignal("");
-	const [templateId, setTemplateId] = createSignal("");
+	const [newItemTitle, setNewItemTitle] = createSignal("");
+	const [itemError, setItemError] = createSignal("");
 	const [confirmDelete, setConfirmDelete] = createSignal(false);
+
+	const availability = () => deriveAvailability(app.state().tasks);
+	const ready = () => availability()[props.taskId] === "ready";
+	const canAct = () =>
+		task().status === "todo" ? ready() : task().status === "in_progress";
+	const label = () =>
+		task().status === "todo"
+			? ready()
+				? "Ready"
+				: "Locked"
+			: STATUS_LABEL[task().status];
+
+	const siblings = () =>
+		app
+			.state()
+			.tasks.filter(
+				(candidate) =>
+					candidate.id !== props.taskId &&
+					candidate.parentId === task().parentId,
+			);
+	const children = () =>
+		app
+			.state()
+			.tasks.filter((candidate) => candidate.parentId === props.taskId);
+
+	const toggleDependency = (dependencyId: string, checked: boolean) => {
+		setDependsOn((previous) =>
+			checked
+				? [...previous, dependencyId]
+				: previous.filter((id) => id !== dependencyId),
+		);
+	};
 
 	const save = (event: Event) => {
 		event.preventDefault();
 		const candidate = withTaskFields(task(), {
 			title: title(),
 			notes: notes(),
+			dependsOn: dependsOn(),
 		});
 		const result = app.apply((state, ctx) =>
 			updateTask(state, candidate, ctx.now),
@@ -52,28 +90,30 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 		else setFormError(result.error);
 	};
 
-	const changeStatus = (status: TaskStatus) => {
+	const act = (taskId: string, type: TaskActionType) => {
 		app.apply((state, ctx) =>
-			setTaskStatus(state, props.taskId, status, ctx.now),
+			applyTaskAction(state, { type, taskId }, ctx.now),
 		);
 	};
 
-	const attach = () => {
-		app.apply((state, ctx) =>
-			attachTaskChecklist(state, props.taskId, templateId(), ctx.now),
+	const addItem = (event: Event) => {
+		event.preventDefault();
+		const result = app.apply((state, ctx) =>
+			addTask(
+				state,
+				buildTask(
+					{ title: newItemTitle(), notes: "", parentId: props.taskId },
+					ctx.now,
+					ctx.nextId(),
+				),
+			),
 		);
-	};
-
-	const detach = () => {
-		app.apply((state, ctx) =>
-			detachTaskChecklist(state, props.taskId, ctx.now),
-		);
-	};
-
-	const itemAction = (action: ItemAction) => {
-		app.apply((state, ctx) =>
-			applyTaskChecklistAction(state, props.taskId, action, ctx.now),
-		);
+		if (result.ok) {
+			setNewItemTitle("");
+			setItemError("");
+		} else {
+			setItemError(result.error);
+		}
 	};
 
 	const remove = () => {
@@ -92,12 +132,12 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-				<span class="text-sm">Status: {STATUS_LABEL[task().status]}</span>
+				<span class="text-sm">Status: {label()}</span>
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={task().status !== "todo"}
-					onClick={() => changeStatus("in_progress")}
+					disabled={task().status !== "todo" || !ready()}
+					onClick={() => act(props.taskId, "start")}
 				>
 					Start
 				</button>
@@ -105,25 +145,25 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
 					disabled={task().status !== "in_progress"}
-					onClick={() => changeStatus("todo")}
+					onClick={() => act(props.taskId, "pause")}
 				>
 					Pause
 				</button>
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={task().status === "done"}
-					onClick={() => changeStatus("done")}
+					disabled={!canAct()}
+					onClick={() => act(props.taskId, "complete")}
 				>
-					Mark done
+					Complete
 				</button>
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={task().status !== "done"}
-					onClick={() => changeStatus("todo")}
+					disabled={!canAct()}
+					onClick={() => act(props.taskId, "skip")}
 				>
-					Reopen
+					Skip
 				</button>
 			</div>
 
@@ -149,6 +189,23 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						onInput={(event) => setNotes(event.currentTarget.value)}
 					/>
 				</label>
+				<fieldset class="flex flex-wrap gap-3 text-xs">
+					<legend class="text-slate-500">Depends on</legend>
+					<For each={siblings()}>
+						{(other) => (
+							<label class="flex items-center gap-1">
+								<input
+									type="checkbox"
+									checked={dependsOn().includes(other.id)}
+									onChange={(event) =>
+										toggleDependency(other.id, event.currentTarget.checked)
+									}
+								/>
+								{other.title}
+							</label>
+						)}
+					</For>
+				</fieldset>
 				<button
 					type="submit"
 					class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white"
@@ -165,50 +222,37 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			<div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
 				<h2 class="font-semibold">Checklist</h2>
 				<Show
-					when={task().checklist}
+					when={children().length > 0}
 					fallback={
-						<p class="text-sm text-slate-500">No checklist attached.</p>
+						<p class="text-sm text-slate-500">No checklist items yet.</p>
 					}
 				>
-					{(checklist) => (
-						<ChecklistView checklist={checklist()} onAction={itemAction} />
-					)}
+					<TaskList
+						tasks={children()}
+						allTasks={app.state().tasks}
+						onAction={act}
+					/>
 				</Show>
-				<div class="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-					<label class="text-sm">
-						Checklist template
-						<select
-							class="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-							aria-label="Checklist template"
-							value={templateId()}
-							onChange={(event) => setTemplateId(event.currentTarget.value)}
-						>
-							<option value="">Choose a template</option>
-							<For each={app.state().templates}>
-								{(template) => (
-									<option value={template.id}>{template.name}</option>
-								)}
-							</For>
-						</select>
-					</label>
+				<form class="flex flex-wrap gap-2" onSubmit={addItem}>
+					<input
+						class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
+						aria-label="New checklist item title"
+						placeholder="Add a checklist item"
+						value={newItemTitle()}
+						onInput={(event) => setNewItemTitle(event.currentTarget.value)}
+					/>
 					<button
-						type="button"
-						class="rounded-md border border-slate-300 px-3 py-1 text-sm disabled:opacity-40 dark:border-slate-600"
-						disabled={templateId() === ""}
-						onClick={attach}
+						type="submit"
+						class="rounded-md border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
 					>
-						Attach checklist
+						Add item
 					</button>
-					<Show when={task().checklist}>
-						<button
-							type="button"
-							class="rounded-md border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
-							onClick={detach}
-						>
-							Detach checklist
-						</button>
-					</Show>
-				</div>
+				</form>
+				<Show when={itemError() !== ""}>
+					<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+						{itemError()}
+					</p>
+				</Show>
 			</div>
 
 			<div class="space-y-2">

@@ -1,62 +1,20 @@
 export type Id = string;
 export type IsoDateTime = string;
-export type IsoDate = string;
 
-export type ItemStatus = "todo" | "in_progress" | "done" | "skipped";
-export type TaskStatus = "todo" | "in_progress" | "done";
+export type TaskStatus = "todo" | "in_progress" | "done" | "skipped";
 export type ThemePreference = "light" | "dark" | "system";
-export type RunStatus = "active" | "completed";
-
-export interface ChecklistItem {
-	id: Id;
-	title: string;
-	description: string;
-	dependsOn: Id[];
-	status: ItemStatus;
-	notes: string;
-	startedAt?: IsoDateTime;
-	completedAt?: IsoDateTime;
-}
-
-export type TemplateItem = Pick<
-	ChecklistItem,
-	"id" | "title" | "description" | "dependsOn"
->;
-
-export interface Checklist {
-	templateId: Id;
-	templateName: string;
-	frozen: boolean;
-	items: ChecklistItem[];
-}
-
-export interface ChecklistTemplate {
-	id: Id;
-	name: string;
-	description: string;
-	items: TemplateItem[];
-	createdAt: IsoDateTime;
-	updatedAt: IsoDateTime;
-}
 
 export interface Task {
 	id: Id;
 	title: string;
-	status: TaskStatus;
 	notes: string;
-	checklist?: Checklist;
+	status: TaskStatus;
+	parentId?: Id;
+	dependsOn: Id[];
+	startedAt?: IsoDateTime;
+	completedAt?: IsoDateTime;
 	createdAt: IsoDateTime;
 	updatedAt: IsoDateTime;
-	completedAt?: IsoDateTime;
-}
-
-export interface ChecklistRun {
-	id: Id;
-	name: string;
-	tags: string[];
-	dueDate?: IsoDate;
-	checklist: Checklist;
-	createdAt: IsoDateTime;
 }
 
 export interface Preferences {
@@ -64,9 +22,7 @@ export interface Preferences {
 }
 
 export interface AppData {
-	templates: ChecklistTemplate[];
 	tasks: Task[];
-	runs: ChecklistRun[];
 	preferences: Preferences;
 }
 

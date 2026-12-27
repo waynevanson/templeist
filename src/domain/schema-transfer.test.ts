@@ -1,74 +1,40 @@
 import { describe, expect, test } from "vitest";
-import {
-	makeChecklist,
-	makeDagTemplate,
-	makeRun,
-	makeState,
-	makeTask,
-	makeTemplate,
-	makeTemplateItem,
-	NOW,
-	seqIds,
-} from "../test/fixtures";
+import { makeState, makeTask, NOW } from "../test/fixtures";
 import {
 	parseAppData,
 	parsePersistedStateObject,
 	validateAppData,
 } from "./schema";
-import {
-	parseTemplateJson,
-	parseWorkspaceJson,
-	serializeTemplate,
-	serializeWorkspace,
-} from "./transfer";
-import type { AppData, ChecklistTemplate } from "./types";
+import { parseWorkspaceJson, serializeWorkspace } from "./transfer";
+import type { AppData } from "./types";
 
 function richState(): AppData {
-	const template = makeTemplate({
-		items: [
-			{
-				id: "item-1",
-				title: "First",
-				description: "D",
-				dependsOn: [],
-			},
-			{
-				id: "item-2",
-				title: "Second",
-				description: "",
-				dependsOn: ["item-1"],
-			},
-			{
-				id: "item-3",
-				title: "Third",
-				description: "",
-				dependsOn: ["item-1"],
-			},
-		],
-	});
-	const baseChecklist = makeChecklist({
-		items: makeChecklist().items.map((item, index) => ({
-			...item,
-			...(index === 0 ? { startedAt: NOW } : {}),
-			...(index === 1 ? { completedAt: NOW, notes: "done" } : {}),
-		})),
-	});
 	return makeState({
-		templates: [template],
 		tasks: [
 			makeTask({
 				id: "task-1",
+				title: "Parent",
 				notes: "Some notes",
-				checklist: baseChecklist,
+				status: "in_progress",
+				startedAt: NOW,
+				createdAt: NOW,
+				updatedAt: NOW,
+			}),
+			makeTask({
+				id: "task-2",
+				title: "Child",
+				parentId: "task-1",
+				dependsOn: [],
+				status: "done",
 				completedAt: NOW,
 			}),
-		],
-		runs: [
-			makeRun({
-				id: "run-1",
-				tags: ["release"],
-				dueDate: "2026-12-30",
-				checklist: baseChecklist,
+			makeTask({
+				id: "task-3",
+				title: "Dependent",
+				parentId: "task-1",
+				dependsOn: ["task-2"],
+				status: "skipped",
+				completedAt: NOW,
 			}),
 		],
 		preferences: { theme: "dark" },
@@ -82,7 +48,7 @@ describe("schema parsing", () => {
 	});
 
 	test("reports invalid app data", () => {
-		const result = parseAppData({ projects: "nope" });
+		const result = parseAppData({ tasks: "nope" });
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.error).toMatch(/^Invalid data: /);
 	});
@@ -100,93 +66,77 @@ describe("schema parsing", () => {
 		if (!invalid.ok) expect(invalid.error).toMatch(/^Invalid saved data: /);
 	});
 
-	test("strips legacy template and checklist fields from older saved data", () => {
+	test("strips legacy fields from older saved data", () => {
 		const legacy = {
 			schemaVersion: 1,
 			savedAt: NOW,
 			projects: [{ id: "proj-1", name: "Legacy project", createdAt: NOW }],
-			templates: [
-				{
-					id: "tpl-1",
-					name: "Legacy",
-					description: "",
-					projectId: "gone",
-					tags: ["old"],
-					sequenceMode: "stages",
-					stages: [{ id: "stage-1", name: "Stage 1" }],
-					items: [
-						{
-							id: "item-1",
-							title: "One",
-							description: "",
-							estimateMinutes: 10,
-							stageId: "stage-1",
-							dependsOn: [],
-						},
-					],
-					recurrence: {
-						frequency: "daily",
-						startDate: "2026-01-01",
-						timeOfDay: "09:00",
-					},
-					lastScheduledOccurrence: "2026-01-01T09:00",
-					createdAt: NOW,
-					updatedAt: NOW,
-				},
-			],
+			templates: [{ id: "tpl-1", name: "Legacy template" }],
+			runs: [{ id: "run-1", name: "Legacy run" }],
 			tasks: [
 				{
 					id: "task-1",
 					title: "Legacy task",
 					description: "old",
-					status: "todo",
 					tags: ["old"],
 					dueDate: "2026-01-01",
 					estimateMinutes: 20,
+					status: "todo",
 					notes: "Notes",
+					checklist: {
+						templateId: "tpl-1",
+						templateName: "Legacy template",
+						frozen: false,
+						items: [],
+					},
 					createdAt: NOW,
 					updatedAt: NOW,
 				},
 			],
-			runs: [],
 			preferences: { theme: "system" },
 		};
 		const parsed = parsePersistedStateObject(legacy);
 		expect(parsed.ok).toBe(true);
 		if (!parsed.ok) return;
+		expect(parsed.value).toEqual({
+			tasks: [
+				{
+					id: "task-1",
+					title: "Legacy task",
+					notes: "Notes",
+					status: "todo",
+					dependsOn: [],
+					createdAt: NOW,
+					updatedAt: NOW,
+				},
+			],
+			preferences: { theme: "system" },
+		});
 		expect(parsed.value).not.toHaveProperty("projects");
-		expect(parsed.value.templates[0]).toEqual({
-			id: "tpl-1",
-			name: "Legacy",
-			description: "",
-			items: [{ id: "item-1", title: "One", description: "", dependsOn: [] }],
-			createdAt: NOW,
-			updatedAt: NOW,
-		});
-		expect(parsed.value.tasks[0]).toEqual({
-			id: "task-1",
-			title: "Legacy task",
-			status: "todo",
-			notes: "Notes",
-			createdAt: NOW,
-			updatedAt: NOW,
-		});
+		expect(parsed.value).not.toHaveProperty("templates");
+		expect(parsed.value).not.toHaveProperty("runs");
 	});
 
-	test("validateAppData checks templates and tasks", () => {
+	test("validateAppData checks titles, parents, and dependencies", () => {
 		const state = richState();
 		expect(validateAppData(state)).toEqual({ ok: true, value: state });
-		expect(
-			validateAppData({ ...state, templates: [makeTemplate({ name: "" })] }),
-		).toEqual({
-			ok: false,
-			error: "Template name is required.",
-		});
 		expect(
 			validateAppData({ ...state, tasks: [makeTask({ title: "" })] }),
 		).toEqual({
 			ok: false,
 			error: "Task title is required.",
+		});
+		expect(
+			validateAppData({
+				...state,
+				tasks: [
+					makeTask({ id: "a", dependsOn: ["b"] }),
+					makeTask({ id: "b", dependsOn: ["a"] }),
+				],
+			}),
+		).toEqual({
+			ok: false,
+			error: "Dependencies must not form a cycle.",
 		});
 	});
 });
@@ -213,115 +163,13 @@ describe("workspace transfer", () => {
 			ok: false,
 			error: expect.stringMatching(/^Invalid workspace file: /),
 		});
-		const badTemplate = serializeWorkspace(
-			richStateWith({ templates: [makeTemplate({ name: " " })] }),
+		const badTask = serializeWorkspace(
+			{ ...richState(), tasks: [makeTask({ title: " " })] },
 			NOW,
 		);
-		expect(parseWorkspaceJson(badTemplate)).toEqual({
+		expect(parseWorkspaceJson(badTask)).toEqual({
 			ok: false,
-			error: "Template name is required.",
+			error: "Task title is required.",
 		});
 	});
-});
-
-function richStateWith(patch: Partial<AppData>): AppData {
-	return { ...richState(), ...patch };
-}
-
-describe("template transfer", () => {
-	test("serializes a template envelope", () => {
-		const template = makeTemplate();
-		const raw = serializeTemplate(template);
-		const envelope = JSON.parse(raw) as {
-			kind: string;
-			schemaVersion: number;
-			template: Record<string, unknown>;
-		};
-		expect(envelope).toMatchObject({
-			kind: "templeist.template",
-			schemaVersion: 1,
-		});
-		expect(envelope.template).toMatchObject({ name: "Release" });
-	});
-
-	test("imports a template with fresh ids and remapped dependencies", () => {
-		const source = makeTemplate({
-			items: [
-				{
-					id: "a",
-					title: "First",
-					description: "D",
-					dependsOn: [],
-				},
-				{
-					id: "b",
-					title: "Second",
-					description: "",
-					dependsOn: ["a"],
-				},
-			],
-		});
-		const ids = seqIds("imp");
-		const result = parseTemplateJson(serializeTemplate(source), {
-			now: NOW,
-			nextId: ids,
-		});
-		expect(result.ok).toBe(true);
-		if (!result.ok) return;
-		const imported = result.value;
-		expect(imported).toEqual({
-			id: "imp-3",
-			name: "Release",
-			description: "Release checklist",
-			items: [
-				{ id: "imp-1", title: "First", description: "D", dependsOn: [] },
-				{
-					id: "imp-2",
-					title: "Second",
-					description: "",
-					dependsOn: ["imp-1"],
-				},
-			],
-			createdAt: NOW,
-			updatedAt: NOW,
-		});
-	});
-
-	test("rejects invalid template files", () => {
-		const context = {
-			now: NOW,
-			nextId: seqIds("x"),
-		};
-		expect(parseTemplateJson("{", context)).toEqual({
-			ok: false,
-			error: "This file is not valid JSON.",
-		});
-		expect(parseTemplateJson("{}", context)).toEqual({
-			ok: false,
-			error: expect.stringMatching(/^Invalid template file: /),
-		});
-		const invalid = serializeTemplate(makeTemplate({ name: " " }));
-		expect(parseTemplateJson(invalid, context)).toEqual({
-			ok: false,
-			error: "Template name is required.",
-		});
-	});
-});
-
-test("imported template remains valid", () => {
-	const source: ChecklistTemplate = makeDagTemplate({
-		items: [
-			makeTemplateItem({ id: "a", title: "A" }),
-			makeTemplateItem({ id: "b", title: "B", dependsOn: ["a"] }),
-		],
-	});
-	const result = parseTemplateJson(serializeTemplate(source), {
-		now: NOW,
-		nextId: seqIds("v"),
-	});
-	expect(result.ok).toBe(true);
-	if (result.ok)
-		expect(validateAppData(makeState({ templates: [result.value] })).ok).toBe(
-			true,
-		);
 });

@@ -21,11 +21,6 @@ export default function SettingsPage() {
 		setMessage("Workspace exported.");
 	};
 
-	const loadSamples = () => {
-		app.loadSamples();
-		setMessage("Sample templates added.");
-	};
-
 	const reset = () => {
 		app.resetAll();
 		setConfirmReset(false);
@@ -58,16 +53,6 @@ export default function SettingsPage() {
 				</div>
 			</div>
 			<div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-				<h2 class="font-semibold">Sample data</h2>
-				<button
-					type="button"
-					class="rounded-md border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600"
-					onClick={loadSamples}
-				>
-					Load sample templates
-				</button>
-			</div>
-			<div class="space-y-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
 				<h2 class="font-semibold">Reset</h2>
 				<button
 					type="button"
@@ -85,7 +70,7 @@ export default function SettingsPage() {
 			<Show when={confirmReset()}>
 				<ConfirmDialog
 					title="Reset all data"
-					message="This removes all templates, tasks, and runs."
+					message="This removes all tasks."
 					confirmLabel="Reset"
 					onCancel={() => setConfirmReset(false)}
 					onConfirm={reset}

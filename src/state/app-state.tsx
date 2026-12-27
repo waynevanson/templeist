@@ -10,21 +10,14 @@ import {
 import { emptyState } from "../domain/defaults";
 import { createId } from "../domain/ids";
 import type { Result } from "../domain/result";
-import { createSampleTemplates } from "../domain/samples";
-import {
-	parseTemplateJson,
-	parseWorkspaceJson,
-	serializeTemplate,
-	serializeWorkspace,
-} from "../domain/transfer";
+import { parseWorkspaceJson, serializeWorkspace } from "../domain/transfer";
 import type {
 	AppData,
-	ChecklistTemplate,
 	MutationContext,
 	ThemePreference,
 } from "../domain/types";
 import { formatLocalDate } from "../domain/validation";
-import { downloadText, safeFilename } from "../storage/download";
+import { downloadText } from "../storage/download";
 import {
 	loadState,
 	parseStateJson,
@@ -45,9 +38,6 @@ export interface AppStateApi {
 	apply: (mutation: Mutation) => Result<AppData>;
 	importWorkspace: (raw: string) => Result<AppData>;
 	exportWorkspace: () => void;
-	importTemplate: (raw: string) => Result<ChecklistTemplate>;
-	exportTemplate: (template: ChecklistTemplate) => void;
-	loadSamples: () => void;
 	resetAll: () => void;
 	setTheme: (theme: ThemePreference) => void;
 }
@@ -123,11 +113,6 @@ export function AppStateProvider(props: ParentProps) {
 		commit({ ...current, preferences: { theme } });
 	};
 
-	const loadSamples = () => {
-		const samples = createSampleTemplates(new Date().toISOString(), createId);
-		commit({ ...current, templates: [...current.templates, ...samples] });
-	};
-
 	const resetAll = () => {
 		readOnly = false;
 		commit(emptyState());
@@ -147,24 +132,6 @@ export function AppStateProvider(props: ParentProps) {
 		downloadText(
 			`templeist-workspace-${formatLocalDate(date)}.json`,
 			serializeWorkspace(current, date.toISOString()),
-		);
-	};
-
-	const importTemplate = (raw: string): Result<ChecklistTemplate> => {
-		const result = parseTemplateJson(raw, {
-			now: new Date().toISOString(),
-			nextId: createId,
-		});
-		if (result.ok) {
-			commit({ ...current, templates: [...current.templates, result.value] });
-		}
-		return result;
-	};
-
-	const exportTemplate = (template: ChecklistTemplate) => {
-		downloadText(
-			`${safeFilename(template.name)}.templeist.json`,
-			serializeTemplate(template),
 		);
 	};
 
@@ -212,9 +179,6 @@ export function AppStateProvider(props: ParentProps) {
 		apply,
 		importWorkspace,
 		exportWorkspace,
-		importTemplate,
-		exportTemplate,
-		loadSamples,
 		resetAll,
 		setTheme,
 	};

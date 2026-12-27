@@ -1,61 +1,19 @@
 import * as v from "valibot";
-import { validateTemplate } from "./checklists";
 import { err, ok, type Result } from "./result";
 import { validateTask } from "./tasks";
 import type { AppData } from "./types";
 
-const templateItemSchema = v.object({
-	id: v.string(),
-	title: v.string(),
-	description: v.string(),
-	dependsOn: v.array(v.string()),
-});
-
-export const templateSchema = v.object({
-	id: v.string(),
-	name: v.string(),
-	description: v.string(),
-	items: v.array(templateItemSchema),
-	createdAt: v.string(),
-	updatedAt: v.string(),
-});
-
-export const checklistItemSchema = v.object({
-	id: v.string(),
-	title: v.string(),
-	description: v.string(),
-	dependsOn: v.array(v.string()),
-	status: v.picklist(["todo", "in_progress", "done", "skipped"]),
-	notes: v.string(),
-	startedAt: v.optional(v.string()),
-	completedAt: v.optional(v.string()),
-});
-
-export const checklistSchema = v.object({
-	templateId: v.string(),
-	templateName: v.string(),
-	frozen: v.boolean(),
-	items: v.array(checklistItemSchema),
-});
-
 const taskSchema = v.object({
 	id: v.string(),
 	title: v.string(),
-	status: v.picklist(["todo", "in_progress", "done"]),
 	notes: v.string(),
-	checklist: v.optional(checklistSchema),
+	status: v.picklist(["todo", "in_progress", "done", "skipped"]),
+	parentId: v.optional(v.string()),
+	dependsOn: v.optional(v.array(v.string()), []),
+	startedAt: v.optional(v.string()),
+	completedAt: v.optional(v.string()),
 	createdAt: v.string(),
 	updatedAt: v.string(),
-	completedAt: v.optional(v.string()),
-});
-
-const runSchema = v.object({
-	id: v.string(),
-	name: v.string(),
-	tags: v.array(v.string()),
-	dueDate: v.optional(v.string()),
-	checklist: checklistSchema,
-	createdAt: v.string(),
 });
 
 const preferencesSchema = v.object({
@@ -63,9 +21,7 @@ const preferencesSchema = v.object({
 });
 
 const appDataEntries = {
-	templates: v.array(templateSchema),
 	tasks: v.array(taskSchema),
-	runs: v.array(runSchema),
 	preferences: preferencesSchema,
 };
 
@@ -74,11 +30,6 @@ export const persistedStateSchema = v.object({
 	schemaVersion: v.literal(1),
 	savedAt: v.string(),
 	...appDataEntries,
-});
-export const templateFileSchema = v.object({
-	kind: v.literal("templeist.template"),
-	schemaVersion: v.literal(1),
-	template: templateSchema,
 });
 export const workspaceFileSchema = v.object({
 	kind: v.literal("templeist.workspace"),
@@ -98,20 +49,14 @@ export function parsePersistedStateObject(value: unknown): Result<AppData> {
 	if (!parsed.success)
 		return err(`Invalid saved data: ${parsed.issues[0]!.message}`);
 	return ok({
-		templates: parsed.output.templates,
 		tasks: parsed.output.tasks,
-		runs: parsed.output.runs,
 		preferences: parsed.output.preferences,
 	});
 }
 
 export function validateAppData(data: AppData): Result<AppData> {
-	for (const template of data.templates) {
-		const result = validateTemplate(template);
-		if (!result.ok) return err(result.error);
-	}
 	for (const task of data.tasks) {
-		const result = validateTask(task);
+		const result = validateTask(data, task);
 		if (!result.ok) return err(result.error);
 	}
 	return ok(data);
