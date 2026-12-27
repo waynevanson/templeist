@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 import {
 	change,
+	check,
 	click,
 	dragElement,
 	input,
@@ -374,6 +375,176 @@ describe("TasksPage", () => {
 			}),
 		);
 		expect(queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	test("applies bulk status changes to selected tasks", () => {
+		const { container, getByText, queryByText, getByRole, queryByRole } =
+			renderApp({
+				path: "/tasks",
+				state: tasksState(),
+			});
+		expect(
+			queryByRole("button", { name: "Set Ready" }),
+		).not.toBeInTheDocument();
+		check(
+			within(rowFor(container, "First task")).getByLabelText(
+				"Select First task",
+			),
+			true,
+		);
+		check(
+			within(rowFor(container, "Another task")).getByLabelText(
+				"Select Another task",
+			),
+			true,
+		);
+		expect(getByText("2 selected")).toBeInTheDocument();
+		expect(getByRole("group", { name: "Bulk actions" }).parentElement).toBe(
+			within(container).getByLabelText("Search tasks").parentElement,
+		);
+
+		click(getByRole("button", { name: "Set Started" }));
+		expect(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Started",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Started",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+
+		click(getByRole("button", { name: "Set Ready" }));
+		expect(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Ready",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Ready",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+
+		click(getByRole("button", { name: "Set Completed" }));
+		expect(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Completed",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Completed",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Started",
+			}),
+		).toBeEnabled();
+
+		check(
+			within(rowFor(container, "First task")).getByLabelText(
+				"Select First task",
+			),
+			false,
+		);
+		expect(getByText("1 selected")).toBeInTheDocument();
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!.tasks;
+		expect(saved.find((task) => task.id === "task-1")).toMatchObject({
+			status: "done",
+		});
+		expect(saved.find((task) => task.id === "task-5")).toMatchObject({
+			status: "done",
+		});
+
+		click(getByRole("button", { name: "Clear selection" }));
+		expect(queryByText("1 selected")).not.toBeInTheDocument();
+		expect(
+			queryByRole("button", { name: "Set Ready" }),
+		).not.toBeInTheDocument();
+	});
+
+	test("surfaces bulk status errors and clears selection when entering join mode", () => {
+		const { container, getByRole, queryByRole } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		check(
+			within(rowFor(container, "Blocked task")).getByLabelText(
+				"Select Blocked task",
+			),
+			true,
+		);
+		click(getByRole("button", { name: "Set Started" }));
+		expect(getByRole("alert")).toHaveTextContent("Task is locked.");
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Ready",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+
+		click(getByRole("button", { name: "Set Ready" }));
+		expect(queryByRole("alert")).not.toBeInTheDocument();
+
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Right join First task",
+			}),
+		);
+		expect(
+			queryByRole("button", { name: "Set Ready" }),
+		).not.toBeInTheDocument();
+	});
+
+	test("deletes selected tasks after confirmation", () => {
+		const { container, getByRole, getByText, queryByRole } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		check(
+			within(rowFor(container, "First task")).getByLabelText(
+				"Select First task",
+			),
+			true,
+		);
+		check(
+			within(rowFor(container, "Another task")).getByLabelText(
+				"Select Another task",
+			),
+			true,
+		);
+		click(getByRole("button", { name: "Delete" }));
+		const dialog = getByRole("dialog", { name: "Delete selected tasks" });
+		click(within(dialog).getByRole("button", { name: "Cancel" }));
+		expect(
+			queryByRole("dialog", { name: "Delete selected tasks" }),
+		).not.toBeInTheDocument();
+		expect(getByText("2 selected")).toBeInTheDocument();
+
+		click(getByRole("button", { name: "Delete" }));
+		click(getByRole("button", { name: "Delete selected tasks" }));
+		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
+		expect(
+			queryByRole("link", { name: "Another task" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("button", { name: "Set Ready" }),
+		).not.toBeInTheDocument();
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!.tasks;
+		expect(saved.map((task) => task.id)).toEqual([
+			"task-2",
+			"task-3",
+			"task-4",
+		]);
+		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
 	});
 
 	test("reorders tasks by dragging the handle and persists the order", async () => {

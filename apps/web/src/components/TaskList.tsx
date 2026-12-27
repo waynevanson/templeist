@@ -26,6 +26,8 @@ export interface TaskListProps {
 	joinSelection: JoinSelection | null;
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
+	selectedIds: string[];
+	onSelectedChange: (taskId: string, selected: boolean) => void;
 }
 
 interface TaskRowProps {
@@ -36,6 +38,8 @@ interface TaskRowProps {
 	joinSelection: JoinSelection | null;
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
+	selected: boolean;
+	onSelectedChange: (taskId: string, selected: boolean) => void;
 	offset: number;
 	hidden: boolean;
 	animated: boolean;
@@ -106,10 +110,12 @@ function TaskRow(props: TaskRowProps) {
 		>
 			<div
 				class={[
-					"border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+					"border border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
 					{
 						"transition-transform duration-150": props.animated,
 						invisible: props.hidden,
+						"bg-white dark:bg-slate-900": !props.selected,
+						"bg-sky-50 dark:bg-sky-950/30": props.selected,
 					},
 				]}
 				style={
@@ -119,6 +125,21 @@ function TaskRow(props: TaskRowProps) {
 				}
 			>
 				<div class="flex min-h-12 flex-wrap items-stretch justify-between">
+					<div class="flex items-center justify-center border-r border-slate-300 px-3 dark:border-slate-600">
+						<input
+							type="checkbox"
+							class="h-4 w-4 cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+							aria-label={`Select ${props.task.title}`}
+							checked={props.selected}
+							disabled={joinModeActive()}
+							onChange={(event) =>
+								props.onSelectedChange(
+									props.task.id,
+									event.currentTarget.checked,
+								)
+							}
+						/>
+					</div>
 					<div class="flex flex-1 items-stretch">
 						<button
 							type="button"
@@ -390,6 +411,8 @@ export default function TaskList(props: TaskListProps) {
 						joinSelection={props.joinSelection}
 						onToggleJoin={props.onToggleJoin}
 						onJoinClick={props.onJoinClick}
+						selected={props.selectedIds.includes(task.id)}
+						onSelectedChange={props.onSelectedChange}
 						offset={rowOffset(index())}
 						hidden={dragPreview()?.sourceId === task.id}
 						animated={dragPreview() !== null}

@@ -175,6 +175,21 @@ export function setTaskStatus(
 	return ok({ ...state, tasks });
 }
 
+export function setTasksStatus(
+	state: AppData,
+	taskIds: Id[],
+	status: TaskStatus,
+	now: string,
+): Result<AppData> {
+	let next = state;
+	for (const taskId of taskIds) {
+		const result = setTaskStatus(next, { taskId, status }, now);
+		if (!result.ok) return result;
+		next = result.value;
+	}
+	return ok(next);
+}
+
 export function reorderTask(state: AppData, taskId: Id, targetId: Id): AppData {
 	const fromIndex = state.tasks.findIndex((task) => task.id === taskId);
 	const toIndex = state.tasks.findIndex((task) => task.id === targetId);
@@ -183,6 +198,13 @@ export function reorderTask(state: AppData, taskId: Id, targetId: Id): AppData {
 	const [moved] = tasks.splice(fromIndex, 1);
 	tasks.splice(toIndex, 0, moved!);
 	return { ...state, tasks };
+}
+
+export function deleteTasks(state: AppData, taskIds: Id[]): AppData {
+	return taskIds.reduce(
+		(current, taskId) => deleteTask(current, taskId),
+		state,
+	);
 }
 
 export function deleteTask(state: AppData, taskId: string): AppData {

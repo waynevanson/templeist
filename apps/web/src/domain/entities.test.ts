@@ -4,10 +4,12 @@ import {
 	addTask,
 	buildTask,
 	deleteTask,
+	deleteTasks,
 	dependenciesDone,
 	isTerminalStatus,
 	reorderTask,
 	setTaskStatus,
+	setTasksStatus,
 	toggleTaskDependency,
 	updateTask,
 	validateTask,
@@ -389,6 +391,53 @@ describe("setTaskStatus", () => {
 			ok: false,
 			error: "Task is locked.",
 		});
+	});
+});
+
+describe("setTasksStatus", () => {
+	test("updates several tasks and reports the first error", () => {
+		const state = makeState({
+			tasks: [
+				makeTask({ id: "a" }),
+				makeTask({ id: "b" }),
+				makeTask({ id: "blocked", dependsOn: ["a"] }),
+			],
+		});
+		const result = setTasksStatus(state, ["a", "b"], "done", LATER);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(result.value.tasks[0]).toMatchObject({
+			status: "done",
+			completedAt: LATER,
+		});
+		expect(result.value.tasks[1]).toMatchObject({
+			status: "done",
+			completedAt: LATER,
+		});
+		expect(result.value.tasks[2]).toBe(state.tasks[2]);
+
+		expect(setTasksStatus(state, ["missing"], "done", LATER)).toEqual({
+			ok: false,
+			error: "Task not found.",
+		});
+		expect(
+			setTasksStatus(state, ["a", "blocked"], "in_progress", LATER),
+		).toEqual({ ok: false, error: "Task is locked." });
+	});
+});
+
+describe("deleteTasks", () => {
+	test("removes several tasks and cleans dependency references", () => {
+		const state = makeState({
+			tasks: [
+				makeTask({ id: "a" }),
+				makeTask({ id: "b", dependsOn: ["a"] }),
+				makeTask({ id: "c" }),
+			],
+		});
+		const next = deleteTasks(state, ["a", "missing", "c"]);
+		expect(next.tasks.map((task) => task.id)).toEqual(["b"]);
+		expect(next.tasks[0]!.dependsOn).toEqual([]);
 	});
 });
 

@@ -1,4 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { StatusIcon } from "../components/StatusButtonGroup";
 import TaskList, {
 	type JoinMode,
 	type JoinSelection,
@@ -8,8 +10,10 @@ import { ok } from "../domain/result";
 import {
 	addTask,
 	buildTask,
+	deleteTasks,
 	reorderTask,
 	setTaskStatus,
+	setTasksStatus,
 	toggleTaskDependency,
 } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
@@ -21,6 +25,9 @@ export default function TasksPage() {
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
+	const [selectedIds, setSelectedIds] = createSignal<string[]>([]);
+	const [bulkError, setBulkError] = createSignal("");
+	const [confirmBulkDelete, setConfirmBulkDelete] = createSignal(false);
 	const [joinSelection, setJoinSelection] = createSignal<JoinSelection | null>(
 		null,
 	);
@@ -59,11 +66,39 @@ export default function TasksPage() {
 		app.apply((state) => ok(reorderTask(state, taskId, targetId)));
 	};
 
+	const clearSelection = () => {
+		setSelectedIds([]);
+		setBulkError("");
+	};
+
+	const toggleSelected = (taskId: string, selected: boolean) => {
+		setSelectedIds((previous) =>
+			selected ? [...previous, taskId] : previous.filter((id) => id !== taskId),
+		);
+		setBulkError("");
+	};
+
+	const setSelectedStatus = (nextStatus: TaskStatus) => {
+		const result = app.apply((state, ctx) =>
+			setTasksStatus(state, selectedIds(), nextStatus, ctx.now),
+		);
+		if (result.ok) setBulkError("");
+		else setBulkError(result.error);
+	};
+
+	const deleteSelected = () => {
+		const taskIds = selectedIds();
+		setConfirmBulkDelete(false);
+		app.apply((state) => ok(deleteTasks(state, taskIds)));
+		clearSelection();
+	};
+
 	const toggleJoin = (mode: JoinMode, taskId: string) => {
 		const current = joinSelection();
-		setJoinSelection(
-			current !== null && current.mode === mode ? null : { mode, taskId },
-		);
+		const next =
+			current !== null && current.mode === mode ? null : { mode, taskId };
+		setJoinSelection(next);
+		if (next !== null) clearSelection();
 		setDependencyError("");
 	};
 
@@ -101,7 +136,7 @@ export default function TasksPage() {
 					{createError()}
 				</p>
 			</Show>
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				<input
 					class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 					aria-label="Search tasks"
@@ -122,12 +157,107 @@ export default function TasksPage() {
 					<option value="in_progress">Started</option>
 					<option value="done">Completed</option>
 				</select>
+				<Show when={selectedIds().length > 0}>
+					<div
+						role="group"
+						aria-label="Bulk actions"
+						class="inline-flex items-stretch divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+					>
+						<span class="inline-flex items-center px-2 py-1.5 text-xs font-medium tabular-nums">
+							{selectedIds().length} selected
+						</span>
+						<button
+							type="button"
+							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							aria-label="Set Ready"
+							title="Set Ready"
+							onClick={() => setSelectedStatus("todo")}
+						>
+							<StatusIcon status="todo" />
+						</button>
+						<button
+							type="button"
+							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							aria-label="Set Started"
+							title="Set Started"
+							onClick={() => setSelectedStatus("in_progress")}
+						>
+							<StatusIcon status="in_progress" />
+						</button>
+						<button
+							type="button"
+							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							aria-label="Set Completed"
+							title="Set Completed"
+							onClick={() => setSelectedStatus("done")}
+						>
+							<StatusIcon status="done" />
+						</button>
+						<button
+							type="button"
+							class="inline-flex items-center justify-center px-2 py-1.5 text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
+							aria-label="Delete"
+							title="Delete selected tasks"
+							onClick={() => setConfirmBulkDelete(true)}
+						>
+							<svg
+								class="h-4 w-4"
+								viewBox="0 0 16 16"
+								fill="none"
+								aria-hidden="true"
+							>
+								<path
+									d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.5 7v3.5M9.5 7v3.5"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</button>
+						<button
+							type="button"
+							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							aria-label="Clear selection"
+							title="Clear selection"
+							onClick={clearSelection}
+						>
+							<svg
+								class="h-4 w-4"
+								viewBox="0 0 16 16"
+								fill="none"
+								aria-hidden="true"
+							>
+								<path
+									d="M4 4l8 8M12 4l-8 8"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+								/>
+							</svg>
+						</button>
+					</div>
+				</Show>
 			</div>
 
 			<Show when={dependencyError() !== ""}>
 				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
 					{dependencyError()}
 				</p>
+			</Show>
+			<Show when={bulkError() !== ""}>
+				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+					{bulkError()}
+				</p>
+			</Show>
+			<Show when={confirmBulkDelete()}>
+				<ConfirmDialog
+					title="Delete selected tasks"
+					message="This removes the selected tasks."
+					confirmLabel="Delete selected tasks"
+					onCancel={() => setConfirmBulkDelete(false)}
+					onConfirm={deleteSelected}
+				/>
 			</Show>
 			<Show
 				when={filtered().length > 0}
@@ -143,6 +273,8 @@ export default function TasksPage() {
 					joinSelection={joinSelection()}
 					onToggleJoin={toggleJoin}
 					onJoinClick={handleJoinClick}
+					selectedIds={selectedIds()}
+					onSelectedChange={toggleSelected}
 				/>
 			</Show>
 		</section>
