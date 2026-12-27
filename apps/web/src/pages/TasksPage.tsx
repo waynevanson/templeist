@@ -1,6 +1,7 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { StatusIcon } from "../components/StatusCheckbox";
+import TaskGraph from "../components/TaskGraph";
 import TaskList, {
 	type JoinMode,
 	type JoinSelection,
@@ -26,6 +27,7 @@ export default function TasksPage() {
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
 	const [selectedIds, setSelectedIds] = createSignal<string[]>([]);
+	const [showGraph, setShowGraph] = createSignal(false);
 	const [bulkError, setBulkError] = createSignal("");
 	const [confirmBulkDelete, setConfirmBulkDelete] = createSignal(false);
 	const [joinSelection, setJoinSelection] = createSignal<JoinSelection | null>(
@@ -134,9 +136,50 @@ export default function TasksPage() {
 		else setDependencyError(result.error);
 	};
 
+	const toggleGraphView = () => {
+		setShowGraph((shown) => !shown);
+		clearSelection();
+		setJoinSelection(null);
+		setDependencyError("");
+	};
+
 	return (
 		<section class="space-y-5">
-			<h1 class="text-2xl font-semibold">Tasks</h1>
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h1 class="text-2xl font-semibold">Tasks</h1>
+				<button
+					type="button"
+					class={[
+						"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950",
+						{
+							"border-sky-600 bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800":
+								showGraph(),
+							"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700":
+								!showGraph(),
+						},
+					]}
+					aria-pressed={showGraph() ? "true" : "false"}
+					onClick={toggleGraphView}
+				>
+					<svg
+						class="h-4 w-4"
+						viewBox="0 0 16 16"
+						fill="none"
+						aria-hidden="true"
+					>
+						<path
+							d="M4 4h8M3 5.5l4 5M13 5.5l-4 5"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+						/>
+						<circle cx="3" cy="4" r="1.5" fill="currentColor" />
+						<circle cx="13" cy="4" r="1.5" fill="currentColor" />
+						<circle cx="8" cy="12" r="1.5" fill="currentColor" />
+					</svg>
+					Graph view
+				</button>
+			</div>
 			<form class="flex flex-wrap gap-2" onSubmit={createTask}>
 				<input
 					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
@@ -157,100 +200,102 @@ export default function TasksPage() {
 					{createError()}
 				</p>
 			</Show>
-			<div class="flex flex-wrap items-center gap-2">
-				<input
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
-					aria-label="Search tasks"
-					placeholder="Search tasks"
-					value={query()}
-					onInput={(event) => setQuery(event.currentTarget.value)}
-				/>
-				<select
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
-					aria-label="Filter tasks by status"
-					value={status()}
-					onChange={(event) =>
-						setStatus(event.currentTarget.value as "all" | TaskStatus)
-					}
-				>
-					<option value="all">All statuses</option>
-					<option value="todo">Ready</option>
-					<option value="done">Completed</option>
-				</select>
-				<Show when={selectedIds().length > 0}>
-					<div
-						role="group"
-						aria-label="Bulk actions"
-						class="inline-flex items-stretch divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+			<Show when={!showGraph()}>
+				<div class="flex flex-wrap items-center gap-2">
+					<input
+						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+						aria-label="Search tasks"
+						placeholder="Search tasks"
+						value={query()}
+						onInput={(event) => setQuery(event.currentTarget.value)}
+					/>
+					<select
+						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+						aria-label="Filter tasks by status"
+						value={status()}
+						onChange={(event) =>
+							setStatus(event.currentTarget.value as "all" | TaskStatus)
+						}
 					>
-						<span class="inline-flex items-center px-2 py-1.5 text-xs font-medium tabular-nums">
-							{selectedIds().length} selected
-						</span>
-						<button
-							type="button"
-							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-							aria-label="Set Ready"
-							title="Set Ready"
-							onClick={() => setSelectedStatus("todo")}
+						<option value="all">All statuses</option>
+						<option value="todo">Ready</option>
+						<option value="done">Completed</option>
+					</select>
+					<Show when={selectedIds().length > 0}>
+						<div
+							role="group"
+							aria-label="Bulk actions"
+							class="inline-flex items-stretch divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							<StatusIcon status="todo" />
-						</button>
+							<span class="inline-flex items-center px-2 py-1.5 text-xs font-medium tabular-nums">
+								{selectedIds().length} selected
+							</span>
+							<button
+								type="button"
+								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								aria-label="Set Ready"
+								title="Set Ready"
+								onClick={() => setSelectedStatus("todo")}
+							>
+								<StatusIcon status="todo" />
+							</button>
 
-						<button
-							type="button"
-							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-							aria-label="Set Completed"
-							title="Set Completed"
-							onClick={() => setSelectedStatus("done")}
-						>
-							<StatusIcon status="done" />
-						</button>
-						<button
-							type="button"
-							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
-							aria-label="Delete"
-							title="Delete selected tasks"
-							onClick={() => setConfirmBulkDelete(true)}
-						>
-							<svg
-								class="h-4 w-4"
-								viewBox="0 0 16 16"
-								fill="none"
-								aria-hidden="true"
+							<button
+								type="button"
+								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								aria-label="Set Completed"
+								title="Set Completed"
+								onClick={() => setSelectedStatus("done")}
 							>
-								<path
-									d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.5 7v3.5M9.5 7v3.5"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</button>
-						<button
-							type="button"
-							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-							aria-label="Clear selection"
-							title="Clear selection"
-							onClick={clearSelection}
-						>
-							<svg
-								class="h-4 w-4"
-								viewBox="0 0 16 16"
-								fill="none"
-								aria-hidden="true"
+								<StatusIcon status="done" />
+							</button>
+							<button
+								type="button"
+								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
+								aria-label="Delete"
+								title="Delete selected tasks"
+								onClick={() => setConfirmBulkDelete(true)}
 							>
-								<path
-									d="M4 4l8 8M12 4l-8 8"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-								/>
-							</svg>
-						</button>
-					</div>
-				</Show>
-			</div>
+								<svg
+									class="h-4 w-4"
+									viewBox="0 0 16 16"
+									fill="none"
+									aria-hidden="true"
+								>
+									<path
+										d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.5 7v3.5M9.5 7v3.5"
+										stroke="currentColor"
+										stroke-width="1.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+								aria-label="Clear selection"
+								title="Clear selection"
+								onClick={clearSelection}
+							>
+								<svg
+									class="h-4 w-4"
+									viewBox="0 0 16 16"
+									fill="none"
+									aria-hidden="true"
+								>
+									<path
+										d="M4 4l8 8M12 4l-8 8"
+										stroke="currentColor"
+										stroke-width="1.5"
+										stroke-linecap="round"
+									/>
+								</svg>
+							</button>
+						</div>
+					</Show>
+				</div>
+			</Show>
 
 			<Show when={dependencyError() !== ""}>
 				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
@@ -272,23 +317,28 @@ export default function TasksPage() {
 				/>
 			</Show>
 			<Show
-				when={filtered().length > 0}
-				fallback={
-					<p class="text-sm text-slate-500">No tasks match your filters.</p>
-				}
+				when={!showGraph()}
+				fallback={<TaskGraph tasks={app.state().tasks} />}
 			>
-				<TaskList
-					tasks={filtered()}
-					allTasks={app.state().tasks}
-					onStatusChange={handleStatusChange}
-					onReorder={handleReorder}
-					joinSelection={joinSelection()}
-					onToggleJoin={toggleJoin}
-					onJoinClick={handleJoinClick}
-					onToggleJoinSelection={toggleJoinSelection}
-					selectedIds={selectedIds()}
-					onSelectedChange={toggleSelected}
-				/>
+				<Show
+					when={filtered().length > 0}
+					fallback={
+						<p class="text-sm text-slate-500">No tasks match your filters.</p>
+					}
+				>
+					<TaskList
+						tasks={filtered()}
+						allTasks={app.state().tasks}
+						onStatusChange={handleStatusChange}
+						onReorder={handleReorder}
+						joinSelection={joinSelection()}
+						onToggleJoin={toggleJoin}
+						onJoinClick={handleJoinClick}
+						onToggleJoinSelection={toggleJoinSelection}
+						selectedIds={selectedIds()}
+						onSelectedChange={toggleSelected}
+					/>
+				</Show>
 			</Show>
 		</section>
 	);

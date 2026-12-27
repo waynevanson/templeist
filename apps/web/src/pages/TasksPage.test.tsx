@@ -579,6 +579,42 @@ describe("TasksPage", () => {
 		expect(checkbox("Gamma")).not.toBeChecked();
 	});
 
+	test("toggles graph view of tasks and dependencies", () => {
+		const { getByRole, getByLabelText, queryByRole, queryByLabelText } =
+			renderApp({
+				path: "/tasks",
+				state: tasksState(),
+			});
+		const graphButton = getByRole("button", { name: "Graph view" });
+		expect(graphButton).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("region", { name: "Task graph" }),
+		).not.toBeInTheDocument();
+		expect(getByLabelText("Search tasks")).toBeInTheDocument();
+
+		click(graphButton);
+		expect(graphButton).toHaveAttribute("aria-pressed", "true");
+		expect(queryByLabelText("Search tasks")).not.toBeInTheDocument();
+		const graph = getByRole("region", { name: "Task graph" });
+		expect(
+			within(graph).getByRole("link", { name: "First task" }),
+		).toHaveAttribute("href", "/tasks/task-1");
+		expect(
+			within(graph).getByRole("link", { name: "Blocked task" }),
+		).toHaveAttribute("href", "/tasks/task-4");
+		expect(graph.querySelector('[data-edge="task-1->task-4"]')).not.toBeNull();
+
+		click(graphButton);
+		expect(graphButton).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("region", { name: "Task graph" }),
+		).not.toBeInTheDocument();
+		expect(getByLabelText("Search tasks")).toBeInTheDocument();
+		expect(
+			getByRole("checkbox", { name: "Select First task" }),
+		).toBeInTheDocument();
+	});
+
 	test("reorders tasks by dragging the handle and persists the order", async () => {
 		const { container } = renderApp({
 			path: "/tasks",
