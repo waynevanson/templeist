@@ -34,6 +34,8 @@
               pkgs.nodejs_24
               pkgs.pnpm_12
               pkgs.git
+              pkgs.direnv
+              pkgs.nix-direnv
               browsers
             ];
             env = {

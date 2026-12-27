@@ -41,31 +41,50 @@ Inside the dev shell:
 
 If you are bootstrapping from a bare NixOS system and `flake.nix`/`flake.lock` are not yet tracked by git, use `nix --extra-experimental-features 'nix-command flakes' develop path:.` once; after files are tracked, plain `nix develop` works.
 
+### Automatic activation with direnv
+
+`.envrc` contains `use flake`, so entering the repository with direnv enabled loads the same dev shell automatically.
+
+On NixOS, enable direnv and nix-direnv in `configuration.nix` (or home-manager):
+
+```nix
+programs.direnv.enable = true;
+programs.direnv.nix-direnv.enable = true;
+```
+
+Then allow the file once:
+
+```sh
+direnv allow
+```
+
+The dev shell also includes `direnv` and `nix-direnv` for convenience. If you would rather not install direnv system-wide, keep using `nix develop` directly; both paths provide identical tools and environment variables.
+
 ### Version alignment
 
 Keep these pins in sync when updating tooling:
 
-| Tool | Source of truth | Current pin |
-| --- | --- | --- |
-| Node | `flake.nix` (`pkgs.nodejs_24`) and `.node-version` | 24.24.0 |
-| pnpm | `flake.nix` (`pkgs.pnpm_12`) and `package.json` `packageManager` | 12.9.0 |
-| Playwright | `flake.lock` nixpkgs `playwright-driver.version` and the exact `playwright` devDependency | 1.65.2 |
-| nixpkgs | `flake.lock` | pinned commit |
+| Tool       | Source of truth                                                                           | Current pin   |
+| ---------- | ----------------------------------------------------------------------------------------- | ------------- |
+| Node       | `flake.nix` (`pkgs.nodejs_24`) and `.node-version`                                        | 24.24.0       |
+| pnpm       | `flake.nix` (`pkgs.pnpm_12`) and `package.json` `packageManager`                          | 12.9.0        |
+| Playwright | `flake.lock` nixpkgs `playwright-driver.version` and the exact `playwright` devDependency | 1.65.2        |
+| nixpkgs    | `flake.lock`                                                                              | pinned commit |
 
 Update the flake lock, `.node-version`, `packageManager`, and `playwright` together.
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `pnpm dev` | Start the Vite dev server on port 3000. |
-| `pnpm build` | Build to `dist/`. Set `BASE_PATH=/templeist/` for GitHub Pages. |
-| `pnpm preview` | Preview the production build. |
-| `pnpm test` | Run both Vitest projects (Node + Chromium browser mode). |
-| `pnpm test:watch` | Watch mode for both projects. |
-| `pnpm coverage` | Run all tests with V8 coverage and enforce 100% per-file thresholds. |
-| `pnpm typecheck` | Run `tsc --noEmit`. |
-| `pnpm lint` | Run `oxlint src`. |
+| Command           | Description                                                          |
+| ----------------- | -------------------------------------------------------------------- |
+| `pnpm dev`        | Start the Vite dev server on port 3000.                              |
+| `pnpm build`      | Build to `dist/`. Set `BASE_PATH=/templeist/` for GitHub Pages.      |
+| `pnpm preview`    | Preview the production build.                                        |
+| `pnpm test`       | Run both Vitest projects (Node + Chromium browser mode).             |
+| `pnpm test:watch` | Watch mode for both projects.                                        |
+| `pnpm coverage`   | Run all tests with V8 coverage and enforce 100% per-file thresholds. |
+| `pnpm typecheck`  | Run `tsc --noEmit`.                                                  |
+| `pnpm lint`       | Run `oxlint src`.                                                    |
 
 ## Testing and coverage
 
@@ -118,6 +137,7 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - `src/test/` — fixtures and browser test helpers.
 - `vite.config.ts` — Vite/Solid/Tailwind setup, SPA `404.html` plugin, Vitest projects and coverage thresholds.
 - `flake.nix` / `flake.lock` — pinned Nix dev shell and Playwright browsers.
+- `.envrc` — direnv entry point (`use flake`) for automatic shell activation.
 
 ## Known limitations
 
