@@ -26,6 +26,7 @@ export interface TaskListProps {
 	joinSelection: JoinSelection | null;
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
+	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selectedIds: string[];
 	onSelectedChange: (taskId: string, selected: boolean) => void;
 }
@@ -38,6 +39,7 @@ interface TaskRowProps {
 	joinSelection: JoinSelection | null;
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
+	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selected: boolean;
 	onSelectedChange: (taskId: string, selected: boolean) => void;
 	offset: number;
@@ -46,13 +48,13 @@ interface TaskRowProps {
 }
 
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center px-3 py-1.5 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_ACTIVE_CLASS =
 	"bg-indigo-600 text-white enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_BUTTON_IDLE_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
 const COUNT_CELL_CLASS =
-	"inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums";
+	"inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-1.5 text-xs tabular-nums";
 const COUNT_BUTTON_CLASS =
 	"transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300";
 
@@ -124,7 +126,7 @@ function TaskRow(props: TaskRowProps) {
 						: { transform: `translateY(${props.offset}px)` }
 				}
 			>
-				<div class="flex min-h-12 flex-wrap items-stretch justify-between">
+				<div class="flex min-h-9 flex-wrap items-stretch justify-between">
 					<div class="flex items-center justify-center border-r border-slate-300 px-3 dark:border-slate-600">
 						<input
 							type="checkbox"
@@ -146,7 +148,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-3 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
@@ -155,7 +157,7 @@ function TaskRow(props: TaskRowProps) {
 						</button>
 						<a
 							class={[
-								"flex flex-1 items-center border-l border-slate-300 px-3 py-3 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300",
+								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300",
 								{ "pointer-events-none opacity-40": joinModeActive() },
 							]}
 							aria-disabled={joinModeActive() ? "true" : "false"}
@@ -174,12 +176,33 @@ function TaskRow(props: TaskRowProps) {
 							<Show
 								when={canToggleLeftJoin()}
 								fallback={
-									<span
-										class={[COUNT_CELL_CLASS, "text-slate-500"]}
-										title="Left joins"
+									<Show
+										when={joinModeActive()}
+										fallback={
+											<button
+												type="button"
+												class={[
+													COUNT_CELL_CLASS,
+													COUNT_BUTTON_CLASS,
+													"text-slate-500",
+												]}
+												title="Left joins"
+												aria-label={`Select left joined tasks for ${props.task.title}`}
+												onClick={() =>
+													props.onToggleJoinSelection("left", props.task.id)
+												}
+											>
+												{leftJoinCount()}
+											</button>
+										}
 									>
-										{leftJoinCount()}
-									</span>
+										<span
+											class={[COUNT_CELL_CLASS, "text-slate-500"]}
+											title="Left joins"
+										>
+											{leftJoinCount()}
+										</span>
+									</Show>
 								}
 							>
 								<button
@@ -266,12 +289,33 @@ function TaskRow(props: TaskRowProps) {
 							<Show
 								when={canToggleRightJoin()}
 								fallback={
-									<span
-										class={[COUNT_CELL_CLASS, "text-slate-500"]}
-										title="Right joins"
+									<Show
+										when={joinModeActive()}
+										fallback={
+											<button
+												type="button"
+												class={[
+													COUNT_CELL_CLASS,
+													COUNT_BUTTON_CLASS,
+													"text-slate-500",
+												]}
+												title="Right joins"
+												aria-label={`Select right joined tasks for ${props.task.title}`}
+												onClick={() =>
+													props.onToggleJoinSelection("right", props.task.id)
+												}
+											>
+												{rightJoinCount()}
+											</button>
+										}
 									>
-										{rightJoinCount()}
-									</span>
+										<span
+											class={[COUNT_CELL_CLASS, "text-slate-500"]}
+											title="Right joins"
+										>
+											{rightJoinCount()}
+										</span>
+									</Show>
 								}
 							>
 								<button
@@ -411,6 +455,7 @@ export default function TaskList(props: TaskListProps) {
 						joinSelection={props.joinSelection}
 						onToggleJoin={props.onToggleJoin}
 						onJoinClick={props.onJoinClick}
+						onToggleJoinSelection={props.onToggleJoinSelection}
 						selected={props.selectedIds.includes(task.id)}
 						onSelectedChange={props.onSelectedChange}
 						offset={rowOffset(index())}

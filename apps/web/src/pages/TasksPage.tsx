@@ -93,6 +93,27 @@ export default function TasksPage() {
 		clearSelection();
 	};
 
+	const toggleJoinSelection = (mode: JoinMode, taskId: string) => {
+		const tasks = app.state().tasks;
+		const relatedIds =
+			mode === "left"
+				? tasks.find((task) => task.id === taskId)!.dependsOn
+				: tasks
+						.filter((task) => task.dependsOn.includes(taskId))
+						.map((task) => task.id);
+		setSelectedIds((previous) => {
+			const allSelected = relatedIds.every((id) => previous.includes(id));
+			if (allSelected) {
+				return previous.filter((id) => !relatedIds.includes(id));
+			}
+			return [
+				...previous,
+				...relatedIds.filter((id) => !previous.includes(id)),
+			];
+		});
+		setBulkError("");
+	};
+
 	const toggleJoin = (mode: JoinMode, taskId: string) => {
 		const current = joinSelection();
 		const next =
@@ -273,6 +294,7 @@ export default function TasksPage() {
 					joinSelection={joinSelection()}
 					onToggleJoin={toggleJoin}
 					onJoinClick={handleJoinClick}
+					onToggleJoinSelection={toggleJoinSelection}
 					selectedIds={selectedIds()}
 					onSelectedChange={toggleSelected}
 				/>

@@ -9,7 +9,7 @@ const STATUS_BUTTONS: Array<{ status: TaskStatus; label: string }> = [
 ];
 
 const STATUS_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center px-3 py-1.5 transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const STATUS_BUTTON_ACTIVE_CLASS =
 	"bg-sky-600 text-white enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
 const STATUS_BUTTON_IDLE_CLASS =

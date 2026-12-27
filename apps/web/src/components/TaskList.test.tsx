@@ -54,6 +54,7 @@ describe("TaskList", () => {
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 
@@ -158,6 +159,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -184,6 +186,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -233,6 +236,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -278,6 +282,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -339,6 +344,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -394,6 +400,7 @@ describe("TaskList", () => {
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 
@@ -544,6 +551,7 @@ describe("TaskList", () => {
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 
@@ -618,6 +626,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const row = rowFor(container, "First task");
@@ -654,6 +663,7 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={["a"]}
 				onSelectedChange={onSelectedChange}
+				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const firstRow = rowFor(container, "First task");
@@ -671,6 +681,43 @@ describe("TaskList", () => {
 		expect(onSelectedChange.mock.calls).toEqual([
 			["b", true],
 			["a", false],
+		]);
+	});
+
+	test("toggles joined task selection from join counts outside join mode", () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task", dependsOn: ["b"] }),
+			makeTask({ id: "b", title: "Second task" }),
+		];
+		const onToggleJoinSelection = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				selectedIds={[]}
+				onSelectedChange={() => {}}
+				onToggleJoinSelection={onToggleJoinSelection}
+			/>
+		));
+		const firstRow = rowFor(container, "First task");
+		fireEvent.click(
+			within(firstRow).getByRole("button", {
+				name: "Select left joined tasks for First task",
+			}),
+		);
+		fireEvent.click(
+			within(firstRow).getByRole("button", {
+				name: "Select right joined tasks for First task",
+			}),
+		);
+		expect(onToggleJoinSelection.mock.calls).toEqual([
+			["left", "a"],
+			["right", "a"],
 		]);
 	});
 });

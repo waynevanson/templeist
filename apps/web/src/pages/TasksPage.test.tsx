@@ -547,6 +547,75 @@ describe("TasksPage", () => {
 		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
 	});
 
+	test("toggles joined rows selected from join counts outside join mode", () => {
+		const { container, queryByRole } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: [
+					makeTask({ id: "a", title: "Alpha", dependsOn: ["b", "c"] }),
+					makeTask({ id: "b", title: "Beta" }),
+					makeTask({ id: "c", title: "Gamma" }),
+					makeTask({ id: "d", title: "Delta", dependsOn: ["a"] }),
+				],
+			}),
+		});
+		const checkbox = (title: string) =>
+			within(rowFor(container, title)).getByLabelText(`Select ${title}`);
+		const alphaLeftCount = () =>
+			within(rowFor(container, "Alpha")).getByRole("button", {
+				name: "Select left joined tasks for Alpha",
+			});
+		const alphaRightCount = () =>
+			within(rowFor(container, "Alpha")).getByRole("button", {
+				name: "Select right joined tasks for Alpha",
+			});
+
+		click(alphaLeftCount());
+		expect(checkbox("Beta")).toBeChecked();
+		expect(checkbox("Gamma")).toBeChecked();
+		expect(checkbox("Alpha")).not.toBeChecked();
+		expect(checkbox("Delta")).not.toBeChecked();
+
+		click(alphaLeftCount());
+		expect(checkbox("Beta")).not.toBeChecked();
+		expect(checkbox("Gamma")).not.toBeChecked();
+		expect(
+			queryByRole("group", { name: "Bulk actions" }),
+		).not.toBeInTheDocument();
+
+		check(checkbox("Beta"), true);
+		click(alphaLeftCount());
+		expect(checkbox("Beta")).toBeChecked();
+		expect(checkbox("Gamma")).toBeChecked();
+		expect(
+			within(container).getByRole("group", { name: "Bulk actions" }),
+		).toHaveTextContent("2 selected");
+
+		click(alphaLeftCount());
+		expect(
+			queryByRole("group", { name: "Bulk actions" }),
+		).not.toBeInTheDocument();
+
+		click(alphaRightCount());
+		expect(checkbox("Delta")).toBeChecked();
+		check(checkbox("Alpha"), true);
+		click(alphaRightCount());
+		expect(checkbox("Delta")).not.toBeChecked();
+		expect(checkbox("Alpha")).toBeChecked();
+		expect(
+			within(container).getByRole("group", { name: "Bulk actions" }),
+		).toHaveTextContent("1 selected");
+
+		click(
+			within(rowFor(container, "Beta")).getByRole("button", {
+				name: "Select left joined tasks for Beta",
+			}),
+		);
+		expect(checkbox("Alpha")).toBeChecked();
+		expect(checkbox("Beta")).not.toBeChecked();
+		expect(checkbox("Gamma")).not.toBeChecked();
+	});
+
 	test("reorders tasks by dragging the handle and persists the order", async () => {
 		const { container } = renderApp({
 			path: "/tasks",
