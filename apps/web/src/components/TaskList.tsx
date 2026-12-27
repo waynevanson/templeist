@@ -41,8 +41,10 @@ interface TaskRowProps {
 	animated: boolean;
 }
 
-const JOIN_BUTTON_ACTIVE_CLASS = "bg-indigo-600 px-2 py-1 text-xs text-white";
-const JOIN_BUTTON_CLASS = "px-2 py-1 text-xs";
+const JOIN_BUTTON_ACTIVE_CLASS =
+	"inline-flex items-center justify-center bg-indigo-600 px-2 py-1 text-xs text-white";
+const JOIN_BUTTON_CLASS =
+	"inline-flex items-center justify-center px-2 py-1 text-xs";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -163,9 +165,24 @@ function TaskRow(props: TaskRowProps) {
 								}
 								aria-label={`Left join ${props.task.title}`}
 								aria-pressed={isLeftJoinSource() ? "true" : "false"}
+								title="Left join"
 								onClick={() => props.onToggleJoin("left", props.task.id)}
 							>
-								Left join
+								<svg
+									class="h-3 w-5"
+									viewBox="0 0 20 12"
+									fill="none"
+									aria-hidden="true"
+								>
+									<circle cx="2" cy="6" r="1.5" fill="currentColor" />
+									<path
+										d="M9.5 6h9M15 3l3.5 3-3.5 3"
+										stroke="currentColor"
+										stroke-width="1.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+								</svg>
 							</button>
 							<button
 								type="button"
@@ -176,9 +193,24 @@ function TaskRow(props: TaskRowProps) {
 								}
 								aria-label={`Right join ${props.task.title}`}
 								aria-pressed={isRightJoinSource() ? "true" : "false"}
+								title="Right join"
 								onClick={() => props.onToggleJoin("right", props.task.id)}
 							>
-								Right join
+								<svg
+									class="h-3 w-5"
+									viewBox="0 0 20 12"
+									fill="none"
+									aria-hidden="true"
+								>
+									<path
+										d="M1.5 6h9M7 3l3.5 3-3.5 3"
+										stroke="currentColor"
+										stroke-width="1.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									/>
+									<circle cx="18" cy="6" r="1.5" fill="currentColor" />
+								</svg>
 							</button>
 							<span
 								class="px-2 py-1 text-xs text-slate-500"
