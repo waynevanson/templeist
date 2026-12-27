@@ -11,7 +11,7 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 - **Join modes**: select a join mode on a task, then click the matching join count on other tasks to toggle dependencies: in right-join mode the right count toggles the selected task in their dependencies; in left-join mode the left count toggles clicked tasks in the selected task's dependencies. Each row's join group shows the left-join count on the left and the right-join count on the right of the icon buttons (`. →` and `→ .`). Cycles are rejected and shown as an error.
 - **Manual ordering**: drag tasks by their handle (powered by dnd-kit) to reorder the list; the order is stored with the workspace.
 - **Organization**: notes on tasks, text search, and status filters across all tasks.
-- **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
+- **Workspace extras**: Light/Dark/System theme and multi-tab sync via the `storage` event.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
 
 ## Getting started on NixOS
@@ -133,7 +133,7 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
   - `apps/web/src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
   - `apps/web/src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
   - `apps/web/src/components/` — shared UI (`AppShell`, `TaskList`, `StatusButtonGroup`, `ConfirmDialog`).
-  - `apps/web/src/pages/` — routed pages: tasks, task detail, settings, not found.
+  - `apps/web/src/pages/` — routed pages: tasks, task detail, not found.
   - `apps/web/src/router.tsx` — Solid Router route table and parameter wrappers.
   - `apps/web/src/lib/paths.ts` — base-path-aware links.
   - `apps/web/src/test/` — fixtures and browser test helpers.

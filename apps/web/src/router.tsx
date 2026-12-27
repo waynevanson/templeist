@@ -5,7 +5,6 @@ import {
 	useParams,
 } from "@solidjs/router";
 import NotFoundPage from "./pages/NotFoundPage";
-import SettingsPage from "./pages/SettingsPage";
 import TaskDetailPage from "./pages/TaskDetailPage";
 import TasksPage from "./pages/TasksPage";
 
@@ -18,7 +17,6 @@ const routes = defineRoutes([
 	{ path: "/", component: TasksPage },
 	{ path: "/tasks", component: TasksPage },
 	{ path: "/tasks/:id", component: TaskRoute },
-	{ path: "/settings", component: SettingsPage },
 	{ path: "*", component: NotFoundPage },
 ]);
 

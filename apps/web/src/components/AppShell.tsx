@@ -23,9 +23,6 @@ export default function AppShell(props: ParentProps) {
 						<a class={navLinkClass} href={appPaths.tasks()}>
 							Tasks
 						</a>
-						<a class={navLinkClass} href={appPaths.settings()}>
-							Settings
-						</a>
 					</nav>
 					<label class="ml-auto text-sm">
 						Theme

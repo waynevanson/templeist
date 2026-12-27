@@ -11,5 +11,4 @@ test("withBase joins base and path", () => {
 test("appPaths builds base-relative routes", () => {
 	expect(appPaths.tasks()).toBe("/tasks");
 	expect(appPaths.task("a b")).toBe("/tasks/a%20b");
-	expect(appPaths.settings()).toBe("/settings");
 });

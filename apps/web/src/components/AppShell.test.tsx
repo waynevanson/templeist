@@ -20,10 +20,7 @@ describe("AppShell", () => {
 			"/tasks",
 		);
 		expect(queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-		expect(getByRole("link", { name: "Settings" })).toHaveAttribute(
-			"href",
-			"/settings",
-		);
+		expect(queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
 		expect(queryByRole("link", { name: "Templates" })).not.toBeInTheDocument();
 		expect(queryByRole("link", { name: "Runs" })).not.toBeInTheDocument();
 

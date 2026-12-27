@@ -129,6 +129,39 @@ describe("AppStateProvider", () => {
 		expect(api.error()).toBeNull();
 	});
 
+	test("exports the workspace as a downloadable JSON file", async () => {
+		const createObjectURL = vi
+			.spyOn(URL, "createObjectURL")
+			.mockReturnValue("blob:workspace");
+		const revokeObjectURL = vi
+			.spyOn(URL, "revokeObjectURL")
+			.mockImplementation(() => {});
+		const clickSpy = vi
+			.spyOn(HTMLAnchorElement.prototype, "click")
+			.mockImplementation(() => {});
+		const { api } = renderProvider({
+			state: makeState({
+				tasks: [makeTask({ id: "task-export", title: "Export" })],
+			}),
+		});
+
+		api.exportWorkspace();
+		expect(createObjectURL).toHaveBeenCalledTimes(1);
+		expect(revokeObjectURL).toHaveBeenCalledWith("blob:workspace");
+		expect(clickSpy).toHaveBeenCalledTimes(1);
+
+		const blob = createObjectURL.mock.calls[0]![0] as Blob;
+		const exported = JSON.parse(await blob.text()) as {
+			kind: string;
+			data: { tasks: Array<{ title: string }> };
+		};
+		expect(exported.kind).toBe("templeist.workspace");
+		expect(exported.data.tasks[0]!.title).toBe("Export");
+		createObjectURL.mockRestore();
+		revokeObjectURL.mockRestore();
+		clickSpy.mockRestore();
+	});
+
 	test("resetAll re-enables persistence after an unsupported load", () => {
 		const raw = JSON.stringify({ schemaVersion: 2 });
 		const { api } = renderProvider({ raw });
