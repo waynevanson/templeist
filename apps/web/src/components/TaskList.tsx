@@ -55,6 +55,10 @@ function TaskRow(props: TaskRowProps) {
 	const isRightJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "right";
 	const canJoin = () => props.joinSelection !== null && !isJoinSource();
+	const leftJoinCount = () => props.task.dependsOn.length;
+	const rightJoinCount = () =>
+		props.allTasks.filter((task) => task.dependsOn.includes(props.task.id))
+			.length;
 	const isJoinSelected = () => {
 		const selection = props.joinSelection;
 		if (!selection || selection.taskId === props.task.id) return false;
@@ -147,6 +151,9 @@ function TaskRow(props: TaskRowProps) {
 							aria-label="Join mode"
 							class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
+							<span class="px-2 py-1 text-xs text-slate-500" title="Left joins">
+								{leftJoinCount()}
+							</span>
 							<button
 								type="button"
 								class={
@@ -173,6 +180,12 @@ function TaskRow(props: TaskRowProps) {
 							>
 								Right join
 							</button>
+							<span
+								class="px-2 py-1 text-xs text-slate-500"
+								title="Right joins"
+							>
+								{rightJoinCount()}
+							</span>
 						</div>
 						<StatusButtonGroup
 							task={props.task}

@@ -415,6 +415,33 @@ describe("TaskList", () => {
 				name: "Right join Second task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
+		const firstJoinGroup = within(firstRow).getByRole("group", {
+			name: "Join mode",
+		});
+		expect(within(firstJoinGroup).getByTitle("Left joins")).toHaveTextContent(
+			"0",
+		);
+		expect(within(firstJoinGroup).getByTitle("Right joins")).toHaveTextContent(
+			"1",
+		);
+		const secondJoinGroup = within(secondRow).getByRole("group", {
+			name: "Join mode",
+		});
+		expect(within(secondJoinGroup).getByTitle("Left joins")).toHaveTextContent(
+			"0",
+		);
+		expect(within(secondJoinGroup).getByTitle("Right joins")).toHaveTextContent(
+			"0",
+		);
+		const thirdJoinGroup = within(thirdRow).getByRole("group", {
+			name: "Join mode",
+		});
+		expect(within(thirdJoinGroup).getByTitle("Left joins")).toHaveTextContent(
+			"1",
+		);
+		expect(within(thirdJoinGroup).getByTitle("Right joins")).toHaveTextContent(
+			"0",
+		);
 		expect(
 			within(firstRow).getByRole("link", { name: "First task" }),
 		).toHaveAttribute("href", "/tasks/a");
@@ -453,7 +480,7 @@ describe("TaskList", () => {
 		const tasks: Task[] = [
 			makeTask({ id: "a", title: "First task", dependsOn: ["b"] }),
 			makeTask({ id: "b", title: "Second task" }),
-			makeTask({ id: "c", title: "Third task" }),
+			makeTask({ id: "c", title: "Third task", dependsOn: ["a"] }),
 		];
 		const onToggleJoin = vi.fn();
 		const onJoinClick = vi.fn();
@@ -475,6 +502,15 @@ describe("TaskList", () => {
 		expect(cardFor(firstRow)).toHaveClass("ring-2", "ring-indigo-500");
 		expect(cardFor(secondRow)).toHaveClass("ring-2", "ring-sky-400");
 		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
+		const firstJoinGroup = within(firstRow).getByRole("group", {
+			name: "Join mode",
+		});
+		expect(within(firstJoinGroup).getByTitle("Left joins")).toHaveTextContent(
+			"1",
+		);
+		expect(within(firstJoinGroup).getByTitle("Right joins")).toHaveTextContent(
+			"1",
+		);
 		expect(
 			within(firstRow).getByRole("button", {
 				name: "Left join First task",
