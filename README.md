@@ -8,6 +8,7 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 - **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done` or `skipped`, and cycles are rejected.
 - **No concurrency or WIP limits** anywhere.
 - **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`) and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
+- **Manual ordering**: drag tasks by their handle (powered by dnd-kit) to reorder the list; the order is stored with the workspace.
 - **Organization**: notes on tasks, text search, and status filters across all tasks.
 - **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.

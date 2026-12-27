@@ -1,10 +1,13 @@
 import { within } from "@solidjs/testing-library";
+import { flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 import {
 	change,
 	click,
+	dragElement,
 	input,
 	renderApp,
+	storedState,
 	submit,
 } from "../test/app-test-utils";
 import { makeState, makeTask } from "../test/fixtures";
@@ -135,5 +138,48 @@ describe("TasksPage", () => {
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
+	});
+
+	test("reorders tasks by dragging the handle and persists the order", async () => {
+		const { container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		const linkNames = () =>
+			Array.from(
+				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
+			).map((link) => link.textContent);
+		expect(linkNames()).toEqual([
+			"First task",
+			"Active task",
+			"Done task",
+			"Skipped task",
+			"Blocked task",
+			"Another task",
+		]);
+
+		const handle = within(rowFor(container, "First task")).getByLabelText(
+			"Drag First task",
+		);
+		await dragElement(handle, rowFor(container, "Done task"));
+		expect(linkNames()).toEqual([
+			"Active task",
+			"Done task",
+			"First task",
+			"Skipped task",
+			"Blocked task",
+			"Another task",
+		]);
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.tasks.map((task) => task.id)).toEqual([
+			"task-2",
+			"task-3",
+			"task-1",
+			"task-4",
+			"task-5",
+			"task-6",
+		]);
 	});
 });

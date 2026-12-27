@@ -167,9 +167,20 @@ export function applyTaskAction(
 	return ok({ ...state, tasks });
 }
 
+export function reorderTask(state: AppData, taskId: Id, targetId: Id): AppData {
+	const fromIndex = state.tasks.findIndex((task) => task.id === taskId);
+	const toIndex = state.tasks.findIndex((task) => task.id === targetId);
+	if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return state;
+	const tasks = [...state.tasks];
+	const [moved] = tasks.splice(fromIndex, 1);
+	tasks.splice(toIndex, 0, moved!);
+	return { ...state, tasks };
+}
+
 export function deleteTask(state: AppData, taskId: string): AppData {
 	if (!state.tasks.some((task) => task.id === taskId)) return state;
 	const tasks = state.tasks
+		.values()
 		.filter((task) => task.id !== taskId)
 		.map((task) =>
 			task.dependsOn.includes(taskId)
@@ -178,6 +189,7 @@ export function deleteTask(state: AppData, taskId: string): AppData {
 						dependsOn: task.dependsOn.filter((id) => id !== taskId),
 					}
 				: task,
-		);
+		)
+		.toArray();
 	return { ...state, tasks };
 }

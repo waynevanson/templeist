@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+.dnd-overlay:not([data-dnd-dragging]) {
+	display: none;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

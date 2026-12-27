@@ -1,6 +1,8 @@
 import { fireEvent, render, within } from "@solidjs/testing-library";
 import { describe, expect, test, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 import type { Task } from "../domain/types";
+import { dragElement, settle } from "../test/app-test-utils";
 import { makeTask } from "../test/fixtures";
 import TaskList from "./TaskList";
 
@@ -28,7 +30,12 @@ describe("TaskList", () => {
 		];
 		const onAction = vi.fn();
 		const { container } = render(() => (
-			<TaskList tasks={tasks} allTasks={tasks} onAction={onAction} />
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onAction={onAction}
+				onReorder={() => {}}
+			/>
 		));
 
 		const readyRow = rowFor(container, "Ready task");
@@ -96,5 +103,71 @@ describe("TaskList", () => {
 				expect(within(row).getByRole("button", { name })).toBeDisabled();
 			}
 		}
+	});
+
+	test("reorders tasks via drag handles", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onAction={() => {}}
+				onReorder={onReorder}
+			/>
+		));
+		const first = rowFor(container, "First task");
+		const second = rowFor(container, "Second task");
+		const handle = within(first).getByLabelText("Drag First task");
+		await dragElement(handle, second);
+		expect(onReorder).toHaveBeenCalledWith("a", "b");
+	});
+
+	test("ignores self drops, outside drops, and canceled drags", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onAction={() => {}}
+				onReorder={onReorder}
+			/>
+		));
+		const first = rowFor(container, "First task");
+		const handle = within(first).getByLabelText("Drag First task");
+		const handleRect = handle.getBoundingClientRect();
+		const center = {
+			x: handleRect.left + handleRect.width / 2,
+			y: handleRect.top + handleRect.height / 2,
+		};
+
+		await userEvent.pointer([
+			{ coords: center, keys: "[MouseLeft>]" },
+			{ coords: center, keys: "[/MouseLeft]" },
+		]);
+		await settle();
+		expect(onReorder).not.toHaveBeenCalled();
+
+		await userEvent.pointer([
+			{ coords: center, keys: "[MouseLeft>]" },
+			{ coords: { x: 1, y: 1 }, keys: "[/MouseLeft]" },
+		]);
+		await settle();
+		expect(onReorder).not.toHaveBeenCalled();
+
+		await userEvent.pointer({ coords: center, keys: "[MouseLeft>]" });
+		await settle();
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		await userEvent.pointer({ coords: center, keys: "[/MouseLeft]" });
+		await settle();
+		expect(onReorder).not.toHaveBeenCalled();
 	});
 });

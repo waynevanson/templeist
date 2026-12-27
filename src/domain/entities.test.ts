@@ -7,6 +7,7 @@ import {
 	deleteTask,
 	deriveAvailability,
 	isTerminalStatus,
+	reorderTask,
 	updateTask,
 	validateTask,
 	withTaskFields,
@@ -311,6 +312,37 @@ describe("applyTaskAction", () => {
 		expect(
 			applyTaskAction(state, { type: "skip", taskId: "done" }, NOW),
 		).toEqual({ ok: false, error: "Task is already resolved." });
+	});
+});
+
+describe("reorderTask", () => {
+	test("moves a task to the target's position", () => {
+		const state = makeState({
+			tasks: [
+				makeTask({ id: "a" }),
+				makeTask({ id: "b" }),
+				makeTask({ id: "c" }),
+			],
+		});
+		expect(reorderTask(state, "a", "c").tasks.map((task) => task.id)).toEqual([
+			"b",
+			"c",
+			"a",
+		]);
+		expect(reorderTask(state, "c", "a").tasks.map((task) => task.id)).toEqual([
+			"c",
+			"a",
+			"b",
+		]);
+	});
+
+	test("ignores missing tasks and no-op moves", () => {
+		const state = makeState({
+			tasks: [makeTask({ id: "a" }), makeTask({ id: "b" })],
+		});
+		expect(reorderTask(state, "missing", "a")).toBe(state);
+		expect(reorderTask(state, "a", "missing")).toBe(state);
+		expect(reorderTask(state, "a", "a")).toBe(state);
 	});
 });
 

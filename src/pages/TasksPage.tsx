@@ -1,7 +1,13 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import TaskList from "../components/TaskList";
 import { filterTasks } from "../domain/filters";
-import { addTask, applyTaskAction, buildTask } from "../domain/tasks";
+import { ok } from "../domain/result";
+import {
+	addTask,
+	applyTaskAction,
+	buildTask,
+	reorderTask,
+} from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
 import { useAppState } from "../state/app-state";
 
@@ -42,6 +48,10 @@ export default function TasksPage() {
 		app.apply((state, ctx) =>
 			applyTaskAction(state, { type, taskId }, ctx.now),
 		);
+	};
+
+	const handleReorder = (taskId: string, targetId: string) => {
+		app.apply((state) => ok(reorderTask(state, taskId, targetId)));
 	};
 
 	return (
@@ -100,6 +110,7 @@ export default function TasksPage() {
 					tasks={filtered()}
 					allTasks={app.state().tasks}
 					onAction={handleAction}
+					onReorder={handleReorder}
 				/>
 			</Show>
 		</section>

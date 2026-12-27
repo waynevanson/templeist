@@ -1,6 +1,7 @@
 import { memoryHistory } from "@solidjs/router";
 import { fireEvent, render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
+import { userEvent } from "vitest/browser";
 import AppShell from "../components/AppShell";
 import type { AppData } from "../domain/types";
 import { createAppRouter } from "../router";
@@ -84,4 +85,29 @@ export function storedState(): AppData | null {
 export async function settle(): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve, 0));
 	flush();
+}
+
+export async function dragElement(
+	source: Element,
+	target: Element,
+): Promise<void> {
+	const sourceRect = source.getBoundingClientRect();
+	const targetRect = target.getBoundingClientRect();
+	await userEvent.pointer([
+		{
+			coords: {
+				x: sourceRect.left + sourceRect.width / 2,
+				y: sourceRect.top + sourceRect.height / 2,
+			},
+			keys: "[MouseLeft>]",
+		},
+		{
+			coords: {
+				x: targetRect.left + targetRect.width / 2,
+				y: targetRect.top + targetRect.height / 2,
+			},
+			keys: "[/MouseLeft]",
+		},
+	]);
+	await settle();
 }
