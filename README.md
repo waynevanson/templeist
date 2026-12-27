@@ -1,6 +1,6 @@
 # templeist
 
-A local-first task manager with dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
+A local-first task manager with dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, runs scripts through Turborepo, and deploys as a static site to GitHub Pages.
 
 ## Features
 
@@ -65,29 +65,32 @@ Keep these pins in sync when updating tooling:
 | Node       | `flake.nix` (`pkgs.nodejs_24`) and `.node-version`                                        | 24.24.0       |
 | pnpm       | `flake.nix` (`pkgs.pnpm_12`) and `package.json` `packageManager`                          | 12.9.0        |
 | Playwright | `flake.lock` nixpkgs `playwright-driver.version` and the exact `playwright` devDependency | 1.65.2        |
+| Turborepo  | `package.json` `turbo` devDependency                                                      | 2.11.17       |
 | nixpkgs    | `flake.lock`                                                                              | pinned commit |
 
 Update the flake lock, `.node-version`, `packageManager`, and `playwright` together.
 
 ## Scripts
 
-| Command           | Description                                                          |
-| ----------------- | -------------------------------------------------------------------- |
-| `pnpm dev`        | Start the Vite dev server on port 3000.                              |
-| `pnpm build`      | Build to `dist/`. Set `BASE_PATH=/templeist/` for GitHub Pages.      |
-| `pnpm preview`    | Preview the production build.                                        |
-| `pnpm test`       | Run both Vitest projects (Node + Chromium browser mode).             |
-| `pnpm test:watch` | Watch mode for both projects.                                        |
-| `pnpm coverage`   | Run all tests with V8 coverage and enforce 100% per-file thresholds. |
-| `pnpm typecheck`  | Run `tsc --noEmit`.                                                  |
-| `pnpm lint`       | Run `oxlint src`.                                                    |
+All scripts are executed through Turborepo. The root `package.json` delegates to tasks defined in `turbo.json`, which run in the `@templeist/web` package under `apps/web`; Turbo caches task results in `.turbo/` (`build` caches `dist/**`, `coverage` caches `coverage/**`). `BASE_PATH` is part of the build hash, and the Playwright environment variables from the Nix dev shell are passed through to test tasks.
+
+| Command           | Description                                                              |
+| ----------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`        | Start the Vite dev server on port 3000.                                  |
+| `pnpm build`      | Build to `apps/web/dist/`. Set `BASE_PATH=/templeist/` for GitHub Pages. |
+| `pnpm preview`    | Build if needed, then preview the production build.                      |
+| `pnpm test`       | Run both Vitest projects (Node + Chromium browser mode).                 |
+| `pnpm test:watch` | Watch mode for both projects.                                            |
+| `pnpm coverage`   | Run all tests with V8 coverage and enforce 100% per-file thresholds.     |
+| `pnpm typecheck`  | Run `tsc --noEmit`.                                                      |
+| `pnpm lint`       | Run `oxlint src`.                                                        |
 
 ## Testing and coverage
 
 - **No jsdom and no E2E runner.** DOM tests use real Chromium through Vitest browser mode (`@vitest/browser-playwright` + `@solidjs/testing-library`).
-- **Node project** (`src/**/*.test.ts` excluding `*.browser.test.ts`): domain logic, persistence, filters, transfer/validation, theme resolution, and asset paths.
-- **Browser project** (`src/**/*.test.tsx` and `src/**/*.browser.test.ts`): components, pages, router integration, provider behavior (storage events, debouncing, theme media queries), and the browser download helper.
-- **Coverage policy**: `pnpm coverage` requires **100% lines, functions, branches, and statements per file**. The V8 provider's `ignoreNode` filter in `vite.config.ts` excludes only Solid 2's compiler-generated reactive `value` binding guards (`v ?? ""` and `(v !== prev || !heldRead())`), which are not application branches; all authored control flow is counted.
+- **Node project** (`apps/web/src/**/*.test.ts` excluding `*.browser.test.ts`): domain logic, persistence, filters, transfer/validation, theme resolution, and asset paths.
+- **Browser project** (`apps/web/src/**/*.test.tsx` and `apps/web/src/**/*.browser.test.ts`): components, pages, router integration, provider behavior (storage events, debouncing, theme media queries), and the browser download helper.
+- **Coverage policy**: `pnpm coverage` requires **100% lines, functions, branches, and statements per file**. The V8 provider's `ignoreNode` filter in `apps/web/vite.config.ts` excludes only Solid 2's compiler-generated reactive `value` binding guards (`v ?? ""` and `(v !== prev || !heldRead())`), which are not application branches; all authored control flow is counted.
 - File imports in browser tests use `DataTransfer` and await asynchronous `file.text()` handling; downloads are tested by spying on `URL.createObjectURL`/`URL.revokeObjectURL` and anchor clicks.
 
 ## GitHub Pages deployment
@@ -96,16 +99,16 @@ Update the flake lock, `.node-version`, `packageManager`, and `playwright` toget
 
 1. Install dependencies with a frozen lockfile and install Chromium for Playwright.
 2. Run `lint`, `typecheck`, `coverage` (100% gate), and `build` with `BASE_PATH=/${{ github.event.repository.name }}/`.
-3. Upload `dist/` as the Pages artifact.
+3. Upload `apps/web/dist/` as the Pages artifact.
 4. On pushes to `main`, deploy through the `github-pages` environment.
 
 One-time repository setup: **Settings → Pages → Source: GitHub Actions**.
 
 The site is intended for `https://<user>.github.io/templeist/`:
 
-- Clean client-side routes work because the build copies `dist/index.html` to `dist/404.html` as the GitHub Pages SPA fallback.
+- Clean client-side routes work because the build copies `apps/web/dist/index.html` to `apps/web/dist/404.html` as the GitHub Pages SPA fallback.
 - `public/.nojekyll` is copied to the artifact so Pages serves assets as-is.
-- Vite rewrites asset and favicon URLs with the configured base path, and client links come from `src/lib/paths.ts`.
+- Vite rewrites asset and favicon URLs with the configured base path, and client links come from `apps/web/src/lib/paths.ts`.
 - To preview the Pages base locally:
 
 ```sh
@@ -124,15 +127,19 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 
 ## Project layout
 
-- `src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, deletion, filters, JSON schemas/transfer, defaults.
-- `src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
-- `src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
-- `src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
-- `src/pages/` — routed pages: tasks, task detail, settings, not found.
-- `src/router.tsx` — Solid Router route table and parameter wrappers.
-- `src/lib/paths.ts` — base-path-aware links.
-- `src/test/` — fixtures and browser test helpers.
-- `vite.config.ts` — Vite/Solid/Tailwind setup, SPA `404.html` plugin, Vitest projects and coverage thresholds.
+- `apps/web/` — the Solid app package (`@templeist/web`):
+  - `apps/web/src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, deletion, filters, JSON schemas/transfer, defaults.
+  - `apps/web/src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
+  - `apps/web/src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
+  - `apps/web/src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
+  - `apps/web/src/pages/` — routed pages: tasks, task detail, settings, not found.
+  - `apps/web/src/router.tsx` — Solid Router route table and parameter wrappers.
+  - `apps/web/src/lib/paths.ts` — base-path-aware links.
+  - `apps/web/src/test/` — fixtures and browser test helpers.
+  - `apps/web/vite.config.ts` — Vite/Solid/Tailwind setup, SPA `404.html` plugin, Vitest projects and coverage thresholds.
+- `package.json` — root workspace scripts that invoke Turborepo.
+- `turbo.json` — Turborepo task definitions, caching outputs, and environment pass-through.
+- `pnpm-workspace.yaml` — pnpm workspace package globs.
 - `flake.nix` / `flake.lock` — pinned Nix dev shell and Playwright browsers.
 - `.envrc` — direnv entry point (`use flake`) for automatic shell activation.
 

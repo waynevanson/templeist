@@ -64,7 +64,7 @@ function TaskRow(props: TaskRowProps) {
 			ref={(element) => {
 				rowEl = element;
 			}}
-			class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
+			class="rounded-lg border border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 		>
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<div class="flex items-center gap-2">
