@@ -4,6 +4,11 @@
 	display: none;
 }
 
+/* Apply hover colors instantly; fade them back out when the pointer leaves. */
+.transition-colors:hover {
+	transition-duration: 0s;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
