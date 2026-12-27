@@ -33,11 +33,24 @@ describe("TaskGraph", () => {
 		expect(childNode).toHaveClass("bg-sky-50");
 		expect(rootNode).not.toHaveClass("rounded-lg");
 		expect(rootNode).toHaveClass("hover:z-10");
+		expect(rootNode).not.toHaveClass("hover:bg-sky-50");
+		expect(rootLink).toHaveClass(
+			"transition-colors",
+			"hover:bg-slate-100",
+			"active:bg-slate-200",
+			"focus-visible:ring-2",
+		);
 		expect(rootNode.style.top).toBe("32px");
 		expect(parallelNode.style.top).toBe("79px");
 		expect(rootNode.style.height).toBe("48px");
 		const rootDone = within(rootNode).getByRole("checkbox", { name: "Done" });
-		expect(rootLink.nextElementSibling).toContainElement(rootDone);
+		expect(rootLink.nextElementSibling).toBe(rootDone);
+		expect(rootDone).toHaveClass("aspect-square", "h-full");
+		expect(rootDone).toHaveClass(
+			"enabled:hover:bg-slate-100",
+			"enabled:active:bg-slate-200",
+			"focus-visible:ring-2",
+		);
 		expect(rootDone).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(rootDone);
 		expect(onStatusChange).toHaveBeenCalledWith("root", "done");

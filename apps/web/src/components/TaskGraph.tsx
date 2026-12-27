@@ -112,7 +112,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 							{(node) => (
 								<div
 									class={[
-										"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 hover:bg-sky-50 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
+										"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
 										{
 											"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 												node.task.status === "todo",
@@ -129,21 +129,20 @@ export default function TaskGraph(props: TaskGraphProps) {
 								>
 									<a
 										href={appPaths.task(node.task.id)}
-										class="flex min-w-0 flex-1 items-center px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:focus-visible:ring-sky-300"
+										class="flex min-w-0 flex-1 items-center px-3 transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 									>
 										<span class="min-w-0 flex-1 truncate">
 											{node.task.title}
 										</span>
 									</a>
-									<div class="flex shrink-0 items-center">
-										<StatusCheckbox
-											task={node.task}
-											allTasks={props.tasks}
-											onStatusChange={(status) =>
-												props.onStatusChange(node.task.id, status)
-											}
-										/>
-									</div>
+									<StatusCheckbox
+										stretch
+										task={node.task}
+										allTasks={props.tasks}
+										onStatusChange={(status) =>
+											props.onStatusChange(node.task.id, status)
+										}
+									/>
 								</div>
 							)}
 						</For>
