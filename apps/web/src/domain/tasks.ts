@@ -2,12 +2,9 @@ import { err, ok, type Result } from "./result";
 import type { AppData, Id, Task, TaskStatus } from "./types";
 import { isNonEmptyString } from "./validation";
 
-export type Availability = "ready" | "locked";
-export type TaskActionType = "start" | "complete" | "skip";
-
-export interface TaskAction {
-	type: TaskActionType;
+export interface TaskStatusUpdate {
 	taskId: Id;
+	status: TaskStatus;
 }
 
 export interface TaskInput {
@@ -43,20 +40,12 @@ export function withTaskFields(task: Task, input: TaskFieldsInput): Task {
 }
 
 export function isTerminalStatus(status: TaskStatus): boolean {
-	return status === "done" || status === "skipped";
+	return status === "done";
 }
 
-export function deriveAvailability(tasks: Task[]): Record<Id, Availability> {
-	const byId = new Map(tasks.map((task) => [task.id, task]));
-	const availability: Record<Id, Availability> = {};
-	for (const task of tasks) {
-		availability[task.id] =
-			task.status === "todo" &&
-			task.dependsOn.every((id) => isTerminalStatus(byId.get(id)!.status))
-				? "ready"
-				: "locked";
-	}
-	return availability;
+export function dependenciesDone(tasks: Task[], task: Task): boolean {
+	const byId = new Map(tasks.map((candidate) => [candidate.id, candidate]));
+	return task.dependsOn.every((id) => isTerminalStatus(byId.get(id)!.status));
 }
 
 function hasDependencyCycle(byId: Map<Id, Task>, startId: Id): boolean {
@@ -123,45 +112,50 @@ export function updateTask(
 	return ok({ ...state, tasks });
 }
 
-export function applyTaskAction(
+export function setTaskStatus(
 	state: AppData,
-	action: TaskAction,
+	update: TaskStatusUpdate,
 	now: string,
 ): Result<AppData> {
-	const index = state.tasks.findIndex((task) => task.id === action.taskId);
+	const index = state.tasks.findIndex((task) => task.id === update.taskId);
 	if (index < 0) return err("Task not found.");
 	const task = state.tasks[index]!;
-	const availability = deriveAvailability(state.tasks);
-	const ready = availability[task.id] === "ready";
-	let next: Task = task;
-
-	switch (action.type) {
-		case "start": {
-			if (task.status !== "todo") return err("Only todo tasks can be started.");
-			if (!ready) return err("Task is locked.");
-			next = { ...task, status: "in_progress", startedAt: now, updatedAt: now };
-			break;
+	if (task.status === update.status) return ok(state);
+	if (update.status !== "todo") {
+		const unlocked = dependenciesDone(state.tasks, task);
+		if (update.status === "in_progress" && !unlocked) {
+			return err("Task is locked.");
 		}
-		case "complete": {
-			if (task.status === "todo" && !ready) return err("Task is locked.");
-			if (task.status !== "todo" && task.status !== "in_progress") {
-				return err("Task is already resolved.");
-			}
-			next = { ...task, status: "done", completedAt: now, updatedAt: now };
-			delete next.startedAt;
-			break;
-		}
-		case "skip": {
-			if (task.status === "todo" && !ready) return err("Task is locked.");
-			if (task.status !== "todo" && task.status !== "in_progress") {
-				return err("Task is already resolved.");
-			}
-			next = { ...task, status: "skipped", completedAt: now, updatedAt: now };
-			delete next.startedAt;
-			break;
+		if (
+			update.status === "done" &&
+			task.status !== "in_progress" &&
+			!unlocked
+		) {
+			return err("Task is locked.");
 		}
 	}
-
+	let next: Task;
+	if (update.status === "todo") {
+		next = { ...task, status: update.status, updatedAt: now };
+		delete next.startedAt;
+		delete next.completedAt;
+	} else if (update.status === "in_progress") {
+		next = {
+			...task,
+			status: update.status,
+			startedAt: now,
+			updatedAt: now,
+		};
+		delete next.completedAt;
+	} else {
+		next = {
+			...task,
+			status: update.status,
+			completedAt: now,
+			updatedAt: now,
+		};
+		delete next.startedAt;
+	}
 	const tasks = [...state.tasks];
 	tasks[index] = next;
 	return ok({ ...state, tasks });

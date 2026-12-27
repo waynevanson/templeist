@@ -1,48 +1,33 @@
+import { type DragOperation, Modifier } from "@dnd-kit/abstract";
 import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
 import { For, onCleanup, onSettled } from "solid-js";
-import {
-	type Availability,
-	deriveAvailability,
-	type TaskActionType,
-} from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
+import StatusButtonGroup from "./StatusButtonGroup";
 
-const STATUS_LABEL: Record<TaskStatus, string> = {
-	todo: "To do",
-	in_progress: "In progress",
-	done: "Done",
-	skipped: "Skipped",
-};
+class VerticalAxisModifier extends Modifier<DragDropManager> {
+	apply(operation: DragOperation): { x: number; y: number } {
+		return { x: 0, y: operation.transform.y };
+	}
+}
 
 export interface TaskListProps {
 	tasks: Task[];
 	allTasks: Task[];
-	onAction: (taskId: string, type: TaskActionType) => void;
+	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
 }
 
 interface TaskRowProps {
 	task: Task;
-	availability: Record<string, Availability>;
+	allTasks: Task[];
 	manager: DragDropManager;
-	onAction: (taskId: string, type: TaskActionType) => void;
+	onStatusChange: (taskId: string, status: TaskStatus) => void;
 }
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
-
-	const isTodo = () => props.task.status === "todo";
-	const isActive = () => props.task.status === "in_progress";
-	const ready = () => props.availability[props.task.id] === "ready";
-	const canAct = () => (isTodo() ? ready() : isActive());
-	const label = () =>
-		props.task.status === "todo"
-			? ready()
-				? "Ready"
-				: "Locked"
-			: STATUS_LABEL[props.task.status];
 
 	onSettled(() => {
 		const draggable = new Draggable(
@@ -82,44 +67,21 @@ function TaskRow(props: TaskRowProps) {
 					<a class="font-medium underline" href={appPaths.task(props.task.id)}>
 						{props.task.title}
 					</a>
-					<span class="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-						{label()}
-					</span>
 				</div>
-				<div class="flex gap-1">
-					<button
-						type="button"
-						class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-						disabled={!isTodo() || !ready()}
-						onClick={() => props.onAction(props.task.id, "start")}
-					>
-						Start
-					</button>
-					<button
-						type="button"
-						class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-						disabled={!canAct()}
-						onClick={() => props.onAction(props.task.id, "complete")}
-					>
-						Complete
-					</button>
-					<button
-						type="button"
-						class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-						disabled={!canAct()}
-						onClick={() => props.onAction(props.task.id, "skip")}
-					>
-						Skip
-					</button>
-				</div>
+				<StatusButtonGroup
+					task={props.task}
+					allTasks={props.allTasks}
+					onStatusChange={(status) =>
+						props.onStatusChange(props.task.id, status)
+					}
+				/>
 			</div>
 		</li>
 	);
 }
 
 export default function TaskList(props: TaskListProps) {
-	const availability = () => deriveAvailability(props.allTasks);
-	const manager = new DragDropManager();
+	const manager = new DragDropManager({ modifiers: [VerticalAxisModifier] });
 	const overlay = document.createElement("div");
 	overlay.className = "dnd-overlay";
 	overlay.setAttribute("aria-hidden", "true");
@@ -154,9 +116,9 @@ export default function TaskList(props: TaskListProps) {
 				{(task) => (
 					<TaskRow
 						task={task}
-						availability={availability()}
+						allTasks={props.allTasks}
 						manager={manager}
-						onAction={props.onAction}
+						onStatusChange={props.onStatusChange}
 					/>
 				)}
 			</For>

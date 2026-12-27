@@ -31,7 +31,7 @@ function richState(): AppData {
 				id: "task-3",
 				title: "Dependent",
 				dependsOn: ["task-2"],
-				status: "skipped",
+				status: "done",
 				completedAt: NOW,
 			}),
 		],
@@ -49,6 +49,35 @@ describe("schema parsing", () => {
 		const result = parseAppData({ tasks: "nope" });
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.error).toMatch(/^Invalid data: /);
+	});
+
+	test("maps legacy skipped tasks to done", () => {
+		const parsed = parseAppData({
+			tasks: [
+				{
+					id: "task-1",
+					title: "Legacy skipped",
+					notes: "",
+					status: "skipped",
+					dependsOn: [],
+					createdAt: NOW,
+					updatedAt: NOW,
+				},
+			],
+			preferences: { theme: "system" },
+		});
+		expect(parsed).toEqual({
+			ok: true,
+			value: makeState({
+				tasks: [
+					makeTask({
+						id: "task-1",
+						title: "Legacy skipped",
+						status: "done",
+					}),
+				],
+			}),
+		});
 	});
 
 	test("parses persisted state objects", () => {

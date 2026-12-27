@@ -15,7 +15,7 @@ function rowFor(container: HTMLElement, title: string): HTMLElement {
 }
 
 describe("TaskList", () => {
-	test("renders task states and dispatches actions", () => {
+	test("renders status controls and dispatches status changes", () => {
 		const tasks: Task[] = [
 			makeTask({ id: "ready", title: "Ready task" }),
 			makeTask({ id: "locked", title: "Locked task", dependsOn: ["ready"] }),
@@ -26,83 +26,96 @@ describe("TaskList", () => {
 			}),
 			makeTask({ id: "active", title: "Active task", status: "in_progress" }),
 			makeTask({ id: "done", title: "Done task", status: "done" }),
-			makeTask({ id: "skipped", title: "Skipped task", status: "skipped" }),
 		];
-		const onAction = vi.fn();
+		const onStatusChange = vi.fn();
 		const { container } = render(() => (
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
-				onAction={onAction}
+				onStatusChange={onStatusChange}
 				onReorder={() => {}}
 			/>
 		));
 
 		const readyRow = rowFor(container, "Ready task");
-		expect(readyRow).toHaveTextContent("Ready");
 		expect(
 			within(readyRow).getByRole("link", { name: "Ready task" }),
 		).toHaveAttribute("href", "/tasks/ready");
+		const readyGroup = within(readyRow).getByRole("group", { name: "Status" });
 		expect(
-			within(readyRow).getByRole("button", { name: "Start" }),
+			within(readyGroup).getByRole("button", { name: "Ready" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(readyGroup).getByRole("button", { name: "Started" }),
 		).toBeEnabled();
 		expect(
-			within(readyRow).getByRole("button", { name: "Complete" }),
+			within(readyGroup).getByRole("button", { name: "Completed" }),
 		).toBeEnabled();
-		expect(
-			within(readyRow).getByRole("button", { name: "Skip" }),
-		).toBeEnabled();
-		fireEvent.click(within(readyRow).getByRole("button", { name: "Start" }));
-		fireEvent.click(within(readyRow).getByRole("button", { name: "Complete" }));
-		fireEvent.click(within(readyRow).getByRole("button", { name: "Skip" }));
-		expect(onAction.mock.calls).toEqual([
-			["ready", "start"],
-			["ready", "complete"],
-			["ready", "skip"],
+		fireEvent.click(
+			within(readyGroup).getByRole("button", { name: "Started" }),
+		);
+		fireEvent.click(
+			within(readyGroup).getByRole("button", { name: "Completed" }),
+		);
+		expect(onStatusChange.mock.calls).toEqual([
+			["ready", "in_progress"],
+			["ready", "done"],
 		]);
 
 		const lockedRow = rowFor(container, "Locked task");
-		expect(lockedRow).toHaveTextContent("Locked");
-		for (const name of ["Start", "Complete", "Skip"]) {
-			expect(within(lockedRow).getByRole("button", { name })).toBeDisabled();
-		}
+		const lockedGroup = within(lockedRow).getByRole("group", {
+			name: "Status",
+		});
+		expect(
+			within(lockedGroup).getByRole("button", { name: "Ready" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(lockedGroup).getByRole("button", { name: "Started" }),
+		).toBeDisabled();
+		expect(
+			within(lockedGroup).getByRole("button", { name: "Completed" }),
+		).toBeDisabled();
 
 		const unlockedRow = rowFor(container, "Unlocked task");
-		expect(unlockedRow).toHaveTextContent("Ready");
+		const unlockedGroup = within(unlockedRow).getByRole("group", {
+			name: "Status",
+		});
 		expect(
-			within(unlockedRow).getByRole("button", { name: "Start" }),
+			within(unlockedGroup).getByRole("button", { name: "Started" }),
+		).toBeEnabled();
+		expect(
+			within(unlockedGroup).getByRole("button", { name: "Completed" }),
 		).toBeEnabled();
 
 		const activeRow = rowFor(container, "Active task");
-		expect(activeRow).toHaveTextContent("In progress");
+		const activeGroup = within(activeRow).getByRole("group", {
+			name: "Status",
+		});
 		expect(
-			within(activeRow).getByRole("button", { name: "Start" }),
-		).toBeDisabled();
+			within(activeGroup).getByRole("button", { name: "Started" }),
+		).toHaveAttribute("aria-pressed", "true");
 		expect(
-			within(activeRow).getByRole("button", { name: "Complete" }),
+			within(activeGroup).getByRole("button", { name: "Ready" }),
 		).toBeEnabled();
 		expect(
-			within(activeRow).getByRole("button", { name: "Skip" }),
+			within(activeGroup).getByRole("button", { name: "Completed" }),
 		).toBeEnabled();
 		fireEvent.click(
-			within(activeRow).getByRole("button", { name: "Complete" }),
+			within(activeGroup).getByRole("button", { name: "Completed" }),
 		);
-		fireEvent.click(within(activeRow).getByRole("button", { name: "Skip" }));
-		expect(onAction.mock.calls.slice(3)).toEqual([
-			["active", "complete"],
-			["active", "skip"],
-		]);
+		expect(onStatusChange.mock.calls.slice(2)).toEqual([["active", "done"]]);
 
-		for (const [title, label] of [
-			["Done task", "Done"],
-			["Skipped task", "Skipped"],
-		] as const) {
-			const row = rowFor(container, title);
-			expect(row).toHaveTextContent(label);
-			for (const name of ["Start", "Complete", "Skip"]) {
-				expect(within(row).getByRole("button", { name })).toBeDisabled();
-			}
-		}
+		const doneRow = rowFor(container, "Done task");
+		const doneGroup = within(doneRow).getByRole("group", { name: "Status" });
+		expect(
+			within(doneGroup).getByRole("button", { name: "Completed" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(doneGroup).getByRole("button", { name: "Ready" }),
+		).toBeEnabled();
+		expect(
+			within(doneGroup).getByRole("button", { name: "Started" }),
+		).toBeEnabled();
 	});
 
 	test("reorders tasks via drag handles", async () => {
@@ -116,7 +129,7 @@ describe("TaskList", () => {
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
-				onAction={() => {}}
+				onStatusChange={() => {}}
 				onReorder={onReorder}
 			/>
 		));
@@ -137,7 +150,7 @@ describe("TaskList", () => {
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
-				onAction={() => {}}
+				onStatusChange={() => {}}
 				onReorder={onReorder}
 			/>
 		));
@@ -167,6 +180,45 @@ describe("TaskList", () => {
 		await settle();
 		fireEvent.keyDown(document.body, { key: "Escape" });
 		await userEvent.pointer({ coords: center, keys: "[/MouseLeft]" });
+		await settle();
+		expect(onReorder).not.toHaveBeenCalled();
+	});
+
+	test("keeps dragged rows aligned on the vertical axis", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={onReorder}
+			/>
+		));
+		const first = rowFor(container, "First task");
+		const handle = within(first).getByLabelText("Drag First task");
+		const rowRect = first.getBoundingClientRect();
+		const handleRect = handle.getBoundingClientRect();
+		const start = {
+			x: handleRect.left + handleRect.width / 2,
+			y: handleRect.top + handleRect.height / 2,
+		};
+
+		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
+		await settle();
+		await userEvent.pointer({
+			coords: { x: start.x + 400, y: start.y + 20 },
+		});
+		await settle();
+		const overlay = document.querySelector<HTMLElement>(".dnd-overlay")!;
+		const overlayRect = overlay.getBoundingClientRect();
+		expect(Math.round(overlayRect.left)).toBe(Math.round(rowRect.left));
+		expect(Math.round(overlayRect.top)).toBe(Math.round(rowRect.top + 20));
+
+		await userEvent.pointer([{ coords: start, keys: "[/MouseLeft]" }]);
 		await settle();
 		expect(onReorder).not.toHaveBeenCalled();
 	});

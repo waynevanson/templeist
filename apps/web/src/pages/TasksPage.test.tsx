@@ -35,17 +35,12 @@ function tasksState() {
 			}),
 			makeTask({
 				id: "task-4",
-				title: "Skipped task",
-				status: "skipped",
-			}),
-			makeTask({
-				id: "task-5",
 				title: "Blocked task",
 				status: "todo",
 				dependsOn: ["task-1"],
 			}),
 			makeTask({
-				id: "task-6",
+				id: "task-5",
 				title: "Another task",
 			}),
 		],
@@ -88,27 +83,59 @@ describe("TasksPage", () => {
 
 		expect(getByRole("link", { name: "Another task" })).toHaveAttribute(
 			"href",
-			"/tasks/task-6",
+			"/tasks/task-5",
 		);
-		expect(rowFor(container, "Another task")).toHaveTextContent("Ready");
-		expect(rowFor(container, "First task")).toHaveTextContent("Ready");
-		expect(rowFor(container, "Active task")).toHaveTextContent("In progress");
-		expect(rowFor(container, "Done task")).toHaveTextContent("Done");
-		expect(rowFor(container, "Skipped task")).toHaveTextContent("Skipped");
-		expect(rowFor(container, "Blocked task")).toHaveTextContent("Locked");
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Ready",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Ready",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Active task")).getByRole("button", {
+				name: "Started",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Done task")).getByRole("button", {
+				name: "Completed",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Start",
+				name: "Started",
+			}),
+		).toBeDisabled();
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Completed",
 			}),
 		).toBeDisabled();
 
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Complete",
+				name: "Completed",
 			}),
 		);
-		expect(rowFor(container, "First task")).toHaveTextContent("Done");
-		expect(rowFor(container, "Blocked task")).toHaveTextContent("Ready");
+		expect(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Completed",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Started",
+			}),
+		).toBeEnabled();
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Completed",
+			}),
+		).toBeEnabled();
 
 		const linkNames = () =>
 			Array.from(
@@ -123,17 +150,15 @@ describe("TasksPage", () => {
 		input(search, "another");
 		expect(linkNames()).toEqual(["Another task"]);
 		input(search, "");
-		expect(linkNames()).toHaveLength(6);
+		expect(linkNames()).toHaveLength(5);
 
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
 		expect(linkNames()).toEqual(["First task", "Done task"]);
-		change(statusFilter, "skipped");
-		expect(linkNames()).toEqual(["Skipped task"]);
 		change(statusFilter, "in_progress");
 		expect(linkNames()).toEqual(["Active task"]);
 		change(statusFilter, "all");
-		expect(linkNames()).toHaveLength(6);
+		expect(linkNames()).toHaveLength(5);
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
@@ -153,7 +178,6 @@ describe("TasksPage", () => {
 			"First task",
 			"Active task",
 			"Done task",
-			"Skipped task",
 			"Blocked task",
 			"Another task",
 		]);
@@ -166,7 +190,6 @@ describe("TasksPage", () => {
 			"Active task",
 			"Done task",
 			"First task",
-			"Skipped task",
 			"Blocked task",
 			"Another task",
 		]);
@@ -179,7 +202,6 @@ describe("TasksPage", () => {
 			"task-1",
 			"task-4",
 			"task-5",
-			"task-6",
 		]);
 	});
 });

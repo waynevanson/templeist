@@ -33,17 +33,9 @@ function detailState() {
 				status: "todo",
 				dependsOn: ["task-1"],
 			}),
-			makeTask({ id: "task-4", title: "Skippable", status: "todo" }),
+			makeTask({ id: "task-4", title: "Other task", status: "todo" }),
 		],
 	});
-}
-
-function statusBar(): HTMLElement {
-	const label = Array.from(document.querySelectorAll("span")).find((span) =>
-		span.textContent?.startsWith("Status:"),
-	);
-	if (!label?.parentElement) throw new Error("Status bar not found");
-	return label.parentElement;
 }
 
 describe("TaskDetailPage", () => {
@@ -62,7 +54,13 @@ describe("TaskDetailPage", () => {
 	});
 
 	test("renders task fields and dependencies", () => {
-		const { getByRole, getByLabelText, queryByLabelText } = renderApp({
+		const {
+			getByRole,
+			getByLabelText,
+			getByText,
+			queryByRole,
+			queryByLabelText,
+		} = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
@@ -79,16 +77,33 @@ describe("TaskDetailPage", () => {
 			expect(queryByLabelText(label)).not.toBeInTheDocument();
 		}
 
-		const bar = statusBar();
-		expect(bar).toHaveTextContent("Status: Ready");
-		expect(within(bar).getByRole("button", { name: "Start" })).toBeEnabled();
-		expect(within(bar).getByRole("button", { name: "Complete" })).toBeEnabled();
-		expect(within(bar).getByRole("button", { name: "Skip" })).toBeEnabled();
+		const group = getByRole("group", { name: "Status" });
+		expect(
+			within(group).getByRole("button", { name: "Ready" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(group).getByRole("button", { name: "Started" }),
+		).toBeEnabled();
+		expect(
+			within(group).getByRole("button", { name: "Completed" }),
+		).toBeEnabled();
 
 		expect(getByRole("checkbox", { name: "Bare task" })).not.toBeChecked();
 		expect(getByRole("checkbox", { name: "Blocked task" })).not.toBeChecked();
-		expect(getByRole("checkbox", { name: "Skippable" })).not.toBeChecked();
+		expect(getByRole("checkbox", { name: "Other task" })).not.toBeChecked();
 		expect(queryByLabelText("Full task")).not.toBeInTheDocument();
+
+		const search = getByLabelText("Search dependencies");
+		input(search, "bare");
+		expect(getByRole("checkbox", { name: "Bare task" })).toBeInTheDocument();
+		expect(
+			queryByRole("checkbox", { name: "Blocked task" }),
+		).not.toBeInTheDocument();
+		input(search, "nothing matches");
+		expect(queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(getByText("No tasks match.")).toBeInTheDocument();
+		input(search, "");
+		expect(getByRole("checkbox", { name: "Other task" })).toBeInTheDocument();
 	});
 
 	test("renders a terminal task", () => {
@@ -100,11 +115,14 @@ describe("TaskDetailPage", () => {
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task notes")).toHaveValue("");
 
-		const bar = statusBar();
-		expect(bar).toHaveTextContent("Status: Done");
-		for (const name of ["Start", "Complete", "Skip"]) {
-			expect(within(bar).getByRole("button", { name })).toBeDisabled();
-		}
+		const group = getByRole("group", { name: "Status" });
+		expect(
+			within(group).getByRole("button", { name: "Completed" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(within(group).getByRole("button", { name: "Ready" })).toBeEnabled();
+		expect(
+			within(group).getByRole("button", { name: "Started" }),
+		).toBeEnabled();
 		expect(getByRole("link", { name: "Back to tasks" })).toHaveAttribute(
 			"href",
 			"/tasks",
@@ -117,42 +135,45 @@ describe("TaskDetailPage", () => {
 			state: detailState(),
 		});
 		expect(getByRole("checkbox", { name: "Full task" })).toBeChecked();
-		const bar = statusBar();
-		expect(bar).toHaveTextContent("Status: Locked");
-		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
+		const group = getByRole("group", { name: "Status" });
 		expect(
-			within(bar).getByRole("button", { name: "Complete" }),
+			within(group).getByRole("button", { name: "Ready" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(group).getByRole("button", { name: "Started" }),
 		).toBeDisabled();
-		expect(within(bar).getByRole("button", { name: "Skip" })).toBeDisabled();
+		expect(
+			within(group).getByRole("button", { name: "Completed" }),
+		).toBeDisabled();
 	});
 
-	test("moves a task through start and complete", () => {
-		renderApp({
+	test("moves a task through ready, started, and completed", () => {
+		const { getByRole } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
-		const bar = statusBar();
+		const group = getByRole("group", { name: "Status" });
 
-		click(within(bar).getByRole("button", { name: "Start" }));
-		expect(bar).toHaveTextContent("Status: In progress");
-		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
+		click(within(group).getByRole("button", { name: "Started" }));
+		expect(
+			within(group).getByRole("button", { name: "Started" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(group).getByRole("button", { name: "Completed" }),
+		).toHaveAttribute("aria-pressed", "false");
 
-		click(within(bar).getByRole("button", { name: "Complete" }));
-		expect(bar).toHaveTextContent("Status: Done");
-		for (const name of ["Start", "Complete", "Skip"]) {
-			expect(within(bar).getByRole("button", { name })).toBeDisabled();
-		}
-	});
+		click(within(group).getByRole("button", { name: "Completed" }));
+		expect(
+			within(group).getByRole("button", { name: "Completed" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(group).getByRole("button", { name: "Started" }),
+		).toHaveAttribute("aria-pressed", "false");
 
-	test("skips a task from the status bar", () => {
-		renderApp({
-			path: "/tasks/task-4",
-			state: detailState(),
-		});
-		const bar = statusBar();
-		click(within(bar).getByRole("button", { name: "Skip" }));
-		expect(bar).toHaveTextContent("Status: Skipped");
-		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
+		click(within(group).getByRole("button", { name: "Ready" }));
+		expect(
+			within(group).getByRole("button", { name: "Ready" }),
+		).toHaveAttribute("aria-pressed", "true");
 	});
 
 	test("saves title, notes, and dependencies with validation", () => {

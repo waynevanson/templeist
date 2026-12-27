@@ -1,7 +1,7 @@
 export type Id = string;
 export type IsoDateTime = string;
 
-export type TaskStatus = "todo" | "in_progress" | "done" | "skipped";
+export type TaskStatus = "todo" | "in_progress" | "done";
 export type ThemePreference = "light" | "dark" | "system";
 
 export interface Task {

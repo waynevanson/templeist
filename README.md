@@ -5,9 +5,9 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 ## Features
 
 - **Flat tasks**: every work item is a task with a title, notes, status, and optional dependencies.
-- **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done` or `skipped`, and cycles are rejected.
+- **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done`, and cycles are rejected.
 - **No concurrency or WIP limits** anywhere.
-- **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`) and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
+- **Manual statuses**: each task has a three-state button group — `Ready` (`todo`), `Started` (`in_progress`), and `Completed` (`done`). A task with unfinished dependencies cannot be started or completed from `Ready`; a `Started` task can still be completed.
 - **Manual ordering**: drag tasks by their handle (powered by dnd-kit) to reorder the list; the order is stored with the workspace.
 - **Organization**: notes on tasks, text search, and status filters across all tasks.
 - **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
@@ -122,16 +122,16 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - **Corrupt saved data**: the app starts with an empty workspace, backs up the original value under `templeist:state:v1:corrupt:<timestamp>`, and shows a dismissible warning.
 - **Newer schema version**: the app shows a warning and runs read-only without overwriting stored data. Explicitly importing a workspace, resetting all data, or receiving compatible data from another tab re-enables saving.
 - **Multi-tab sync**: other tabs receive `storage` events and replace their in-memory state. Saves are debounced; concurrent edits are last-write-wins.
-- **Legacy data**: older saved data or exported files that contain projects, project assignments, templates, runs, stages, checklists, parent links, queue modes, recurrence rules, tags, due dates, descriptions, or estimates load without those fields; missing `dependsOn` arrays default to empty.
+- **Legacy data**: older saved data or exported files that contain projects, project assignments, templates, runs, stages, checklists, parent links, queue modes, recurrence rules, tags, due dates, descriptions, or estimates load without those fields; missing `dependsOn` arrays default to empty and legacy `skipped` tasks load as `done`.
 - **Import/export**: workspace files use `{ "kind": "templeist.workspace", "schemaVersion": 1, ... }`. There is no separate template file format.
 
 ## Project layout
 
 - `apps/web/` — the Solid app package (`@templeist/web`):
-  - `apps/web/src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, deletion, filters, JSON schemas/transfer, defaults.
+  - `apps/web/src/domain/` — pure TypeScript model: task validation and DAG helpers, status transitions, deletion, filters, JSON schemas/transfer, defaults.
   - `apps/web/src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
   - `apps/web/src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
-  - `apps/web/src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
+  - `apps/web/src/components/` — shared UI (`AppShell`, `TaskList`, `StatusButtonGroup`, `ConfirmDialog`).
   - `apps/web/src/pages/` — routed pages: tasks, task detail, settings, not found.
   - `apps/web/src/router.tsx` — Solid Router route table and parameter wrappers.
   - `apps/web/src/lib/paths.ts` — base-path-aware links.

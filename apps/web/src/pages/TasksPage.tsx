@@ -4,9 +4,9 @@ import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
 	addTask,
-	applyTaskAction,
 	buildTask,
 	reorderTask,
+	setTaskStatus,
 } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
 import { useAppState } from "../state/app-state";
@@ -41,12 +41,9 @@ export default function TasksPage() {
 		}
 	};
 
-	const handleAction = (
-		taskId: string,
-		type: "start" | "complete" | "skip",
-	) => {
+	const handleStatusChange = (taskId: string, nextStatus: TaskStatus) => {
 		app.apply((state, ctx) =>
-			applyTaskAction(state, { type, taskId }, ctx.now),
+			setTaskStatus(state, { taskId, status: nextStatus }, ctx.now),
 		);
 	};
 
@@ -94,10 +91,9 @@ export default function TasksPage() {
 					}
 				>
 					<option value="all">All statuses</option>
-					<option value="todo">To do</option>
-					<option value="in_progress">In progress</option>
-					<option value="done">Done</option>
-					<option value="skipped">Skipped</option>
+					<option value="todo">Ready</option>
+					<option value="in_progress">Started</option>
+					<option value="done">Completed</option>
 				</select>
 			</div>
 			<Show
@@ -109,7 +105,7 @@ export default function TasksPage() {
 				<TaskList
 					tasks={filtered()}
 					allTasks={app.state().tasks}
-					onAction={handleAction}
+					onStatusChange={handleStatusChange}
 					onReorder={handleReorder}
 				/>
 			</Show>

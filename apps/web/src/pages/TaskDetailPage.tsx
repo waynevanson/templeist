@@ -1,25 +1,18 @@
 import { useNavigate } from "@solidjs/router";
 import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
+import StatusButtonGroup from "../components/StatusButtonGroup";
+import { matchesQuery } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
-	applyTaskAction,
 	deleteTask,
-	deriveAvailability,
-	type TaskActionType,
+	setTaskStatus,
 	updateTask,
 	withTaskFields,
 } from "../domain/tasks";
-import type { Task, TaskStatus } from "../domain/types";
+import type { Task } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
-
-const STATUS_LABEL: Record<TaskStatus, string> = {
-	todo: "To do",
-	in_progress: "In progress",
-	done: "Done",
-	skipped: "Skipped",
-};
 
 const inputClass =
 	"w-full rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900";
@@ -36,22 +29,17 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const [dependsOn, setDependsOn] = createSignal<string[]>([
 		...initial.dependsOn,
 	]);
+	const [dependencyQuery, setDependencyQuery] = createSignal("");
 	const [formError, setFormError] = createSignal("");
 	const [confirmDelete, setConfirmDelete] = createSignal(false);
 
-	const availability = () => deriveAvailability(app.state().tasks);
-	const ready = () => availability()[props.taskId] === "ready";
-	const canAct = () =>
-		task().status === "todo" ? ready() : task().status === "in_progress";
-	const label = () =>
-		task().status === "todo"
-			? ready()
-				? "Ready"
-				: "Locked"
-			: STATUS_LABEL[task().status];
-
 	const otherTasks = () =>
 		app.state().tasks.filter((candidate) => candidate.id !== props.taskId);
+
+	const dependencyOptions = () =>
+		otherTasks().filter((candidate) =>
+			matchesQuery(dependencyQuery(), [candidate.title]),
+		);
 
 	const toggleDependency = (dependencyId: string, checked: boolean) => {
 		setDependsOn((previous) =>
@@ -75,12 +63,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 		else setFormError(result.error);
 	};
 
-	const act = (taskId: string, type: TaskActionType) => {
-		app.apply((state, ctx) =>
-			applyTaskAction(state, { type, taskId }, ctx.now),
-		);
-	};
-
 	const remove = () => {
 		setConfirmDelete(false);
 		app.apply((state) => ok(deleteTask(state, props.taskId)));
@@ -97,31 +79,15 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-				<span class="text-sm">Status: {label()}</span>
-				<button
-					type="button"
-					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={task().status !== "todo" || !ready()}
-					onClick={() => act(props.taskId, "start")}
-				>
-					Start
-				</button>
-				<button
-					type="button"
-					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={!canAct()}
-					onClick={() => act(props.taskId, "complete")}
-				>
-					Complete
-				</button>
-				<button
-					type="button"
-					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={!canAct()}
-					onClick={() => act(props.taskId, "skip")}
-				>
-					Skip
-				</button>
+				<StatusButtonGroup
+					task={task()}
+					allTasks={app.state().tasks}
+					onStatusChange={(status) =>
+						app.apply((state, ctx) =>
+							setTaskStatus(state, { taskId: props.taskId, status }, ctx.now),
+						)
+					}
+				/>
 			</div>
 
 			<form
@@ -146,22 +112,36 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						onInput={(event) => setNotes(event.currentTarget.value)}
 					/>
 				</label>
-				<fieldset class="flex flex-wrap gap-3 text-xs">
+				<fieldset class="space-y-2 text-xs">
 					<legend class="text-slate-500">Depends on</legend>
-					<For each={otherTasks()}>
-						{(other) => (
-							<label class="flex items-center gap-1">
-								<input
-									type="checkbox"
-									checked={dependsOn().includes(other.id)}
-									onChange={(event) =>
-										toggleDependency(other.id, event.currentTarget.checked)
-									}
-								/>
-								{other.title}
-							</label>
-						)}
-					</For>
+					<input
+						class={inputClass}
+						aria-label="Search dependencies"
+						placeholder="Search tasks"
+						value={dependencyQuery()}
+						onInput={(event) => setDependencyQuery(event.currentTarget.value)}
+					/>
+					<Show
+						when={dependencyOptions().length > 0}
+						fallback={<p class="text-slate-500">No tasks match.</p>}
+					>
+						<div class="flex flex-col gap-2">
+							<For each={dependencyOptions()}>
+								{(other) => (
+									<label class="flex items-center gap-2">
+										<input
+											type="checkbox"
+											checked={dependsOn().includes(other.id)}
+											onChange={(event) =>
+												toggleDependency(other.id, event.currentTarget.checked)
+											}
+										/>
+										{other.title}
+									</label>
+								)}
+							</For>
+						</div>
+					</Show>
 				</fieldset>
 				<button
 					type="submit"

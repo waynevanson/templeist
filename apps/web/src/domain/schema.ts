@@ -1,13 +1,18 @@
 import * as v from "valibot";
 import { err, ok, type Result } from "./result";
 import { validateTask } from "./tasks";
-import type { AppData } from "./types";
+import type { AppData, TaskStatus } from "./types";
+
+const taskStatusSchema = v.pipe(
+	v.picklist(["todo", "in_progress", "done", "skipped"]),
+	v.transform((status): TaskStatus => (status === "skipped" ? "done" : status)),
+);
 
 const taskSchema = v.object({
 	id: v.string(),
 	title: v.string(),
 	notes: v.string(),
-	status: v.picklist(["todo", "in_progress", "done", "skipped"]),
+	status: taskStatusSchema,
 	dependsOn: v.optional(v.array(v.string()), []),
 	startedAt: v.optional(v.string()),
 	completedAt: v.optional(v.string()),
