@@ -48,7 +48,7 @@ interface TaskRowProps {
 }
 
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-1.5 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex aspect-square h-9 w-9 items-center justify-center transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_ACTIVE_CLASS =
 	"bg-indigo-600 text-white enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_BUTTON_IDLE_CLASS =
@@ -156,7 +156,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-9 w-9 cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"

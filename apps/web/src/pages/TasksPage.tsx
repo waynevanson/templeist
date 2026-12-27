@@ -189,7 +189,7 @@ export default function TasksPage() {
 						</span>
 						<button
 							type="button"
-							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label="Set Ready"
 							title="Set Ready"
 							onClick={() => setSelectedStatus("todo")}
@@ -198,7 +198,7 @@ export default function TasksPage() {
 						</button>
 						<button
 							type="button"
-							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label="Set Started"
 							title="Set Started"
 							onClick={() => setSelectedStatus("in_progress")}
@@ -207,7 +207,7 @@ export default function TasksPage() {
 						</button>
 						<button
 							type="button"
-							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label="Set Completed"
 							title="Set Completed"
 							onClick={() => setSelectedStatus("done")}
@@ -216,7 +216,7 @@ export default function TasksPage() {
 						</button>
 						<button
 							type="button"
-							class="inline-flex items-center justify-center px-2 py-1.5 text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
+							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-rose-600 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
 							aria-label="Delete"
 							title="Delete selected tasks"
 							onClick={() => setConfirmBulkDelete(true)}
@@ -238,7 +238,7 @@ export default function TasksPage() {
 						</button>
 						<button
 							type="button"
-							class="inline-flex items-center justify-center px-2 py-1.5 text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label="Clear selection"
 							title="Clear selection"
 							onClick={clearSelection}
