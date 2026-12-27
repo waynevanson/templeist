@@ -127,7 +127,7 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - `src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
 - `src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
 - `src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
-- `src/pages/` — routed pages: dashboard, tasks, task detail, settings, not found.
+- `src/pages/` — routed pages: tasks, task detail, settings, not found.
 - `src/router.tsx` — Solid Router route table and parameter wrappers.
 - `src/lib/paths.ts` — base-path-aware links.
 - `src/test/` — fixtures and browser test helpers.

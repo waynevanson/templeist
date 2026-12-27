@@ -12,13 +12,10 @@ export default function AppShell(props: ParentProps) {
 		<div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
 			<header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
 				<div class="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-4 py-3">
-					<a class="text-lg font-semibold" href={appPaths.home()}>
+					<a class="text-lg font-semibold" href={appPaths.tasks()}>
 						templeist
 					</a>
 					<nav class="flex flex-wrap gap-3 text-sm">
-						<a class={navLinkClass} href={appPaths.home()}>
-							Dashboard
-						</a>
 						<a class={navLinkClass} href={appPaths.tasks()}>
 							Tasks
 						</a>

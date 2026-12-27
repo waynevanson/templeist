@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { renderApp } from "./test/app-test-utils";
 
-test("renders the dashboard inside the app shell", () => {
-	const { getByRole, getByText } = renderApp();
+test("renders the tasks page inside the app shell", () => {
+	const { getByRole } = renderApp();
 	expect(getByRole("banner")).toHaveTextContent("templeist");
-	expect(getByRole("main")).toHaveTextContent("Dashboard");
-	expect(getByText("Add a task")).toBeInTheDocument();
+	expect(getByRole("main")).toHaveTextContent("Tasks");
+	expect(getByRole("button", { name: "Add task" })).toBeInTheDocument();
 });

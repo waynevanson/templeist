@@ -13,16 +13,13 @@ describe("AppShell", () => {
 
 		expect(getByRole("link", { name: "templeist" })).toHaveAttribute(
 			"href",
-			"/",
-		);
-		expect(getByRole("link", { name: "Dashboard" })).toHaveAttribute(
-			"href",
-			"/",
+			"/tasks",
 		);
 		expect(getByRole("link", { name: "Tasks" })).toHaveAttribute(
 			"href",
 			"/tasks",
 		);
+		expect(queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Settings" })).toHaveAttribute(
 			"href",
 			"/settings",
