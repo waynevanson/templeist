@@ -58,22 +58,6 @@ export function submit(form: Element): void {
 	flush();
 }
 
-export async function chooseFile(
-	inputElement: HTMLInputElement,
-	file: File,
-): Promise<void> {
-	const dataTransfer = new DataTransfer();
-	dataTransfer.items.add(file);
-	inputElement.files = dataTransfer.files;
-	fireEvent.change(inputElement);
-	// Import handlers await file.text() before resetting the input value.
-	for (let attempt = 0; attempt < 100 && inputElement.value !== ""; attempt++) {
-		await new Promise((resolve) => setTimeout(resolve, 1));
-		flush();
-	}
-	flush();
-}
-
 export function storedState(): AppData | null {
 	const raw = localStorage.getItem(STORAGE_KEY);
 	if (raw === null) return null;

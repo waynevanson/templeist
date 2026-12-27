@@ -101,15 +101,13 @@ function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
 
-	const joinSourceId = () => props.joinSelection?.taskId ?? null;
-	const isJoinSource = () => joinSourceId() === props.task.id;
+	const isJoinSource = () => props.joinSelection?.taskId === props.task.id;
 	const isLeftJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "left";
 	const isRightJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "right";
 	const joinModeActive = () => props.joinSelection !== null;
 	const canJoin = () => joinModeActive() && !isJoinSource();
-	const joinControlsDisabled = () => joinModeActive() && !isJoinSource();
 	const canToggleLeftJoin = () =>
 		canJoin() && props.joinSelection!.mode === "left";
 	const canToggleRightJoin = () =>
@@ -124,7 +122,7 @@ function TaskRow(props: TaskRowProps) {
 			return props.task.dependsOn.includes(selection.taskId);
 		}
 		const source = props.allTasks.find((task) => task.id === selection.taskId);
-		return source?.dependsOn.includes(props.task.id) ?? false;
+		return Boolean(source?.dependsOn.includes(props.task.id));
 	};
 
 	onSettled(() => {
@@ -285,7 +283,7 @@ function TaskRow(props: TaskRowProps) {
 								]}
 								aria-label={`Left join ${props.task.title}`}
 								aria-pressed={isLeftJoinSource() ? "true" : "false"}
-								disabled={joinControlsDisabled()}
+								disabled={canJoin()}
 								title="Left join"
 								onClick={() => props.onToggleJoin("left", props.task.id)}
 							>
@@ -316,7 +314,7 @@ function TaskRow(props: TaskRowProps) {
 								]}
 								aria-label={`Right join ${props.task.title}`}
 								aria-pressed={isRightJoinSource() ? "true" : "false"}
-								disabled={joinControlsDisabled()}
+								disabled={canJoin()}
 								title="Right join"
 								onClick={() => props.onToggleJoin("right", props.task.id)}
 							>

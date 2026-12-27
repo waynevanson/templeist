@@ -158,21 +158,19 @@ export function AppStateProvider(props: ParentProps) {
 		}
 	};
 
-	const onPageHide = () => persistNow();
-
 	window.addEventListener("storage", onStorage);
-	window.addEventListener("pagehide", onPageHide);
+	window.addEventListener("pagehide", persistNow);
 	onCleanup(() => {
 		window.removeEventListener("storage", onStorage);
-		window.removeEventListener("pagehide", onPageHide);
+		window.removeEventListener("pagehide", persistNow);
 		if (saveTimer !== undefined) clearTimeout(saveTimer);
 	});
 
-	let stopTheme: () => void = () => {};
+	let stopTheme: (() => void) | undefined;
 	createEffect(
 		() => state().preferences.theme,
 		(pref) => {
-			stopTheme();
+			stopTheme?.();
 			stopTheme = applyTheme(
 				pref,
 				document.documentElement,
@@ -180,7 +178,7 @@ export function AppStateProvider(props: ParentProps) {
 			);
 		},
 	);
-	onCleanup(() => stopTheme());
+	onCleanup(() => stopTheme!());
 
 	const api: AppStateApi = {
 		state,

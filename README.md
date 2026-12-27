@@ -92,7 +92,7 @@ All scripts are executed through Turborepo. The root `package.json` delegates to
 - **Node project** (`apps/web/src/**/*.test.ts` excluding `*.browser.test.ts`): domain logic, persistence, filters, transfer/validation, theme resolution, and asset paths.
 - **Browser project** (`apps/web/src/**/*.test.tsx` and `apps/web/src/**/*.browser.test.ts`): components, pages, router integration, provider behavior (storage events, debouncing, theme media queries), and the browser download helper.
 - **Coverage policy**: `pnpm coverage` requires **100% lines, functions, branches, and statements per file**. The V8 provider's `ignoreNode` filter in `apps/web/vite.config.ts` excludes only Solid 2's compiler-generated reactive `value` binding guards (`v ?? ""` and `(v !== prev || !heldRead())`), which are not application branches; all authored control flow is counted.
-- File imports in browser tests use `DataTransfer` and await asynchronous `file.text()` handling; downloads are tested by spying on `URL.createObjectURL`/`URL.revokeObjectURL` and anchor clicks.
+- Downloads are tested by spying on `URL.createObjectURL`/`URL.revokeObjectURL` and anchor clicks.
 
 ## GitHub Pages deployment
 

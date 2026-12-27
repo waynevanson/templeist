@@ -20,7 +20,6 @@ const inputClass =
 function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const app = useAppState();
 	const navigate = useNavigate();
-	const task = () => props.task();
 
 	// The form edits a local draft seeded once from the task.
 	const initial = untrack(() => props.task());
@@ -51,7 +50,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 
 	const save = (event: Event) => {
 		event.preventDefault();
-		const candidate = withTaskFields(task(), {
+		const candidate = withTaskFields(props.task(), {
 			title: title(),
 			notes: notes(),
 			dependsOn: dependsOn(),
@@ -86,7 +85,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						/>
 					</label>
 					<StatusCheckbox
-						task={task()}
+						task={props.task()}
 						allTasks={app.state().tasks}
 						onStatusChange={(status) =>
 							app.apply((state, ctx) =>

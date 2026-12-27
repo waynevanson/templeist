@@ -47,7 +47,7 @@ export interface StatusCheckboxProps {
 export default function StatusCheckbox(props: StatusCheckboxProps) {
 	const done = () => props.task.status === "done";
 	const disabled = () =>
-		props.disabled === true ||
+		props.disabled ||
 		(!done() && !dependenciesDone(props.allTasks, props.task));
 
 	return (
