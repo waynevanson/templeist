@@ -1,13 +1,52 @@
-import { type DragOperation, Modifier } from "@dnd-kit/abstract";
+import {
+	type CollisionDetector,
+	CollisionPriority,
+	CollisionType,
+	type DragOperation,
+	Modifier,
+} from "@dnd-kit/abstract";
 import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import StatusCheckbox from "./StatusCheckbox";
 
-class VerticalAxisModifier extends Modifier<DragDropManager> {
+const pointerCollisionDetection: CollisionDetector = ({
+	dragOperation,
+	droppable,
+}) => {
+	const shape = droppable.shape;
+	if (!shape || !shape.containsPoint(dragOperation.position.current)) {
+		return null;
+	}
+	return {
+		id: droppable.id,
+		priority: CollisionPriority.High,
+		type: CollisionType.PointerIntersection,
+		value: 1,
+	};
+};
+
+interface BoundsModifierOptions {
+	getContainer: () => HTMLElement;
+}
+
+class VerticalAxisModifier extends Modifier<
+	DragDropManager,
+	BoundsModifierOptions
+> {
 	apply(operation: DragOperation): { x: number; y: number } {
-		return { x: 0, y: operation.transform.y };
+		const y = operation.transform.y;
+		const source = operation.source as Draggable | null;
+		if (!source?.element) return { x: 0, y };
+		const sourceRect = source.element.getBoundingClientRect();
+		const containerRect = this.options!.getContainer().getBoundingClientRect();
+		const minY = containerRect.top - sourceRect.top;
+		const maxY = containerRect.bottom - sourceRect.bottom;
+		return {
+			x: 0,
+			y: Math.max(minY, Math.min(y, maxY)),
+		};
 	}
 }
 
@@ -94,7 +133,11 @@ function TaskRow(props: TaskRowProps) {
 			props.manager,
 		);
 		const droppable = new Droppable(
-			{ id: props.task.id, element: rowEl! },
+			{
+				id: props.task.id,
+				element: rowEl!,
+				collisionDetector: pointerCollisionDetection,
+			},
 			props.manager,
 		);
 		return () => {
@@ -368,7 +411,15 @@ interface DragPreview {
 }
 
 export default function TaskList(props: TaskListProps) {
-	const manager = new DragDropManager({ modifiers: [VerticalAxisModifier] });
+	let listEl: HTMLUListElement | undefined;
+	const manager = new DragDropManager({
+		modifiers: [
+			{
+				plugin: VerticalAxisModifier,
+				options: { getContainer: () => listEl! },
+			},
+		],
+	});
 	const overlay = document.createElement("div");
 	overlay.className = "dnd-overlay";
 	overlay.setAttribute("aria-hidden", "true");
@@ -376,7 +427,6 @@ export default function TaskList(props: TaskListProps) {
 	const feedback = manager.registry.plugins.get(Feedback) as Feedback;
 	feedback.overlay = overlay;
 	feedback.dropAnimation = null;
-	let listEl: HTMLUListElement | undefined;
 	const [dragPreview, setDragPreview] = createSignal<DragPreview | null>(null);
 
 	const indexOfTask = (taskId: string) =>
@@ -422,10 +472,11 @@ export default function TaskList(props: TaskListProps) {
 		const { source, target } = event.operation;
 		const sourceId = String(source!.id);
 		const sourceIndex = indexOfTask(sourceId);
+		const targetIndex = target ? indexOfTask(String(target.id)) : sourceIndex;
 		setDragPreview({
 			sourceId,
 			sourceIndex,
-			targetIndex: target ? indexOfTask(String(target.id)) : sourceIndex,
+			targetIndex,
 		});
 	});
 	const stopDragEnd = manager.monitor.addEventListener("dragend", (event) => {

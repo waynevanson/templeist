@@ -335,6 +335,59 @@ describe("TaskList", () => {
 		expect(cardFor(second).style.transform).toBe("");
 	});
 
+	test("constrains dragged rows within the list bounds", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				selectedIds={[]}
+				onSelectedChange={() => {}}
+				onToggleJoinSelection={() => {}}
+			/>
+		));
+		const list = within(container).getByRole("list");
+		const listRect = list.getBoundingClientRect();
+		const second = rowFor(container, "Second task");
+		const handle = within(second).getByLabelText("Drag Second task");
+		const start = centerOf(handle);
+
+		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
+		await settle();
+		await userEvent.pointer({ coords: { x: start.x, y: 0 } });
+		await settle();
+		let overlay = document.querySelector<HTMLElement>(".dnd-overlay")!;
+		expect(Math.round(overlay.getBoundingClientRect().top)).toBe(
+			Math.round(listRect.top),
+		);
+
+		await userEvent.pointer({
+			coords: { x: start.x, y: listRect.bottom + 200 },
+		});
+		await settle();
+		overlay = document.querySelector<HTMLElement>(".dnd-overlay")!;
+		expect(Math.round(overlay.getBoundingClientRect().bottom)).toBe(
+			Math.round(listRect.bottom),
+		);
+
+		await userEvent.pointer([
+			{
+				coords: { x: start.x, y: listRect.bottom + 200 },
+				keys: "[/MouseLeft]",
+			},
+		]);
+		await settle();
+	});
+
 	test("supports right join mode interactions", () => {
 		const tasks: Task[] = [
 			makeTask({ id: "a", title: "First task" }),

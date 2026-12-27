@@ -84,6 +84,9 @@ export function storedState(): AppData | null {
 
 export async function settle(): Promise<void> {
 	await new Promise((resolve) => setTimeout(resolve, 0));
+	// dnd-kit schedules pointer-driven moves on animation frames.
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+	await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 	flush();
 }
 
