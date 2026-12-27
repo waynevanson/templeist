@@ -8,7 +8,6 @@ const GRID_SIZE = 16;
 const NODE_WIDTH = 192;
 const NODE_HEIGHT = 48;
 const COLUMN_GAP = 64;
-const ROW_GAP = 32;
 const PADDING = 32;
 
 export interface TaskGraphProps {
@@ -22,7 +21,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 	);
 	const nodeLeft = (column: number) =>
 		PADDING + column * (NODE_WIDTH + COLUMN_GAP);
-	const nodeTop = (row: number) => PADDING + row * (NODE_HEIGHT + ROW_GAP);
+	const nodeTop = (row: number) => PADDING + row * (NODE_HEIGHT - 1);
 	const width = () => {
 		const columns = layout().columns;
 		return (
@@ -31,7 +30,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 	};
 	const height = () => {
 		const rows = layout().rows;
-		return PADDING * 2 + rows * NODE_HEIGHT + Math.max(0, rows - 1) * ROW_GAP;
+		return PADDING * 2 + rows * NODE_HEIGHT - Math.max(0, rows - 1);
 	};
 	const edgePath = (fromId: string, toId: string) => {
 		const nodes = nodesById();
@@ -51,7 +50,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 				when={props.tasks.length > 0}
 				fallback={<p class="text-sm text-slate-500">No tasks to graph.</p>}
 			>
-				<div class="overflow-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
+				<div class="overflow-auto border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
 					<div
 						class="relative"
 						style={{ width: `${width()}px`, height: `${height()}px` }}
@@ -113,7 +112,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 								<a
 									href={appPaths.task(node.task.id)}
 									class={[
-										"absolute flex items-center gap-2 rounded-lg border px-3 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:border-sky-400 hover:bg-sky-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
+										"absolute flex items-center gap-2 border px-3 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:border-sky-400 hover:bg-sky-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
 										{
 											"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 												node.task.status === "todo",

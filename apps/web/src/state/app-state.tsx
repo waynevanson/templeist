@@ -14,6 +14,7 @@ import { parseWorkspaceJson, serializeWorkspace } from "../domain/transfer";
 import type {
 	AppData,
 	MutationContext,
+	Preferences,
 	ThemePreference,
 } from "../domain/types";
 import { formatLocalDate } from "../domain/validation";
@@ -40,6 +41,7 @@ export interface AppStateApi {
 	exportWorkspace: () => void;
 	resetAll: () => void;
 	setTheme: (theme: ThemePreference) => void;
+	setGraphView: (graphView: boolean) => void;
 }
 
 const AppContext = createContext<AppStateApi>();
@@ -109,8 +111,16 @@ export function AppStateProvider(props: ParentProps) {
 
 	const dismissError = () => setError(null);
 
+	const updatePreferences = (patch: Partial<Preferences>) => {
+		commit({ ...current, preferences: { ...current.preferences, ...patch } });
+	};
+
 	const setTheme = (theme: ThemePreference) => {
-		commit({ ...current, preferences: { theme } });
+		updatePreferences({ theme });
+	};
+
+	const setGraphView = (graphView: boolean) => {
+		updatePreferences({ graphView });
 	};
 
 	const resetAll = () => {
@@ -181,6 +191,7 @@ export function AppStateProvider(props: ParentProps) {
 		exportWorkspace,
 		resetAll,
 		setTheme,
+		setGraphView,
 	};
 
 	return <AppContext value={api}>{props.children}</AppContext>;

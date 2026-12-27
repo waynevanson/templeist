@@ -87,6 +87,26 @@ describe("AppStateProvider", () => {
 		expect(storedState()!.tasks.map((task) => task.title)).toEqual(["Created"]);
 	});
 
+	test("persists theme and graph view preferences together", () => {
+		vi.useFakeTimers();
+		const { api } = renderProvider();
+
+		api.setGraphView(true);
+		flush();
+		expect(api.state().preferences.graphView).toBe(true);
+
+		api.setTheme("dark");
+		flush();
+		expect(api.state().preferences).toEqual({ theme: "dark", graphView: true });
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.preferences).toEqual({
+			theme: "dark",
+			graphView: true,
+		});
+	});
+
 	test("does not overwrite newer-version data until replaced explicitly", () => {
 		const raw = JSON.stringify({ schemaVersion: 2, future: true });
 		vi.useFakeTimers();
@@ -221,7 +241,9 @@ describe("AppStateProvider", () => {
 	test("reports save failures without dropping in-memory state", () => {
 		vi.useFakeTimers();
 		const { getByRole } = renderApp({
-			state: makeState({ preferences: { theme: "light" } }),
+			state: makeState({
+				preferences: { theme: "light", graphView: false },
+			}),
 		});
 		const originalSetItem = Storage.prototype.setItem;
 		vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (

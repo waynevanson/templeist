@@ -34,7 +34,7 @@ function richState(): AppData {
 				completedAt: NOW,
 			}),
 		],
-		preferences: { theme: "dark" },
+		preferences: { theme: "dark", graphView: true },
 	});
 }
 
@@ -167,7 +167,7 @@ describe("schema parsing", () => {
 					updatedAt: NOW,
 				},
 			],
-			preferences: { theme: "system" },
+			preferences: { theme: "system", graphView: false },
 		});
 		expect(parsed.value).not.toHaveProperty("projects");
 		expect(parsed.value).not.toHaveProperty("templates");

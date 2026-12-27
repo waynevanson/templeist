@@ -8,7 +8,9 @@ import { makeState } from "../test/fixtures";
 describe("AppShell", () => {
 	test("renders navigation and switches themes", () => {
 		const { getByRole, queryByRole } = renderApp({
-			state: makeState({ preferences: { theme: "light" } }),
+			state: makeState({
+				preferences: { theme: "light", graphView: false },
+			}),
 		});
 
 		expect(getByRole("link", { name: "templeist" })).toHaveAttribute(
@@ -60,7 +62,9 @@ describe("AppShell", () => {
 		} as unknown as MediaQueryList);
 
 		const { getByRole } = renderApp({
-			state: makeState({ preferences: { theme: "system" } }),
+			state: makeState({
+				preferences: { theme: "system", graphView: false },
+			}),
 		});
 
 		expect(matchMedia).toHaveBeenCalledWith("(prefers-color-scheme: dark)");

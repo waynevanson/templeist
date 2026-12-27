@@ -17,6 +17,7 @@ export interface Task {
 
 export interface Preferences {
 	theme: ThemePreference;
+	graphView: boolean;
 }
 
 export interface AppData {

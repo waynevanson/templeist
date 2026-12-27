@@ -28,6 +28,7 @@ const taskSchema = v.object({
 
 const preferencesSchema = v.object({
 	theme: v.picklist(["light", "dark", "system"]),
+	graphView: v.optional(v.boolean(), false),
 });
 
 const appDataEntries = {

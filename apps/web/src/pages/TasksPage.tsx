@@ -27,7 +27,7 @@ export default function TasksPage() {
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
 	const [selectedIds, setSelectedIds] = createSignal<string[]>([]);
-	const [showGraph, setShowGraph] = createSignal(false);
+	const showGraph = () => app.state().preferences.graphView;
 	const [bulkError, setBulkError] = createSignal("");
 	const [confirmBulkDelete, setConfirmBulkDelete] = createSignal(false);
 	const [joinSelection, setJoinSelection] = createSignal<JoinSelection | null>(
@@ -137,7 +137,7 @@ export default function TasksPage() {
 	};
 
 	const toggleGraphView = () => {
-		setShowGraph((shown) => !shown);
+		app.setGraphView(!showGraph());
 		clearSelection();
 		setJoinSelection(null);
 		setDependencyError("");
@@ -145,41 +145,7 @@ export default function TasksPage() {
 
 	return (
 		<section class="space-y-5">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h1 class="text-2xl font-semibold">Tasks</h1>
-				<button
-					type="button"
-					class={[
-						"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950",
-						{
-							"border-sky-600 bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800":
-								showGraph(),
-							"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700":
-								!showGraph(),
-						},
-					]}
-					aria-pressed={showGraph() ? "true" : "false"}
-					onClick={toggleGraphView}
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 16 16"
-						fill="none"
-						aria-hidden="true"
-					>
-						<path
-							d="M4 4h8M3 5.5l4 5M13 5.5l-4 5"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-						/>
-						<circle cx="3" cy="4" r="1.5" fill="currentColor" />
-						<circle cx="13" cy="4" r="1.5" fill="currentColor" />
-						<circle cx="8" cy="12" r="1.5" fill="currentColor" />
-					</svg>
-					Graph view
-				</button>
-			</div>
+			<h1 class="text-2xl font-semibold">Tasks</h1>
 			<form class="flex flex-wrap gap-2" onSubmit={createTask}>
 				<input
 					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
@@ -200,8 +166,8 @@ export default function TasksPage() {
 					{createError()}
 				</p>
 			</Show>
-			<Show when={!showGraph()}>
-				<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<Show when={!showGraph()}>
 					<input
 						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 						aria-label="Search tasks"
@@ -294,8 +260,40 @@ export default function TasksPage() {
 							</button>
 						</div>
 					</Show>
-				</div>
-			</Show>
+				</Show>
+				<button
+					type="button"
+					class={[
+						"ml-auto inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950",
+						{
+							"border-sky-600 bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800":
+								showGraph(),
+							"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700":
+								!showGraph(),
+						},
+					]}
+					aria-pressed={showGraph() ? "true" : "false"}
+					onClick={toggleGraphView}
+				>
+					<svg
+						class="h-4 w-4"
+						viewBox="0 0 16 16"
+						fill="none"
+						aria-hidden="true"
+					>
+						<path
+							d="M4 4h8M3 5.5l4 5M13 5.5l-4 5"
+							stroke="currentColor"
+							stroke-width="1.5"
+							stroke-linecap="round"
+						/>
+						<circle cx="3" cy="4" r="1.5" fill="currentColor" />
+						<circle cx="13" cy="4" r="1.5" fill="currentColor" />
+						<circle cx="8" cy="12" r="1.5" fill="currentColor" />
+					</svg>
+					Graph view
+				</button>
+			</div>
 
 			<Show when={dependencyError() !== ""}>
 				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">

@@ -39,7 +39,7 @@ describe("serialization", () => {
 		expect(parsed).toMatchObject({
 			schemaVersion: 1,
 			savedAt: NOW,
-			preferences: { theme: "system" },
+			preferences: { theme: "system", graphView: false },
 		});
 	});
 

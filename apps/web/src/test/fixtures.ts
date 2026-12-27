@@ -24,7 +24,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
 export function makeState(overrides: Partial<AppData> = {}): AppData {
 	return {
 		tasks: [],
-		preferences: { theme: "system" },
+		preferences: { theme: "system", graphView: false },
 		...overrides,
 	};
 }

@@ -590,10 +590,15 @@ describe("TasksPage", () => {
 		expect(
 			queryByRole("region", { name: "Task graph" }),
 		).not.toBeInTheDocument();
-		expect(getByLabelText("Search tasks")).toBeInTheDocument();
+		const search = getByLabelText("Search tasks");
+		expect(search).toBeInTheDocument();
+		expect(graphButton.parentElement).toBe(search.parentElement);
 
 		click(graphButton);
 		expect(graphButton).toHaveAttribute("aria-pressed", "true");
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.preferences.graphView).toBe(true);
 		expect(queryByLabelText("Search tasks")).not.toBeInTheDocument();
 		const graph = getByRole("region", { name: "Task graph" });
 		expect(
@@ -606,6 +611,9 @@ describe("TasksPage", () => {
 
 		click(graphButton);
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.preferences.graphView).toBe(false);
 		expect(
 			queryByRole("region", { name: "Task graph" }),
 		).not.toBeInTheDocument();
@@ -613,6 +621,23 @@ describe("TasksPage", () => {
 		expect(
 			getByRole("checkbox", { name: "Select First task" }),
 		).toBeInTheDocument();
+	});
+
+	test("restores graph view from saved preferences", () => {
+		const { getByRole, queryByLabelText } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: tasksState().tasks,
+				preferences: { theme: "system", graphView: true },
+			}),
+		});
+
+		expect(getByRole("button", { name: "Graph view" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		expect(queryByLabelText("Search tasks")).not.toBeInTheDocument();
+		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
 	});
 
 	test("reorders tasks by dragging the handle and persists the order", async () => {

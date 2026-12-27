@@ -29,7 +29,7 @@ describe("misc", () => {
 	test("emptyState", () => {
 		expect(emptyState()).toEqual({
 			tasks: [],
-			preferences: { theme: "system" },
+			preferences: { theme: "system", graphView: false },
 		});
 	});
 });
