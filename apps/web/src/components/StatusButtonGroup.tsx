@@ -23,7 +23,11 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 	};
 
 	return (
-		<div role="group" aria-label="Status" class="inline-flex gap-1">
+		<div
+			role="group"
+			aria-label="Status"
+			class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+		>
 			<For each={STATUS_BUTTONS}>
 				{(option) => {
 					const active = () => props.task.status === option.status;
@@ -33,8 +37,8 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 							type="button"
 							class={
 								active()
-									? "rounded-md bg-sky-600 px-2 py-1 text-xs text-white"
-									: "rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
+									? "bg-sky-600 px-2 py-1 text-xs text-white"
+									: "px-2 py-1 text-xs disabled:opacity-40"
 							}
 							aria-pressed={active() ? "true" : "false"}
 							disabled={disabled()}
