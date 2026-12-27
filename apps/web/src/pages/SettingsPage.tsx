@@ -35,7 +35,7 @@ export default function SettingsPage() {
 				<div class="flex flex-wrap items-center gap-3">
 					<button
 						type="button"
-						class="rounded-md border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600"
+						class="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:hover:bg-slate-800 dark:active:bg-slate-700"
 						onClick={handleExport}
 					>
 						Export workspace
@@ -43,7 +43,7 @@ export default function SettingsPage() {
 					<label class="text-sm">
 						Import workspace file
 						<input
-							class="ml-2 text-sm"
+							class="ml-2 text-sm file:mr-2 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-2 file:py-1 file:transition-colors hover:file:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:file:border-slate-600 dark:file:bg-slate-900 dark:hover:file:bg-slate-800"
 							type="file"
 							accept="application/json,.json"
 							aria-label="Import workspace file"
@@ -56,7 +56,7 @@ export default function SettingsPage() {
 				<h2 class="font-semibold">Reset</h2>
 				<button
 					type="button"
-					class="rounded-md border border-rose-300 px-3 py-1.5 text-sm text-rose-700 dark:border-rose-700 dark:text-rose-300"
+					class="rounded-md border border-rose-300 px-3 py-1.5 text-sm text-rose-700 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-700 dark:text-rose-300 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40"
 					onClick={() => setConfirmReset(true)}
 				>
 					Reset all data

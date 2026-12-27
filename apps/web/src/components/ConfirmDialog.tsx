@@ -27,14 +27,14 @@ export default function ConfirmDialog(props: ConfirmDialogProps) {
 				<div class="mt-5 flex justify-end gap-2">
 					<button
 						type="button"
-						class="rounded-md border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600"
+						class="rounded-md border border-slate-300 px-3 py-1.5 text-sm transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-slate-600 dark:hover:bg-slate-800 dark:active:bg-slate-700"
 						onClick={props.onCancel}
 					>
 						Cancel
 					</button>
 					<button
 						type="button"
-						class="rounded-md bg-rose-600 px-3 py-1.5 text-sm font-medium text-white"
+						class="rounded-md bg-rose-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-rose-700 active:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
 						onClick={props.onConfirm}
 					>
 						{props.confirmLabel}

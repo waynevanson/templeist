@@ -15,7 +15,7 @@ import { appPaths } from "../lib/paths";
 import { useAppState } from "../state/app-state";
 
 const inputClass =
-	"w-full rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900";
+	"w-full rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500";
 
 function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const app = useAppState();
@@ -145,7 +145,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				</fieldset>
 				<button
 					type="submit"
-					class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white"
+					class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-sky-700 active:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950"
 				>
 					Save task
 				</button>
@@ -159,7 +159,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			<div class="space-y-2">
 				<button
 					type="button"
-					class="rounded-md border border-rose-300 px-3 py-1.5 text-sm text-rose-700 dark:border-rose-700 dark:text-rose-300"
+					class="rounded-md border border-rose-300 px-3 py-1.5 text-sm text-rose-700 transition-colors hover:bg-rose-50 active:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:border-rose-700 dark:text-rose-300 dark:hover:bg-rose-950/40 dark:active:bg-rose-900/40 dark:focus-visible:ring-offset-slate-950"
 					onClick={() => setConfirmDelete(true)}
 				>
 					Delete task

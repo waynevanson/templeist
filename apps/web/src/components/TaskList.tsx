@@ -42,9 +42,9 @@ interface TaskRowProps {
 }
 
 const JOIN_BUTTON_ACTIVE_CLASS =
-	"inline-flex items-center justify-center bg-indigo-600 px-3 py-3 text-xs text-white";
+	"inline-flex items-center justify-center bg-indigo-600 px-3 py-3 text-xs text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 text-xs";
+	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -103,9 +103,11 @@ function TaskRow(props: TaskRowProps) {
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
 					isJoinSource() ? "ring-2 ring-indigo-500" : ""
-				} ${canJoin() ? "cursor-pointer" : ""} ${
-					isJoinSelected() ? "ring-2 ring-sky-400" : ""
-				}`}
+				} ${
+					canJoin()
+						? "cursor-pointer transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700"
+						: ""
+				} ${isJoinSelected() ? "ring-2 ring-sky-400" : ""}`}
 				style={
 					props.offset === 0
 						? undefined
@@ -120,7 +122,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent py-3 pl-3 pr-2 text-slate-400"
+							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent py-3 pl-3 pr-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
 						>
@@ -130,7 +132,7 @@ function TaskRow(props: TaskRowProps) {
 							when={canJoin()}
 							fallback={
 								<a
-									class="flex flex-1 items-center py-3 pr-3 font-medium underline"
+									class="flex flex-1 items-center py-3 pr-3 font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 									href={appPaths.task(props.task.id)}
 								>
 									{props.task.title}
@@ -139,7 +141,7 @@ function TaskRow(props: TaskRowProps) {
 						>
 							<button
 								type="button"
-								class="flex flex-1 cursor-pointer items-center border-0 bg-transparent py-3 pr-3 text-left font-medium underline"
+								class="flex flex-1 cursor-pointer items-center border-0 bg-transparent py-3 pr-3 text-left font-medium underline transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 								aria-pressed={isJoinSelected() ? "true" : "false"}
 								onClick={() => props.onJoinClick(props.task.id)}
 							>
