@@ -103,12 +103,12 @@ function TaskRow(props: TaskRowProps) {
 				class={`border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
-					isJoinSource() ? "ring-2 ring-indigo-500" : ""
+					isJoinSource() ? "ring-2 ring-inset ring-indigo-500" : ""
 				} ${
 					canJoin()
 						? "cursor-pointer transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700"
 						: ""
-				} ${isJoinSelected() ? "ring-2 ring-sky-400" : ""}`}
+				} ${isJoinSelected() ? "ring-2 ring-inset ring-sky-400" : ""}`}
 				style={
 					props.offset === 0
 						? undefined
