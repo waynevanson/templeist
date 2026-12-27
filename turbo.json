@@ -22,10 +22,6 @@
 			"persistent": true
 		},
 		"test": {},
-		"test:watch": {
-			"cache": false,
-			"persistent": true
-		},
 		"coverage": {
 			"outputs": ["coverage/**"]
 		},
