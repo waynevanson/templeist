@@ -42,16 +42,16 @@ describe("TaskList", () => {
 			makeTask({ id: "done", title: "Done task", status: "done" }),
 		];
 		const onStatusChange = vi.fn();
-		const onRightJoinClick = vi.fn();
+		const onJoinClick = vi.fn();
 		const { container } = render(() => (
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
 				onStatusChange={onStatusChange}
 				onReorder={() => {}}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={onRightJoinClick}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={onJoinClick}
 			/>
 		));
 
@@ -60,7 +60,7 @@ describe("TaskList", () => {
 			within(readyRow).getByRole("link", { name: "Ready task" }),
 		).toHaveAttribute("href", "/tasks/ready");
 		fireEvent.click(cardFor(readyRow));
-		expect(onRightJoinClick).not.toHaveBeenCalled();
+		expect(onJoinClick).not.toHaveBeenCalled();
 		const readyGroup = within(readyRow).getByRole("group", { name: "Status" });
 		expect(
 			within(readyGroup).getByRole("button", { name: "Ready" }),
@@ -151,9 +151,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -175,9 +175,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -222,9 +222,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -265,9 +265,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -324,9 +324,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
-				rightJoinId={null}
-				onToggleRightJoin={() => {}}
-				onRightJoinClick={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -368,8 +368,8 @@ describe("TaskList", () => {
 			makeTask({ id: "b", title: "Second task" }),
 			makeTask({ id: "c", title: "Third task", dependsOn: ["a"] }),
 		];
-		const onToggleRightJoin = vi.fn();
-		const onRightJoinClick = vi.fn();
+		const onToggleJoin = vi.fn();
+		const onJoinClick = vi.fn();
 		const onStatusChange = vi.fn();
 		const { container } = render(() => (
 			<TaskList
@@ -377,9 +377,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={onStatusChange}
 				onReorder={() => {}}
-				rightJoinId="a"
-				onToggleRightJoin={onToggleRightJoin}
-				onRightJoinClick={onRightJoinClick}
+				joinSelection={{ mode: "right", taskId: "a" }}
+				onToggleJoin={onToggleJoin}
+				onJoinClick={onJoinClick}
 			/>
 		));
 
@@ -406,6 +406,11 @@ describe("TaskList", () => {
 			}),
 		).toHaveAttribute("aria-pressed", "true");
 		expect(
+			within(firstRow).getByRole("button", {
+				name: "Left join First task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		expect(
 			within(secondRow).getByRole("button", {
 				name: "Right join Second task",
 			}),
@@ -420,10 +425,10 @@ describe("TaskList", () => {
 		fireEvent.click(
 			within(secondRow).getByRole("button", { name: "Second task" }),
 		);
-		expect(onRightJoinClick.mock.calls).toEqual([["b"]]);
+		expect(onJoinClick.mock.calls).toEqual([["b"]]);
 
 		fireEvent.click(secondCard);
-		expect(onRightJoinClick.mock.calls).toEqual([["b"], ["b"]]);
+		expect(onJoinClick.mock.calls).toEqual([["b"], ["b"]]);
 
 		fireEvent.click(within(secondRow).getByRole("button", { name: "Ready" }));
 		fireEvent.click(
@@ -431,8 +436,88 @@ describe("TaskList", () => {
 				name: "Right join Second task",
 			}),
 		);
-		expect(onRightJoinClick.mock.calls).toHaveLength(2);
+		fireEvent.click(
+			within(secondRow).getByRole("button", {
+				name: "Left join Second task",
+			}),
+		);
+		expect(onJoinClick.mock.calls).toHaveLength(2);
 		expect(onStatusChange.mock.calls).toEqual([["b", "todo"]]);
-		expect(onToggleRightJoin.mock.calls).toEqual([["b"]]);
+		expect(onToggleJoin.mock.calls).toEqual([
+			["right", "b"],
+			["left", "b"],
+		]);
+	});
+
+	test("supports left join mode interactions", () => {
+		const tasks: Task[] = [
+			makeTask({ id: "a", title: "First task", dependsOn: ["b"] }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const onToggleJoin = vi.fn();
+		const onJoinClick = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={{ mode: "left", taskId: "a" }}
+				onToggleJoin={onToggleJoin}
+				onJoinClick={onJoinClick}
+			/>
+		));
+
+		const firstRow = rowFor(container, "First task");
+		const secondRow = rowFor(container, "Second task");
+		const thirdRow = rowFor(container, "Third task");
+		expect(cardFor(firstRow)).toHaveClass("ring-2", "ring-indigo-500");
+		expect(cardFor(secondRow)).toHaveClass("ring-2", "ring-sky-400");
+		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
+		expect(
+			within(firstRow).getByRole("button", {
+				name: "Left join First task",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(firstRow).getByRole("button", {
+				name: "Right join First task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		expect(
+			within(secondRow).getByRole("button", { name: "Second task" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(thirdRow).getByRole("button", { name: "Third task" }),
+		).toHaveAttribute("aria-pressed", "false");
+		fireEvent.click(
+			within(secondRow).getByRole("button", { name: "Second task" }),
+		);
+		fireEvent.click(cardFor(thirdRow));
+		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
+		expect(
+			within(firstRow).getByRole("link", { name: "First task" }),
+		).toHaveAttribute("href", "/tasks/a");
+	});
+
+	test("does not mark tasks selected when the join source is missing", () => {
+		const tasks: Task[] = [makeTask({ id: "a", title: "First task" })];
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={{ mode: "left", taskId: "missing" }}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+			/>
+		));
+		const row = rowFor(container, "First task");
+		expect(cardFor(row)).not.toHaveClass("ring-sky-400");
+		expect(
+			within(row).getByRole("button", { name: "First task" }),
+		).toHaveAttribute("aria-pressed", "false");
 	});
 });

@@ -11,14 +11,21 @@ class VerticalAxisModifier extends Modifier<DragDropManager> {
 	}
 }
 
+export type JoinMode = "left" | "right";
+
+export interface JoinSelection {
+	mode: JoinMode;
+	taskId: string;
+}
+
 export interface TaskListProps {
 	tasks: Task[];
 	allTasks: Task[];
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
-	rightJoinId: string | null;
-	onToggleRightJoin: (taskId: string) => void;
-	onRightJoinClick: (taskId: string) => void;
+	joinSelection: JoinSelection | null;
+	onToggleJoin: (mode: JoinMode, taskId: string) => void;
+	onJoinClick: (taskId: string) => void;
 }
 
 interface TaskRowProps {
@@ -26,27 +33,44 @@ interface TaskRowProps {
 	allTasks: Task[];
 	manager: DragDropManager;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
-	rightJoinId: string | null;
-	onToggleRightJoin: (taskId: string) => void;
-	onRightJoinClick: (taskId: string) => void;
+	joinSelection: JoinSelection | null;
+	onToggleJoin: (mode: JoinMode, taskId: string) => void;
+	onJoinClick: (taskId: string) => void;
 	offset: number;
 	hidden: boolean;
 	animated: boolean;
 }
 
+const JOIN_BUTTON_ACTIVE_CLASS =
+	"rounded-md border border-indigo-600 bg-indigo-600 px-2 py-1 text-xs text-white";
+const JOIN_BUTTON_CLASS =
+	"rounded-md border border-slate-300 px-2 py-1 text-xs dark:border-slate-600";
+
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
 
-	const isRightJoinSource = () => props.rightJoinId === props.task.id;
-	const canRightJoin = () => props.rightJoinId !== null && !isRightJoinSource();
-	const isRightJoinSelected = () =>
-		canRightJoin() && props.task.dependsOn.includes(props.rightJoinId!);
+	const joinSourceId = () => props.joinSelection?.taskId ?? null;
+	const isJoinSource = () => joinSourceId() === props.task.id;
+	const isLeftJoinSource = () =>
+		isJoinSource() && props.joinSelection!.mode === "left";
+	const isRightJoinSource = () =>
+		isJoinSource() && props.joinSelection!.mode === "right";
+	const canJoin = () => props.joinSelection !== null && !isJoinSource();
+	const isJoinSelected = () => {
+		const selection = props.joinSelection;
+		if (!selection || selection.taskId === props.task.id) return false;
+		if (selection.mode === "right") {
+			return props.task.dependsOn.includes(selection.taskId);
+		}
+		const source = props.allTasks.find((task) => task.id === selection.taskId);
+		return source?.dependsOn.includes(props.task.id) ?? false;
+	};
 
 	const handleCardClick = (event: MouseEvent) => {
-		if (!canRightJoin()) return;
+		if (!canJoin()) return;
 		if ((event.target as Element).closest("button, a")) return;
-		props.onRightJoinClick(props.task.id);
+		props.onJoinClick(props.task.id);
 	};
 
 	onSettled(() => {
@@ -74,9 +98,9 @@ function TaskRow(props: TaskRowProps) {
 				class={`rounded-lg border border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
-					isRightJoinSource() ? "ring-2 ring-indigo-500" : ""
-				} ${canRightJoin() ? "cursor-pointer" : ""} ${
-					isRightJoinSelected() ? "ring-2 ring-sky-400" : ""
+					isJoinSource() ? "ring-2 ring-indigo-500" : ""
+				} ${canJoin() ? "cursor-pointer" : ""} ${
+					isJoinSelected() ? "ring-2 ring-sky-400" : ""
 				}`}
 				style={
 					props.offset === 0
@@ -99,7 +123,7 @@ function TaskRow(props: TaskRowProps) {
 							⠿
 						</button>
 						<Show
-							when={canRightJoin()}
+							when={canJoin()}
 							fallback={
 								<a
 									class="font-medium underline"
@@ -112,8 +136,8 @@ function TaskRow(props: TaskRowProps) {
 							<button
 								type="button"
 								class="cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
-								aria-pressed={isRightJoinSelected() ? "true" : "false"}
-								onClick={() => props.onRightJoinClick(props.task.id)}
+								aria-pressed={isJoinSelected() ? "true" : "false"}
+								onClick={() => props.onJoinClick(props.task.id)}
 							>
 								{props.task.title}
 							</button>
@@ -123,13 +147,26 @@ function TaskRow(props: TaskRowProps) {
 						<button
 							type="button"
 							class={
+								isLeftJoinSource()
+									? JOIN_BUTTON_ACTIVE_CLASS
+									: JOIN_BUTTON_CLASS
+							}
+							aria-label={`Left join ${props.task.title}`}
+							aria-pressed={isLeftJoinSource() ? "true" : "false"}
+							onClick={() => props.onToggleJoin("left", props.task.id)}
+						>
+							Left join
+						</button>
+						<button
+							type="button"
+							class={
 								isRightJoinSource()
-									? "rounded-md border border-indigo-600 bg-indigo-600 px-2 py-1 text-xs text-white"
-									: "rounded-md border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+									? JOIN_BUTTON_ACTIVE_CLASS
+									: JOIN_BUTTON_CLASS
 							}
 							aria-label={`Right join ${props.task.title}`}
 							aria-pressed={isRightJoinSource() ? "true" : "false"}
-							onClick={() => props.onToggleRightJoin(props.task.id)}
+							onClick={() => props.onToggleJoin("right", props.task.id)}
 						>
 							Right join
 						</button>
@@ -244,9 +281,9 @@ export default function TaskList(props: TaskListProps) {
 						allTasks={props.allTasks}
 						manager={manager}
 						onStatusChange={props.onStatusChange}
-						rightJoinId={props.rightJoinId}
-						onToggleRightJoin={props.onToggleRightJoin}
-						onRightJoinClick={props.onRightJoinClick}
+						joinSelection={props.joinSelection}
+						onToggleJoin={props.onToggleJoin}
+						onJoinClick={props.onJoinClick}
 						offset={rowOffset(index())}
 						hidden={dragPreview()?.sourceId === task.id}
 						animated={dragPreview() !== null}

@@ -1,5 +1,8 @@
 import { createMemo, createSignal, Show } from "solid-js";
-import TaskList from "../components/TaskList";
+import TaskList, {
+	type JoinMode,
+	type JoinSelection,
+} from "../components/TaskList";
 import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
@@ -18,7 +21,9 @@ export default function TasksPage() {
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
-	const [rightJoinId, setRightJoinId] = createSignal<string | null>(null);
+	const [joinSelection, setJoinSelection] = createSignal<JoinSelection | null>(
+		null,
+	);
 	const [dependencyError, setDependencyError] = createSignal("");
 
 	const filtered = createMemo(() =>
@@ -54,15 +59,20 @@ export default function TasksPage() {
 		app.apply((state) => ok(reorderTask(state, taskId, targetId)));
 	};
 
-	const toggleRightJoin = (taskId: string) => {
-		setRightJoinId((current) => (current === taskId ? null : taskId));
+	const toggleJoin = (mode: JoinMode, taskId: string) => {
+		const current = joinSelection();
+		const same =
+			current !== null && current.mode === mode && current.taskId === taskId;
+		setJoinSelection(same ? null : { mode, taskId });
 		setDependencyError("");
 	};
 
-	const toggleRightJoinDependency = (targetTaskId: string) => {
-		const dependencyId = rightJoinId()!;
+	const handleJoinClick = (targetTaskId: string) => {
+		const selection = joinSelection()!;
 		const result = app.apply((state, ctx) =>
-			toggleTaskDependency(state, targetTaskId, dependencyId, ctx.now),
+			selection.mode === "right"
+				? toggleTaskDependency(state, targetTaskId, selection.taskId, ctx.now)
+				: toggleTaskDependency(state, selection.taskId, targetTaskId, ctx.now),
 		);
 		if (result.ok) setDependencyError("");
 		else setDependencyError(result.error);
@@ -130,9 +140,9 @@ export default function TasksPage() {
 					allTasks={app.state().tasks}
 					onStatusChange={handleStatusChange}
 					onReorder={handleReorder}
-					rightJoinId={rightJoinId()}
-					onToggleRightJoin={toggleRightJoin}
-					onRightJoinClick={toggleRightJoinDependency}
+					joinSelection={joinSelection()}
+					onToggleJoin={toggleJoin}
+					onJoinClick={handleJoinClick}
 				/>
 			</Show>
 		</section>

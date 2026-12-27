@@ -237,6 +237,103 @@ describe("TasksPage", () => {
 		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
 	});
 
+	test("switches between right and left join modes", () => {
+		const { container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		const firstRow = rowFor(container, "First task");
+		const rightToggle = within(firstRow).getByRole("button", {
+			name: "Right join First task",
+		});
+		const leftToggle = within(firstRow).getByRole("button", {
+			name: "Left join First task",
+		});
+		click(rightToggle);
+		expect(rightToggle).toHaveAttribute("aria-pressed", "true");
+		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
+
+		click(leftToggle);
+		expect(rightToggle).toHaveAttribute("aria-pressed", "false");
+		expect(leftToggle).toHaveAttribute("aria-pressed", "true");
+
+		const otherLeftToggle = within(rowFor(container, "Another task")).getByRole(
+			"button",
+			{ name: "Left join Another task" },
+		);
+		click(otherLeftToggle);
+		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
+		expect(otherLeftToggle).toHaveAttribute("aria-pressed", "true");
+
+		click(otherLeftToggle);
+		expect(otherLeftToggle).toHaveAttribute("aria-pressed", "false");
+	});
+
+	test("toggles clicked tasks into the selected task dependencies in left join mode", () => {
+		const { container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Left join First task",
+			}),
+		);
+		const otherTitle = within(rowFor(container, "Another task")).getByRole(
+			"button",
+			{ name: "Another task" },
+		);
+		expect(otherTitle).toHaveAttribute("aria-pressed", "false");
+		click(otherTitle);
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		let saved = storedState()!.tasks;
+		expect(saved.find((task) => task.id === "task-1")!.dependsOn).toEqual([
+			"task-5",
+		]);
+
+		click(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		);
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		saved = storedState()!.tasks;
+		expect(saved.find((task) => task.id === "task-1")!.dependsOn).toEqual([]);
+	});
+
+	test("shows an error when left join would create a cycle", () => {
+		const { getByRole, container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Left join First task",
+			}),
+		);
+		click(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Blocked task",
+			}),
+		);
+		expect(getByRole("alert")).toHaveTextContent(
+			"Dependencies must not form a cycle.",
+		);
+	});
+
 	test("shows an error when right join would create a cycle", () => {
 		const { getByRole, queryByRole, container } = renderApp({
 			path: "/tasks",
