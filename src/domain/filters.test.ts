@@ -82,8 +82,9 @@ describe("filterTasks", () => {
 	});
 	const all = { query: "", status: "all" as const };
 
-	test("returns top-level tasks sorted when unfiltered", () => {
+	test("returns all tasks sorted when unfiltered", () => {
 		expect(filterTasks(state, all).map((t) => t.id)).toEqual([
+			"child",
 			"t1",
 			"t2",
 			"t3",
@@ -99,13 +100,13 @@ describe("filterTasks", () => {
 		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, query: "checklist" }).map((t) => t.id),
-		).toEqual([]);
+		).toEqual(["child"]);
 		expect(
 			filterTasks(state, { ...all, status: "in_progress" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, status: "todo" }).map((t) => t.id),
-		).toEqual(["t1"]);
+		).toEqual(["child", "t1"]);
 		expect(filterTasks(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });

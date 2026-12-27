@@ -77,13 +77,18 @@ describe("TasksPage", () => {
 		expect(getByText("Write tests")).toBeInTheDocument();
 	});
 
-	test("renders top-level tasks and filters by query and status", () => {
-		const { getByLabelText, getByText, queryByRole, container } = renderApp({
-			path: "/tasks",
-			state: tasksState(),
-		});
+	test("renders tasks and filters by query and status", () => {
+		const { getByRole, getByLabelText, getByText, queryByRole, container } =
+			renderApp({
+				path: "/tasks",
+				state: tasksState(),
+			});
 
-		expect(queryByRole("link", { name: "Child item" })).not.toBeInTheDocument();
+		expect(getByRole("link", { name: "Child item" })).toHaveAttribute(
+			"href",
+			"/tasks/child-1",
+		);
+		expect(rowFor(container, "Child item")).toHaveTextContent("Ready");
 		expect(rowFor(container, "First task")).toHaveTextContent("Ready");
 		expect(rowFor(container, "Active task")).toHaveTextContent("In progress");
 		expect(rowFor(container, "Done task")).toHaveTextContent("Done");
@@ -120,8 +125,10 @@ describe("TasksPage", () => {
 		expect(linkNames()).toEqual(["Active task"]);
 		input(search, "First");
 		expect(linkNames()).toEqual(["First task"]);
+		input(search, "child");
+		expect(linkNames()).toEqual(["Child item"]);
 		input(search, "");
-		expect(linkNames()).toHaveLength(5);
+		expect(linkNames()).toHaveLength(6);
 
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
@@ -131,7 +138,7 @@ describe("TasksPage", () => {
 		change(statusFilter, "in_progress");
 		expect(linkNames()).toEqual([]);
 		change(statusFilter, "all");
-		expect(linkNames()).toHaveLength(5);
+		expect(linkNames()).toHaveLength(6);
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();

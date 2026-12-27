@@ -28,7 +28,6 @@ export function filterTasks(state: AppData, filters: TaskFilters): Task[] {
 	return state.tasks
 		.filter(
 			(task) =>
-				task.parentId === undefined &&
 				matchesQuery(filters.query, [task.title, task.notes]) &&
 				(filters.status === "all" || task.status === filters.status),
 		)
