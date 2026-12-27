@@ -388,17 +388,59 @@ describe("TaskList", () => {
 		const thirdRow = rowFor(container, "Third task");
 		const firstCard = cardFor(firstRow);
 		const secondCard = cardFor(secondRow);
-		expect(firstCard).toHaveClass("ring-2", "ring-indigo-500");
-		expect(secondCard).toHaveClass("cursor-pointer");
+		expect(firstCard).not.toHaveClass("ring-indigo-500");
+		expect(secondCard).not.toHaveClass("cursor-pointer");
 		expect(secondCard).not.toHaveClass("ring-sky-400");
-		expect(cardFor(thirdRow)).toHaveClass("ring-2", "ring-sky-400");
-		expect(firstCard).not.toHaveClass("cursor-pointer");
+		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
+		expect(within(firstRow).getByLabelText("Drag First task")).toBeDisabled();
 		expect(
-			within(thirdRow).getByRole("button", { name: "Third task" }),
+			within(firstRow).getByRole("link", { name: "First task" }),
+		).toHaveAttribute("aria-disabled", "true");
+		expect(
+			within(firstRow).getByRole("link", { name: "First task" }),
+		).toHaveAttribute("tabindex", "-1");
+		expect(
+			within(firstRow).getByRole("button", { name: "Ready" }),
+		).toBeDisabled();
+		expect(
+			within(firstRow).getByRole("button", { name: "Right join First task" }),
+		).toBeEnabled();
+		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
+		expect(
+			within(secondRow).getByRole("link", { name: "Second task" }),
+		).toHaveAttribute("aria-disabled", "true");
+		expect(
+			within(secondRow).getByRole("link", { name: "Second task" }),
+		).toHaveAttribute("tabindex", "-1");
+		expect(
+			within(secondRow).getByRole("button", { name: "Ready" }),
+		).toBeDisabled();
+		expect(
+			within(secondRow).getByRole("button", { name: "Right join Second task" }),
+		).toBeDisabled();
+		expect(
+			within(secondRow).getByRole("button", { name: "Left join Second task" }),
+		).toBeDisabled();
+		expect(
+			within(thirdRow).getByRole("button", {
+				name: "Toggle right join for Third task",
+			}),
 		).toHaveAttribute("aria-pressed", "true");
 		expect(
-			within(secondRow).getByRole("button", { name: "Second task" }),
-		).toHaveAttribute("aria-pressed", "false");
+			within(thirdRow).getByRole("button", {
+				name: "Toggle right join for Third task",
+			}),
+		).toHaveClass("text-sky-600");
+		const secondRightToggle = within(secondRow).getByRole("button", {
+			name: "Toggle right join for Second task",
+		});
+		expect(secondRightToggle).toHaveAttribute("aria-pressed", "false");
+		expect(secondRightToggle).toBeEnabled();
+		expect(
+			within(secondRow).queryByRole("button", {
+				name: "Toggle left join for Second task",
+			}),
+		).not.toBeInTheDocument();
 
 		expect(
 			within(firstRow).getByRole("button", {
@@ -446,34 +488,23 @@ describe("TaskList", () => {
 			within(firstRow).getByRole("link", { name: "First task" }),
 		).toHaveAttribute("href", "/tasks/a");
 		expect(
-			within(secondRow).queryByRole("link", { name: "Second task" }),
+			within(secondRow).getByRole("link", { name: "Second task" }),
+		).toHaveAttribute("href", "/tasks/b");
+		expect(
+			within(firstJoinGroup).queryByRole("button", {
+				name: "Toggle right join for First task",
+			}),
 		).not.toBeInTheDocument();
 
-		fireEvent.click(
-			within(secondRow).getByRole("button", { name: "Second task" }),
-		);
+		fireEvent.click(secondRightToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"]]);
 
 		fireEvent.click(secondCard);
-		expect(onJoinClick.mock.calls).toEqual([["b"], ["b"]]);
+		expect(onJoinClick.mock.calls).toHaveLength(1);
 
-		fireEvent.click(within(secondRow).getByRole("button", { name: "Ready" }));
-		fireEvent.click(
-			within(secondRow).getByRole("button", {
-				name: "Right join Second task",
-			}),
-		);
-		fireEvent.click(
-			within(secondRow).getByRole("button", {
-				name: "Left join Second task",
-			}),
-		);
-		expect(onJoinClick.mock.calls).toHaveLength(2);
-		expect(onStatusChange.mock.calls).toEqual([["b", "todo"]]);
-		expect(onToggleJoin.mock.calls).toEqual([
-			["right", "b"],
-			["left", "b"],
-		]);
+		expect(onJoinClick.mock.calls).toHaveLength(1);
+		expect(onStatusChange).not.toHaveBeenCalled();
+		expect(onToggleJoin).not.toHaveBeenCalled();
 	});
 
 	test("supports left join mode interactions", () => {
@@ -499,8 +530,8 @@ describe("TaskList", () => {
 		const firstRow = rowFor(container, "First task");
 		const secondRow = rowFor(container, "Second task");
 		const thirdRow = rowFor(container, "Third task");
-		expect(cardFor(firstRow)).toHaveClass("ring-2", "ring-indigo-500");
-		expect(cardFor(secondRow)).toHaveClass("ring-2", "ring-sky-400");
+		expect(cardFor(firstRow)).not.toHaveClass("ring-indigo-500");
+		expect(cardFor(secondRow)).not.toHaveClass("ring-sky-400");
 		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
 		const firstJoinGroup = within(firstRow).getByRole("group", {
 			name: "Join mode",
@@ -521,16 +552,33 @@ describe("TaskList", () => {
 				name: "Right join First task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
+		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
 		expect(
-			within(secondRow).getByRole("button", { name: "Second task" }),
-		).toHaveAttribute("aria-pressed", "true");
+			within(secondRow).getByRole("link", { name: "Second task" }),
+		).toHaveAttribute("aria-disabled", "true");
 		expect(
-			within(thirdRow).getByRole("button", { name: "Third task" }),
-		).toHaveAttribute("aria-pressed", "false");
-		fireEvent.click(
-			within(secondRow).getByRole("button", { name: "Second task" }),
-		);
-		fireEvent.click(cardFor(thirdRow));
+			within(secondRow).getByRole("button", { name: "Ready" }),
+		).toBeDisabled();
+		expect(
+			within(secondRow).getByRole("button", { name: "Left join Second task" }),
+		).toBeDisabled();
+		const secondLeftToggle = within(secondRow).getByRole("button", {
+			name: "Toggle left join for Second task",
+		});
+		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "true");
+		expect(secondLeftToggle).toHaveClass("text-sky-600");
+		expect(secondLeftToggle).toBeEnabled();
+		const thirdLeftToggle = within(thirdRow).getByRole("button", {
+			name: "Toggle left join for Third task",
+		});
+		expect(thirdLeftToggle).toHaveAttribute("aria-pressed", "false");
+		expect(
+			within(secondRow).queryByRole("button", {
+				name: "Toggle right join for Second task",
+			}),
+		).not.toBeInTheDocument();
+		fireEvent.click(secondLeftToggle);
+		fireEvent.click(thirdLeftToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
 		expect(
 			within(firstRow).getByRole("link", { name: "First task" }),
@@ -552,8 +600,18 @@ describe("TaskList", () => {
 		));
 		const row = rowFor(container, "First task");
 		expect(cardFor(row)).not.toHaveClass("ring-sky-400");
+		expect(within(row).getByLabelText("Drag First task")).toBeDisabled();
+		expect(within(row).getByRole("button", { name: "Ready" })).toBeDisabled();
 		expect(
-			within(row).getByRole("button", { name: "First task" }),
-		).toHaveAttribute("aria-pressed", "false");
+			within(row).getByRole("button", { name: "Left join First task" }),
+		).toBeDisabled();
+		const toggle = within(row).getByRole("button", {
+			name: "Toggle left join for First task",
+		});
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toBeEnabled();
+		const link = within(row).getByRole("link", { name: "First task" });
+		expect(link).toHaveAttribute("href", "/tasks/a");
+		expect(link).toHaveAttribute("aria-disabled", "true");
 	});
 });

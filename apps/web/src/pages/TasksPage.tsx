@@ -61,9 +61,9 @@ export default function TasksPage() {
 
 	const toggleJoin = (mode: JoinMode, taskId: string) => {
 		const current = joinSelection();
-		const same =
-			current !== null && current.mode === mode && current.taskId === taskId;
-		setJoinSelection(same ? null : { mode, taskId });
+		setJoinSelection(
+			current !== null && current.mode === mode ? null : { mode, taskId },
+		);
 		setDependencyError("");
 	};
 

@@ -166,7 +166,7 @@ describe("TasksPage", () => {
 	});
 
 	test("toggles right join mode and toggles selected task dependencies", () => {
-		const { getByRole, container } = renderApp({
+		const { container } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
@@ -182,25 +182,29 @@ describe("TasksPage", () => {
 		click(toggle);
 		expect(toggle).toHaveAttribute("aria-pressed", "true");
 
-		const otherTitle = within(otherRow).getByRole("button", {
-			name: "Another task",
+		const otherToggle = within(otherRow).getByRole("button", {
+			name: "Toggle right join for Another task",
 		});
-		expect(otherTitle).toHaveAttribute("aria-pressed", "false");
-		click(otherTitle);
+		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
+		click(otherToggle);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle right join for Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
-		click(secondRow.firstElementChild as HTMLElement);
-		const blockedTitle = within(blockedRow).getByRole("button", {
-			name: "Blocked task",
+		click(
+			within(secondRow).getByRole("button", {
+				name: "Toggle right join for Active task",
+			}),
+		);
+		const blockedToggle = within(blockedRow).getByRole("button", {
+			name: "Toggle right join for Blocked task",
 		});
-		expect(blockedTitle).toHaveAttribute("aria-pressed", "true");
-		click(blockedTitle);
+		expect(blockedToggle).toHaveAttribute("aria-pressed", "true");
+		click(blockedToggle);
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Blocked task",
+				name: "Toggle right join for Blocked task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 
@@ -217,15 +221,19 @@ describe("TasksPage", () => {
 
 		click(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle right join for Another task",
 			}),
 		);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle right join for Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
-		click(rowFor(container, "Active task").firstElementChild as HTMLElement);
+		click(
+			within(rowFor(container, "Active task")).getByRole("button", {
+				name: "Toggle right join for Active task",
+			}),
+		);
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		saved = storedState()!.tasks;
@@ -234,7 +242,11 @@ describe("TasksPage", () => {
 
 		click(toggle);
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
-		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
+		expect(
+			within(rowFor(container, "Another task")).queryByRole("button", {
+				name: "Toggle right join for Another task",
+			}),
+		).not.toBeInTheDocument();
 	});
 
 	test("switches between right and left join modes", () => {
@@ -252,15 +264,19 @@ describe("TasksPage", () => {
 		click(rightToggle);
 		expect(rightToggle).toHaveAttribute("aria-pressed", "true");
 		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
+		const otherLeftToggle = within(rowFor(container, "Another task")).getByRole(
+			"button",
+			{ name: "Left join Another task" },
+		);
+		expect(otherLeftToggle).toBeDisabled();
 
 		click(leftToggle);
 		expect(rightToggle).toHaveAttribute("aria-pressed", "false");
 		expect(leftToggle).toHaveAttribute("aria-pressed", "true");
 
-		const otherLeftToggle = within(rowFor(container, "Another task")).getByRole(
-			"button",
-			{ name: "Left join Another task" },
-		);
+		click(leftToggle);
+		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
+
 		click(otherLeftToggle);
 		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(otherLeftToggle).toHaveAttribute("aria-pressed", "true");
@@ -279,15 +295,15 @@ describe("TasksPage", () => {
 				name: "Left join First task",
 			}),
 		);
-		const otherTitle = within(rowFor(container, "Another task")).getByRole(
+		const otherToggle = within(rowFor(container, "Another task")).getByRole(
 			"button",
-			{ name: "Another task" },
+			{ name: "Toggle left join for Another task" },
 		);
-		expect(otherTitle).toHaveAttribute("aria-pressed", "false");
-		click(otherTitle);
+		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
+		click(otherToggle);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle left join for Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
 
@@ -300,12 +316,12 @@ describe("TasksPage", () => {
 
 		click(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle left join for Another task",
 			}),
 		);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Another task",
+				name: "Toggle left join for Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		window.dispatchEvent(new Event("pagehide"));
@@ -326,7 +342,7 @@ describe("TasksPage", () => {
 		);
 		click(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Blocked task",
+				name: "Toggle left join for Blocked task",
 			}),
 		);
 		expect(getByRole("alert")).toHaveTextContent(
@@ -346,7 +362,7 @@ describe("TasksPage", () => {
 		);
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
-				name: "First task",
+				name: "Toggle right join for First task",
 			}),
 		);
 		expect(getByRole("alert")).toHaveTextContent(

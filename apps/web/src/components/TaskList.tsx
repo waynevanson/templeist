@@ -42,11 +42,15 @@ interface TaskRowProps {
 }
 
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_ACTIVE_CLASS =
-	"bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800";
+	"bg-indigo-600 text-white enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_BUTTON_IDLE_CLASS =
-	"hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
+	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
+const COUNT_CELL_CLASS =
+	"inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums";
+const COUNT_BUTTON_CLASS =
+	"transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -58,25 +62,24 @@ function TaskRow(props: TaskRowProps) {
 		isJoinSource() && props.joinSelection!.mode === "left";
 	const isRightJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "right";
-	const canJoin = () => props.joinSelection !== null && !isJoinSource();
+	const joinModeActive = () => props.joinSelection !== null;
+	const canJoin = () => joinModeActive() && !isJoinSource();
+	const joinControlsDisabled = () => joinModeActive() && !isJoinSource();
+	const canToggleLeftJoin = () =>
+		canJoin() && props.joinSelection!.mode === "left";
+	const canToggleRightJoin = () =>
+		canJoin() && props.joinSelection!.mode === "right";
 	const leftJoinCount = () => props.task.dependsOn.length;
 	const rightJoinCount = () =>
 		props.allTasks.filter((task) => task.dependsOn.includes(props.task.id))
 			.length;
 	const isJoinSelected = () => {
-		const selection = props.joinSelection;
-		if (!selection || selection.taskId === props.task.id) return false;
+		const selection = props.joinSelection!;
 		if (selection.mode === "right") {
 			return props.task.dependsOn.includes(selection.taskId);
 		}
 		const source = props.allTasks.find((task) => task.id === selection.taskId);
 		return source?.dependsOn.includes(props.task.id) ?? false;
-	};
-
-	const handleCardClick = (event: MouseEvent) => {
-		if (!canJoin()) return;
-		if ((event.target as Element).closest("button, a")) return;
-		props.onJoinClick(props.task.id);
 	};
 
 	onSettled(() => {
@@ -107,10 +110,6 @@ function TaskRow(props: TaskRowProps) {
 					{
 						"transition-transform duration-150": props.animated,
 						invisible: props.hidden,
-						"ring-2 ring-inset ring-indigo-500": isJoinSource(),
-						"cursor-pointer transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700":
-							canJoin(),
-						"ring-2 ring-inset ring-sky-400": isJoinSelected(),
 					},
 				]}
 				style={
@@ -118,7 +117,6 @@ function TaskRow(props: TaskRowProps) {
 						? undefined
 						: { transform: `translateY(${props.offset}px)` }
 				}
-				onClick={handleCardClick}
 			>
 				<div class="flex min-h-12 flex-wrap items-stretch justify-between">
 					<div class="flex flex-1 items-stretch">
@@ -127,32 +125,24 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-3 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent px-3 py-3 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
 						>
 							⠿
 						</button>
-						<Show
-							when={canJoin()}
-							fallback={
-								<a
-									class="flex flex-1 items-center border-l border-slate-300 px-3 py-3 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-									href={appPaths.task(props.task.id)}
-								>
-									{props.task.title}
-								</a>
-							}
+						<a
+							class={[
+								"flex flex-1 items-center border-l border-slate-300 px-3 py-3 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300",
+								{ "pointer-events-none opacity-40": joinModeActive() },
+							]}
+							aria-disabled={joinModeActive() ? "true" : "false"}
+							tabindex={joinModeActive() ? -1 : undefined}
+							href={appPaths.task(props.task.id)}
 						>
-							<button
-								type="button"
-								class="flex flex-1 cursor-pointer items-center border-y-0 border-r-0 border-l border-slate-300 bg-transparent px-3 py-3 text-left font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-								aria-pressed={isJoinSelected() ? "true" : "false"}
-								onClick={() => props.onJoinClick(props.task.id)}
-							>
-								{props.task.title}
-							</button>
-						</Show>
+							{props.task.title}
+						</a>
 					</div>
 					<div class="flex flex-wrap items-stretch">
 						<div
@@ -160,12 +150,36 @@ function TaskRow(props: TaskRowProps) {
 							aria-label="Join mode"
 							class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							<span
-								class="inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums text-slate-500"
-								title="Left joins"
+							<Show
+								when={canToggleLeftJoin()}
+								fallback={
+									<span
+										class={[COUNT_CELL_CLASS, "text-slate-500"]}
+										title="Left joins"
+									>
+										{leftJoinCount()}
+									</span>
+								}
 							>
-								{leftJoinCount()}
-							</span>
+								<button
+									type="button"
+									class={[
+										COUNT_CELL_CLASS,
+										COUNT_BUTTON_CLASS,
+										{
+											"text-slate-500": !isJoinSelected(),
+											"font-medium text-sky-600 dark:text-sky-400":
+												isJoinSelected(),
+										},
+									]}
+									title="Left joins"
+									aria-label={`Toggle left join for ${props.task.title}`}
+									aria-pressed={isJoinSelected() ? "true" : "false"}
+									onClick={() => props.onJoinClick(props.task.id)}
+								>
+									{leftJoinCount()}
+								</button>
+							</Show>
 							<button
 								type="button"
 								class={[
@@ -177,6 +191,7 @@ function TaskRow(props: TaskRowProps) {
 								]}
 								aria-label={`Left join ${props.task.title}`}
 								aria-pressed={isLeftJoinSource() ? "true" : "false"}
+								disabled={joinControlsDisabled()}
 								title="Left join"
 								onClick={() => props.onToggleJoin("left", props.task.id)}
 							>
@@ -207,6 +222,7 @@ function TaskRow(props: TaskRowProps) {
 								]}
 								aria-label={`Right join ${props.task.title}`}
 								aria-pressed={isRightJoinSource() ? "true" : "false"}
+								disabled={joinControlsDisabled()}
 								title="Right join"
 								onClick={() => props.onToggleJoin("right", props.task.id)}
 							>
@@ -226,17 +242,42 @@ function TaskRow(props: TaskRowProps) {
 									<circle cx="18" cy="6" r="1.5" fill="currentColor" />
 								</svg>
 							</button>
-							<span
-								class="inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-3 text-xs tabular-nums text-slate-500"
-								title="Right joins"
+							<Show
+								when={canToggleRightJoin()}
+								fallback={
+									<span
+										class={[COUNT_CELL_CLASS, "text-slate-500"]}
+										title="Right joins"
+									>
+										{rightJoinCount()}
+									</span>
+								}
 							>
-								{rightJoinCount()}
-							</span>
+								<button
+									type="button"
+									class={[
+										COUNT_CELL_CLASS,
+										COUNT_BUTTON_CLASS,
+										{
+											"text-slate-500": !isJoinSelected(),
+											"font-medium text-sky-600 dark:text-sky-400":
+												isJoinSelected(),
+										},
+									]}
+									title="Right joins"
+									aria-label={`Toggle right join for ${props.task.title}`}
+									aria-pressed={isJoinSelected() ? "true" : "false"}
+									onClick={() => props.onJoinClick(props.task.id)}
+								>
+									{rightJoinCount()}
+								</button>
+							</Show>
 						</div>
 						<div class="flex border-l border-slate-300 dark:border-slate-600">
 							<StatusButtonGroup
 								task={props.task}
 								allTasks={props.allTasks}
+								disabled={joinModeActive()}
 								onStatusChange={(status) =>
 									props.onStatusChange(props.task.id, status)
 								}

@@ -9,15 +9,16 @@ const STATUS_BUTTONS: Array<{ status: TaskStatus; label: string }> = [
 ];
 
 const STATUS_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const STATUS_BUTTON_ACTIVE_CLASS =
-	"bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800";
+	"bg-sky-600 text-white enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
 const STATUS_BUTTON_IDLE_CLASS =
-	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 disabled:opacity-40 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
+	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
 
 export interface StatusButtonGroupProps {
 	task: Task;
 	allTasks: Task[];
+	disabled?: boolean;
 	onStatusChange: (status: TaskStatus) => void;
 }
 
@@ -38,7 +39,8 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 			<For each={STATUS_BUTTONS}>
 				{(option) => {
 					const active = () => props.task.status === option.status;
-					const disabled = () => !active() && !canSelect(option.status);
+					const disabled = () =>
+						props.disabled === true || (!active() && !canSelect(option.status));
 					return (
 						<button
 							type="button"
