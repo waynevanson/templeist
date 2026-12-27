@@ -3,17 +3,12 @@ import { change, input, renderApp, submit } from "../test/app-test-utils";
 import {
 	makeChecklist,
 	makeChecklistItem,
-	makeProject,
 	makeState,
 	makeTask,
 } from "../test/fixtures";
 
 function tasksState() {
 	return makeState({
-		projects: [
-			makeProject({ id: "proj-1", name: "Home" }),
-			makeProject({ id: "proj-2", name: "Work" }),
-		],
 		tasks: [
 			makeTask({
 				id: "task-1",
@@ -21,7 +16,6 @@ function tasksState() {
 				description: "Pay the bills",
 				notes: "Monthly",
 				status: "todo",
-				projectId: "proj-1",
 				tags: ["urgent"],
 				dueDate: "2000-01-01",
 				estimateMinutes: 30,
@@ -37,7 +31,6 @@ function tasksState() {
 				id: "task-2",
 				title: "Active task",
 				status: "in_progress",
-				projectId: "proj-2",
 				tags: ["later"],
 				createdAt: "2026-12-26T10:00:00.000Z",
 				updatedAt: "2026-12-26T10:00:00.000Z",
@@ -73,7 +66,7 @@ describe("TasksPage", () => {
 		expect(getByText("Write tests")).toBeInTheDocument();
 	});
 
-	test("renders task metadata and filters by query, project, tag, and status", () => {
+	test("renders task metadata and filters by query, tag, and status", () => {
 		const { getByRole, getByLabelText, getByText, queryByRole, queryByText } =
 			renderApp({ path: "/tasks", state: tasksState() });
 
@@ -96,8 +89,6 @@ describe("TasksPage", () => {
 
 		expect(getByRole("option", { name: "urgent" })).toBeInTheDocument();
 		expect(getByRole("option", { name: "later" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "Home" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "Work" })).toBeInTheDocument();
 
 		const linkNames = () =>
 			Array.from(
@@ -109,12 +100,6 @@ describe("TasksPage", () => {
 		expect(linkNames()).toEqual(["Active task"]);
 		input(search, "");
 		expect(linkNames()).toEqual(["Overdue task", "Active task", "Done task"]);
-
-		const projectFilter = getByLabelText("Filter tasks by project");
-		change(projectFilter, "proj-1");
-		expect(linkNames()).toEqual(["Overdue task"]);
-		change(projectFilter, "");
-		expect(linkNames()).toHaveLength(3);
 
 		const tagFilter = getByLabelText("Filter tasks by tag");
 		change(tagFilter, "later");

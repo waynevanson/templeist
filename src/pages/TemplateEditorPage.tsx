@@ -8,7 +8,6 @@ import {
 	moveTemplateItem,
 	removeTemplateItem,
 	replaceTemplateItem,
-	setTemplateProject,
 	updateTemplate,
 } from "../domain/templates";
 import type { ChecklistTemplate, TemplateItem } from "../domain/types";
@@ -215,26 +214,6 @@ export default function TemplateEditorPage(props: { templateId: string }) {
 										}))
 									}
 								/>
-							</label>
-							<label class="block text-sm">
-								Project
-								<select
-									class={`${inputClass} mt-1 w-full`}
-									aria-label="Template project"
-									value={draft().projectId ?? ""}
-									onChange={(event) =>
-										setDraft((prev) =>
-											setTemplateProject(prev, event.currentTarget.value),
-										)
-									}
-								>
-									<option value="">No project</option>
-									<For each={app.state().projects}>
-										{(project) => (
-											<option value={project.id}>{project.name}</option>
-										)}
-									</For>
-								</select>
 							</label>
 						</div>
 

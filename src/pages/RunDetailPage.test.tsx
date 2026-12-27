@@ -2,7 +2,6 @@ import { within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 import {
-	change,
 	click,
 	input,
 	renderApp,
@@ -10,21 +9,14 @@ import {
 	storedState,
 	submit,
 } from "../test/app-test-utils";
-import {
-	makeChecklist,
-	makeProject,
-	makeRun,
-	makeState,
-} from "../test/fixtures";
+import { makeChecklist, makeRun, makeState } from "../test/fixtures";
 
 function runState() {
 	return makeState({
-		projects: [makeProject({ id: "proj-1", name: "Home" })],
 		runs: [
 			makeRun({
 				id: "run-1",
 				name: "Release run",
-				projectId: "proj-1",
 				tags: ["alpha"],
 				dueDate: "2099-05-06",
 				checklist: makeChecklist({ frozen: false }),
@@ -77,7 +69,6 @@ describe("RunDetailPage", () => {
 			"/runs",
 		);
 		expect(getByLabelText("Run name")).toHaveValue("Release run");
-		expect(getByLabelText("Run project")).toHaveValue("proj-1");
 		expect(getByLabelText("Run tags")).toHaveValue("alpha");
 		expect(getByLabelText("Run due date")).toHaveValue("2099-05-06");
 	});
@@ -92,7 +83,6 @@ describe("RunDetailPage", () => {
 			getByText("Frozen snapshot — template edits no longer affect this run."),
 		).toBeInTheDocument();
 		expect(getByLabelText("Run name")).toHaveValue("Frozen run");
-		expect(getByLabelText("Run project")).toHaveValue("");
 		expect(getByLabelText("Run tags")).toHaveValue("");
 		expect(getByLabelText("Run due date")).toHaveValue("");
 	});
@@ -136,13 +126,11 @@ describe("RunDetailPage", () => {
 		flush();
 		expect(storedState()!.runs[0]).toMatchObject({
 			name: "Renamed run",
-			projectId: "proj-1",
 			dueDate: "2099-05-06",
 			tags: ["beta", "gamma"],
 		});
 
 		input(getByLabelText("Run name"), "Renamed again");
-		change(getByLabelText("Run project"), "");
 		input(getByLabelText("Run tags"), "");
 		input(getByLabelText("Run due date"), "");
 		submit(form);
@@ -153,7 +141,6 @@ describe("RunDetailPage", () => {
 			name: "Renamed again",
 			tags: [],
 		});
-		expect(storedState()!.runs[0]!.projectId).toBeUndefined();
 		expect(storedState()!.runs[0]!.dueDate).toBeUndefined();
 
 		input(getByLabelText("Run name"), "   ");

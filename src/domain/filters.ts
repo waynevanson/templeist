@@ -10,19 +10,16 @@ import type {
 
 export interface TaskFilters {
 	query: string;
-	projectId: string;
 	tag: string;
 	status: TaskStatus | "all";
 }
 
 export interface TemplateFilters {
 	query: string;
-	projectId: string;
 }
 
 export interface RunFilters {
 	query: string;
-	projectId: string;
 	tag: string;
 	status: RunStatus | "all";
 }
@@ -34,13 +31,6 @@ export function matchesQuery(
 	const needle = query.trim().toLowerCase();
 	if (!needle) return true;
 	return fields.some((field) => (field ?? "").toLowerCase().includes(needle));
-}
-
-function matchesProject(
-	projectId: string | undefined,
-	filter: string,
-): boolean {
-	return !filter || projectId === filter;
 }
 
 function matchesTag(tags: string[], filter: string): boolean {
@@ -79,7 +69,6 @@ export function filterTasks(state: AppData, filters: TaskFilters): Task[] {
 					task.description,
 					task.notes,
 				]) &&
-				matchesProject(task.projectId, filters.projectId) &&
 				matchesTag(task.tags, filters.tag) &&
 				(filters.status === "all" || task.status === filters.status),
 		)
@@ -91,10 +80,8 @@ export function filterTemplates(
 	filters: TemplateFilters,
 ): ChecklistTemplate[] {
 	return state.templates
-		.filter(
-			(template) =>
-				matchesQuery(filters.query, [template.name, template.description]) &&
-				matchesProject(template.projectId, filters.projectId),
+		.filter((template) =>
+			matchesQuery(filters.query, [template.name, template.description]),
 		)
 		.toSorted((a, b) => a.name.localeCompare(b.name));
 }
@@ -108,7 +95,6 @@ export function filterRuns(
 			const status = runStatus(run.checklist);
 			return (
 				matchesQuery(filters.query, [run.name, run.checklist.templateName]) &&
-				matchesProject(run.projectId, filters.projectId) &&
 				matchesTag(run.tags, filters.tag) &&
 				(filters.status === "all" || status === filters.status)
 			);

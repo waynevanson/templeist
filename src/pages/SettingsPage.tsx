@@ -85,7 +85,7 @@ export default function SettingsPage() {
 			<Show when={confirmReset()}>
 				<ConfirmDialog
 					title="Reset all data"
-					message="This removes all projects, templates, tasks, and runs."
+					message="This removes all templates, tasks, and runs."
 					confirmLabel="Reset"
 					onCancel={() => setConfirmReset(false)}
 					onConfirm={reset}

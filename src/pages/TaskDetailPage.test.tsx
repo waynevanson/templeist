@@ -10,16 +10,10 @@ import {
 	storedState,
 	submit,
 } from "../test/app-test-utils";
-import {
-	makeProject,
-	makeState,
-	makeTask,
-	makeTemplate,
-} from "../test/fixtures";
+import { makeState, makeTask, makeTemplate } from "../test/fixtures";
 
 function detailState() {
 	return makeState({
-		projects: [makeProject({ id: "proj-1", name: "Home" })],
 		templates: [makeTemplate({ id: "tpl-1", name: "Release" })],
 		tasks: [
 			makeTask({
@@ -28,7 +22,6 @@ function detailState() {
 				description: "Task description",
 				notes: "Task notes",
 				status: "todo",
-				projectId: "proj-1",
 				tags: ["alpha", "beta"],
 				dueDate: "2099-01-02",
 				estimateMinutes: 45,
@@ -71,7 +64,6 @@ describe("TaskDetailPage", () => {
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
 		expect(getByLabelText("Task description")).toHaveValue("Task description");
 		expect(getByLabelText("Task notes")).toHaveValue("Task notes");
-		expect(getByLabelText("Task project")).toHaveValue("proj-1");
 		expect(getByLabelText("Task tags")).toHaveValue("alpha, beta");
 		expect(getByLabelText("Task due date")).toHaveValue("2099-01-02");
 		expect(getByLabelText("Task estimate")).toHaveValue(45);
@@ -99,7 +91,6 @@ describe("TaskDetailPage", () => {
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task description")).toHaveValue("");
 		expect(getByLabelText("Task notes")).toHaveValue("");
-		expect(getByLabelText("Task project")).toHaveValue("");
 		expect(getByLabelText("Task tags")).toHaveValue("");
 		expect(getByLabelText("Task due date")).toHaveValue("");
 		expect(getByLabelText("Task estimate")).toHaveValue(null);
@@ -153,7 +144,6 @@ describe("TaskDetailPage", () => {
 		input(titleInput, "Edited task");
 		input(getByLabelText("Task description"), "Edited description");
 		input(getByLabelText("Task notes"), "Edited notes");
-		change(getByLabelText("Task project"), "");
 		input(getByLabelText("Task tags"), "gamma, delta, gamma");
 		input(getByLabelText("Task due date"), "");
 		input(getByLabelText("Task estimate"), "");
@@ -170,7 +160,6 @@ describe("TaskDetailPage", () => {
 			notes: "Edited notes",
 			tags: ["gamma", "delta"],
 		});
-		expect(saved.tasks[0]!.projectId).toBeUndefined();
 		expect(saved.tasks[0]!.dueDate).toBeUndefined();
 		expect(saved.tasks[0]!.estimateMinutes).toBeUndefined();
 	});

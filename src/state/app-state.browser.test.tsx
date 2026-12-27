@@ -15,7 +15,7 @@ import {
 	storedState,
 	TEST_NOW,
 } from "../test/app-test-utils";
-import { makeProject, makeState, makeTemplate, NOW } from "../test/fixtures";
+import { makeState, makeTemplate, NOW } from "../test/fixtures";
 import { type AppStateApi, AppStateProvider, useAppState } from "./app-state";
 
 function renderProvider(options: { state?: AppData; raw?: string } = {}) {
@@ -119,7 +119,7 @@ describe("AppStateProvider", () => {
 				schemaVersion: 1,
 				exportedAt: NOW,
 				data: makeState({
-					projects: [makeProject({ id: "p-1", name: "Imported" })],
+					templates: [makeTemplate({ id: "tpl-imported", name: "Imported" })],
 				}),
 			}),
 		);
@@ -127,7 +127,7 @@ describe("AppStateProvider", () => {
 		flush();
 		vi.advanceTimersByTime(200);
 		flush();
-		expect(storedState()!.projects.map((project) => project.name)).toEqual([
+		expect(storedState()!.templates.map((template) => template.name)).toEqual([
 			"Imported",
 		]);
 		expect(api.error()).toBeNull();

@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
 	makeChecklist,
 	makeDagTemplate,
-	makeProject,
 	makeRun,
 	makeState,
 	makeTask,
@@ -26,7 +25,6 @@ import type { AppData, ChecklistTemplate } from "./types";
 
 function richState(): AppData {
 	const template = makeTemplate({
-		projectId: "p1",
 		items: [
 			{
 				id: "item-1",
@@ -56,12 +54,10 @@ function richState(): AppData {
 		})),
 	});
 	return makeState({
-		projects: [makeProject({ id: "p1" })],
 		templates: [template],
 		tasks: [
 			makeTask({
 				id: "task-1",
-				projectId: "p1",
 				tags: ["work"],
 				dueDate: "2026-12-31",
 				estimateMinutes: 30,
@@ -73,7 +69,6 @@ function richState(): AppData {
 		runs: [
 			makeRun({
 				id: "run-1",
-				projectId: "p1",
 				tags: ["release"],
 				dueDate: "2026-12-30",
 				checklist: baseChecklist,
@@ -112,12 +107,13 @@ describe("schema parsing", () => {
 		const legacy = {
 			schemaVersion: 1,
 			savedAt: NOW,
-			projects: [],
+			projects: [{ id: "proj-1", name: "Legacy project", createdAt: NOW }],
 			templates: [
 				{
 					id: "tpl-1",
 					name: "Legacy",
 					description: "",
+					projectId: "gone",
 					tags: ["old"],
 					sequenceMode: "stages",
 					stages: [{ id: "stage-1", name: "Stage 1" }],
@@ -148,6 +144,7 @@ describe("schema parsing", () => {
 		const parsed = parsePersistedStateObject(legacy);
 		expect(parsed.ok).toBe(true);
 		if (!parsed.ok) return;
+		expect(parsed.value).not.toHaveProperty("projects");
 		expect(parsed.value.templates[0]).toEqual({
 			id: "tpl-1",
 			name: "Legacy",
@@ -231,7 +228,6 @@ describe("template transfer", () => {
 
 	test("imports a template with fresh ids and remapped dependencies", () => {
 		const source = makeTemplate({
-			projectId: "p1",
 			items: [
 				{
 					id: "a",
@@ -251,7 +247,6 @@ describe("template transfer", () => {
 		const result = parseTemplateJson(serializeTemplate(source), {
 			now: NOW,
 			nextId: ids,
-			projectIds: new Set(["p1"]),
 		});
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
@@ -260,7 +255,6 @@ describe("template transfer", () => {
 			id: "imp-3",
 			name: "Release",
 			description: "Release checklist",
-			projectId: "p1",
 			items: [
 				{ id: "imp-1", title: "First", description: "D", dependsOn: [] },
 				{
@@ -275,21 +269,10 @@ describe("template transfer", () => {
 		});
 	});
 
-	test("imports a template whose project is missing from the workspace", () => {
-		const source = makeTemplate({ projectId: "gone" });
-		const result = parseTemplateJson(serializeTemplate(source), {
-			now: NOW,
-			nextId: seqIds("m"),
-			projectIds: new Set(["p1"]),
-		});
-		expect(result.ok && result.value).not.toHaveProperty("projectId");
-	});
-
 	test("rejects invalid template files", () => {
 		const context = {
 			now: NOW,
 			nextId: seqIds("x"),
-			projectIds: new Set<string>(),
 		};
 		expect(parseTemplateJson("{", context)).toEqual({
 			ok: false,
@@ -309,7 +292,6 @@ describe("template transfer", () => {
 
 test("imported template remains valid", () => {
 	const source: ChecklistTemplate = makeDagTemplate({
-		projectId: "p1",
 		items: [
 			makeTemplateItem({ id: "a", title: "A" }),
 			makeTemplateItem({ id: "b", title: "B", dependsOn: ["a"] }),
@@ -318,7 +300,6 @@ test("imported template remains valid", () => {
 	const result = parseTemplateJson(serializeTemplate(source), {
 		now: NOW,
 		nextId: seqIds("v"),
-		projectIds: new Set(["p1"]),
 	});
 	expect(result.ok).toBe(true);
 	if (result.ok)

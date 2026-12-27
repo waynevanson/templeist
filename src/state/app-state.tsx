@@ -154,7 +154,6 @@ export function AppStateProvider(props: ParentProps) {
 		const result = parseTemplateJson(raw, {
 			now: new Date().toISOString(),
 			nextId: createId,
-			projectIds: new Set(current.projects.map((project) => project.id)),
 		});
 		if (result.ok) {
 			commit({ ...current, templates: [...current.templates, result.value] });

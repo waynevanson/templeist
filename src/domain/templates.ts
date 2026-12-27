@@ -135,13 +135,3 @@ export function replaceTemplateItem(
 		),
 	};
 }
-
-export function setTemplateProject(
-	template: ChecklistTemplate,
-	projectId: string,
-): ChecklistTemplate {
-	const next: ChecklistTemplate = { ...template };
-	if (projectId === "") delete next.projectId;
-	else next.projectId = projectId;
-	return next;
-}

@@ -11,7 +11,6 @@ import { isIsoDate, isNonEmptyString, isPositiveInt } from "./validation";
 export interface TaskInput {
 	title: string;
 	description: string;
-	projectId?: string;
 	tags: string[];
 	dueDate?: string;
 	estimateMinutes?: number;
@@ -29,7 +28,6 @@ export function buildTask(input: TaskInput, now: string, id: string): Task {
 		createdAt: now,
 		updatedAt: now,
 	};
-	if (input.projectId !== undefined) task.projectId = input.projectId;
 	if (input.dueDate !== undefined) task.dueDate = input.dueDate;
 	if (input.estimateMinutes !== undefined)
 		task.estimateMinutes = input.estimateMinutes;
@@ -40,7 +38,6 @@ export interface TaskFieldsInput {
 	title: string;
 	description: string;
 	notes: string;
-	projectId: string;
 	tags: string[];
 	dueDate: string;
 	estimateMinutes: number | undefined;
@@ -54,8 +51,6 @@ export function withTaskFields(task: Task, input: TaskFieldsInput): Task {
 		notes: input.notes,
 		tags: input.tags,
 	};
-	if (input.projectId === "") delete next.projectId;
-	else next.projectId = input.projectId;
 	if (input.dueDate === "") delete next.dueDate;
 	else next.dueDate = input.dueDate;
 	if (input.estimateMinutes === undefined) delete next.estimateMinutes;

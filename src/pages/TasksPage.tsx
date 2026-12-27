@@ -1,5 +1,4 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import ProjectManager from "../components/ProjectManager";
 import { checklistProgress } from "../domain/checklists";
 import { allTags, filterTasks } from "../domain/filters";
 import { addTask, buildTask } from "../domain/tasks";
@@ -18,14 +17,12 @@ export default function TasksPage() {
 	const [newTitle, setNewTitle] = createSignal("");
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
-	const [projectId, setProjectId] = createSignal("");
 	const [tag, setTag] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
 
 	const filtered = createMemo(() =>
 		filterTasks(app.state(), {
 			query: query(),
-			projectId: projectId(),
 			tag: tag(),
 			status: status(),
 		}),
@@ -74,7 +71,6 @@ export default function TasksPage() {
 					{createError()}
 				</p>
 			</Show>
-			<ProjectManager />
 			<div class="flex flex-wrap gap-2">
 				<input
 					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
@@ -83,17 +79,6 @@ export default function TasksPage() {
 					value={query()}
 					onInput={(event) => setQuery(event.currentTarget.value)}
 				/>
-				<select
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-					aria-label="Filter tasks by project"
-					value={projectId()}
-					onChange={(event) => setProjectId(event.currentTarget.value)}
-				>
-					<option value="">All projects</option>
-					<For each={app.state().projects}>
-						{(project) => <option value={project.id}>{project.name}</option>}
-					</For>
-				</select>
 				<select
 					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
 					aria-label="Filter tasks by tag"

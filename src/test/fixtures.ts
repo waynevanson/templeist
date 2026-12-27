@@ -4,7 +4,6 @@ import type {
 	ChecklistItem,
 	ChecklistRun,
 	ChecklistTemplate,
-	Project,
 	Task,
 	TemplateItem,
 } from "../domain/types";
@@ -91,10 +90,6 @@ export function makeChecklist(overrides: Partial<Checklist> = {}): Checklist {
 	};
 }
 
-export function makeProject(overrides: Partial<Project> = {}): Project {
-	return { id: "proj-1", name: "Home", createdAt: NOW, ...overrides };
-}
-
 export function makeTask(overrides: Partial<Task> = {}): Task {
 	return {
 		id: "task-1",
@@ -122,7 +117,6 @@ export function makeRun(overrides: Partial<ChecklistRun> = {}): ChecklistRun {
 
 export function makeState(overrides: Partial<AppData> = {}): AppData {
 	return {
-		projects: [],
 		templates: [],
 		tasks: [],
 		runs: [],

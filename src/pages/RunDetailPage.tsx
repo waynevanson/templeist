@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
+import { type Accessor, createSignal, Show, untrack } from "solid-js";
 import ChecklistView from "../components/ChecklistView";
 import ConfirmDialog from "../components/ConfirmDialog";
 import type { ItemAction } from "../domain/checklists";
@@ -26,7 +26,6 @@ function RunDetail(props: { run: Accessor<ChecklistRun>; runId: string }) {
 	// The form edits a local draft seeded once from the run.
 	const initial = untrack(() => props.run());
 	const [name, setName] = createSignal(initial.name);
-	const [projectId, setProjectId] = createSignal(initial.projectId ?? "");
 	const [tagsText, setTagsText] = createSignal(initial.tags.join(", "));
 	const [dueDate, setDueDate] = createSignal(initial.dueDate ?? "");
 	const [metaError, setMetaError] = createSignal("");
@@ -36,7 +35,6 @@ function RunDetail(props: { run: Accessor<ChecklistRun>; runId: string }) {
 		event.preventDefault();
 		const input: RunMetaInput = {
 			name: name(),
-			projectId: projectId() === "" ? undefined : projectId(),
 			tags: parseTags(tagsText()),
 			dueDate: dueDate() === "" ? undefined : dueDate(),
 		};
@@ -98,22 +96,7 @@ function RunDetail(props: { run: Accessor<ChecklistRun>; runId: string }) {
 							onInput={(event) => setName(event.currentTarget.value)}
 						/>
 					</label>
-					<label class="block text-sm">
-						Project
-						<select
-							class={`${inputClass} mt-1 w-full`}
-							aria-label="Run project"
-							value={projectId()}
-							onChange={(event) => setProjectId(event.currentTarget.value)}
-						>
-							<option value="">No project</option>
-							<For each={app.state().projects}>
-								{(project) => (
-									<option value={project.id}>{project.name}</option>
-								)}
-							</For>
-						</select>
-					</label>
+
 					<label class="block text-sm">
 						Tags
 						<input

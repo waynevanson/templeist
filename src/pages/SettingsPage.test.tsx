@@ -9,17 +9,10 @@ import {
 	storedState,
 	TEST_NOW,
 } from "../test/app-test-utils";
-import {
-	makeProject,
-	makeRun,
-	makeState,
-	makeTask,
-	makeTemplate,
-} from "../test/fixtures";
+import { makeRun, makeState, makeTask, makeTemplate } from "../test/fixtures";
 
 function settingsState() {
 	return makeState({
-		projects: [makeProject({ id: "proj-1", name: "Home" })],
 		templates: [makeTemplate({ id: "tpl-1" })],
 		tasks: [makeTask({ id: "task-1" })],
 		runs: [makeRun({ id: "run-1" })],
@@ -59,10 +52,10 @@ describe("SettingsPage", () => {
 		const blob = createObjectURL.mock.calls[0]![0] as Blob;
 		const exported = JSON.parse(await blob.text()) as {
 			kind: string;
-			data: { projects: Array<{ name: string }> };
+			data: { templates: Array<{ name: string }> };
 		};
 		expect(exported.kind).toBe("templeist.workspace");
-		expect(exported.data.projects[0]!.name).toBe("Home");
+		expect(exported.data.templates[0]!.name).toBe("Release");
 	});
 
 	test("imports a workspace file and reports invalid files", async () => {
@@ -74,7 +67,7 @@ describe("SettingsPage", () => {
 
 		const workspace = serializeWorkspace(
 			makeState({
-				projects: [makeProject({ id: "proj-imported", name: "Imported" })],
+				templates: [makeTemplate({ id: "tpl-imported", name: "Imported" })],
 			}),
 			TEST_NOW,
 		);
@@ -86,7 +79,7 @@ describe("SettingsPage", () => {
 		expect(input.value).toBe("");
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.projects.map((project) => project.name)).toEqual([
+		expect(storedState()!.templates.map((template) => template.name)).toEqual([
 			"Imported",
 		]);
 
@@ -99,7 +92,7 @@ describe("SettingsPage", () => {
 		);
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.projects.map((project) => project.name)).toEqual([
+		expect(storedState()!.templates.map((template) => template.name)).toEqual([
 			"Imported",
 		]);
 
@@ -130,7 +123,7 @@ describe("SettingsPage", () => {
 		click(getByRole("button", { name: "Reset all data" }));
 		let dialog = getByRole("dialog", { name: "Reset all data" });
 		expect(dialog).toHaveTextContent(
-			"This removes all projects, templates, tasks, and runs.",
+			"This removes all templates, tasks, and runs.",
 		);
 		click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
@@ -142,7 +135,7 @@ describe("SettingsPage", () => {
 		click(getByRole("button", { name: "Reset all data" }));
 		dialog = getByRole("dialog", { name: "Reset all data" });
 		expect(dialog).toHaveTextContent(
-			"This removes all projects, templates, tasks, and runs.",
+			"This removes all templates, tasks, and runs.",
 		);
 		click(within(dialog).getByRole("button", { name: "Reset" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
@@ -150,7 +143,6 @@ describe("SettingsPage", () => {
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		const saved = storedState()!;
-		expect(saved.projects).toEqual([]);
 		expect(saved.templates).toEqual([]);
 		expect(saved.tasks).toEqual([]);
 		expect(saved.runs).toEqual([]);

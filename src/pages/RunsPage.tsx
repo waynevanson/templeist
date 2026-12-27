@@ -8,14 +8,12 @@ import { useAppState } from "../state/app-state";
 export default function RunsPage() {
 	const app = useAppState();
 	const [query, setQuery] = createSignal("");
-	const [projectId, setProjectId] = createSignal("");
 	const [tag, setTag] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | RunStatus>("all");
 
 	const filtered = createMemo(() =>
 		filterRuns(app.state(), {
 			query: query(),
-			projectId: projectId(),
 			tag: tag(),
 			status: status(),
 		}),
@@ -32,17 +30,7 @@ export default function RunsPage() {
 					value={query()}
 					onInput={(event) => setQuery(event.currentTarget.value)}
 				/>
-				<select
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-					aria-label="Filter runs by project"
-					value={projectId()}
-					onChange={(event) => setProjectId(event.currentTarget.value)}
-				>
-					<option value="">All projects</option>
-					<For each={app.state().projects}>
-						{(project) => <option value={project.id}>{project.name}</option>}
-					</For>
-				</select>
+
 				<select
 					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
 					aria-label="Filter runs by tag"

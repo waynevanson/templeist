@@ -38,7 +38,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const [title, setTitle] = createSignal(initial.title);
 	const [description, setDescription] = createSignal(initial.description);
 	const [notes, setNotes] = createSignal(initial.notes);
-	const [projectId, setProjectId] = createSignal(initial.projectId ?? "");
 	const [tagsText, setTagsText] = createSignal(initial.tags.join(", "));
 	const [dueDate, setDueDate] = createSignal(initial.dueDate ?? "");
 	const [estimateText, setEstimateText] = createSignal(
@@ -56,7 +55,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			title: title(),
 			description: description(),
 			notes: notes(),
-			projectId: projectId(),
 			tags: parseTags(tagsText()),
 			dueDate: dueDate(),
 			estimateMinutes: parseOptionalNumber(estimateText()),
@@ -175,22 +173,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 					/>
 				</label>
 				<div class="grid gap-3 sm:grid-cols-2">
-					<label class="block text-sm">
-						Project
-						<select
-							class={inputClass}
-							aria-label="Task project"
-							value={projectId()}
-							onChange={(event) => setProjectId(event.currentTarget.value)}
-						>
-							<option value="">No project</option>
-							<For each={app.state().projects}>
-								{(project) => (
-									<option value={project.id}>{project.name}</option>
-								)}
-							</For>
-						</select>
-					</label>
 					<label class="block text-sm">
 						Tags
 						<input

@@ -14,17 +14,13 @@ export default function TemplatesPage() {
 	const app = useAppState();
 	const navigate = useNavigate();
 	const [query, setQuery] = createSignal("");
-	const [projectId, setProjectId] = createSignal("");
 	const [importMessage, setImportMessage] = createSignal("");
 	const [deleteTarget, setDeleteTarget] = createSignal<
 		ChecklistTemplate | undefined
 	>(undefined);
 
 	const filtered = createMemo(() =>
-		filterTemplates(app.state(), {
-			query: query(),
-			projectId: projectId(),
-		}),
+		filterTemplates(app.state(), { query: query() }),
 	);
 
 	const handleImport = async (event: Event) => {
@@ -89,17 +85,6 @@ export default function TemplatesPage() {
 					value={query()}
 					onInput={(event) => setQuery(event.currentTarget.value)}
 				/>
-				<select
-					class="rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-					aria-label="Filter templates by project"
-					value={projectId()}
-					onChange={(event) => setProjectId(event.currentTarget.value)}
-				>
-					<option value="">All projects</option>
-					<For each={app.state().projects}>
-						{(project) => <option value={project.id}>{project.name}</option>}
-					</For>
-				</select>
 			</div>
 
 			<Show

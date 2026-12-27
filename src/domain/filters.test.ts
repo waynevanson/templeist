@@ -83,7 +83,6 @@ describe("filterTasks", () => {
 				title: "Write report",
 				description: "Quarterly",
 				notes: "Include charts",
-				projectId: "p1",
 				tags: ["work"],
 				status: "todo",
 				dueDate: "2026-01-02",
@@ -92,7 +91,6 @@ describe("filterTasks", () => {
 			makeTask({
 				id: "t2",
 				title: "Buy milk",
-				projectId: "p2",
 				tags: ["home"],
 				status: "in_progress",
 				dueDate: "2026-01-01",
@@ -106,7 +104,7 @@ describe("filterTasks", () => {
 			}),
 		],
 	});
-	const all = { query: "", projectId: "", tag: "", status: "all" as const };
+	const all = { query: "", tag: "", status: "all" as const };
 
 	test("returns everything sorted when unfiltered", () => {
 		expect(filterTasks(state, all).map((t) => t.id)).toEqual([
@@ -116,16 +114,13 @@ describe("filterTasks", () => {
 		]);
 	});
 
-	test("filters by query, project, tag, and status", () => {
+	test("filters by query, tag, and status", () => {
 		expect(
 			filterTasks(state, { ...all, query: "charts" }).map((t) => t.id),
 		).toEqual(["t1"]);
 		expect(
 			filterTasks(state, { ...all, query: "quarterly" }).map((t) => t.id),
 		).toEqual(["t1"]);
-		expect(
-			filterTasks(state, { ...all, projectId: "p2" }).map((t) => t.id),
-		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, tag: "home" }).map((t) => t.id),
 		).toEqual(["t2"]);
@@ -146,26 +141,21 @@ describe("filterTemplates", () => {
 				id: "t2",
 				name: "Zeta",
 				description: "last",
-				projectId: "p1",
 			}),
 			makeTemplate({
 				id: "t1",
 				name: "Alpha",
 				description: "first",
-				projectId: "p2",
 			}),
 		],
 	});
-	const all = { query: "", projectId: "" };
+	const all = { query: "" };
 
 	test("filters and sorts by name", () => {
 		expect(filterTemplates(state, all).map((t) => t.id)).toEqual(["t1", "t2"]);
 		expect(
 			filterTemplates(state, { ...all, query: "first" }).map((t) => t.id),
 		).toEqual(["t1"]);
-		expect(
-			filterTemplates(state, { ...all, projectId: "p1" }).map((t) => t.id),
-		).toEqual(["t2"]);
 		expect(filterTemplates(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });
@@ -176,7 +166,6 @@ describe("filterRuns", () => {
 			makeRun({
 				id: "r1",
 				name: "Active run",
-				projectId: "p1",
 				tags: ["work"],
 				createdAt: "2026-01-01T00:00:00.000Z",
 				checklist: makeChecklist(),
@@ -195,9 +184,9 @@ describe("filterRuns", () => {
 			}),
 		],
 	});
-	const all = { query: "", projectId: "", tag: "", status: "all" as const };
+	const all = { query: "", tag: "", status: "all" as const };
 
-	test("filters by query, project, tag, and derived status", () => {
+	test("filters by query, tag, and derived status", () => {
 		expect(filterRuns(state, all).map((r) => r.id)).toEqual(["r2", "r1"]);
 		expect(
 			filterRuns(state, { ...all, query: "active" }).map((r) => r.id),
@@ -205,9 +194,6 @@ describe("filterRuns", () => {
 		expect(
 			filterRuns(state, { ...all, query: "release" }).map((r) => r.id),
 		).toEqual(["r2", "r1"]);
-		expect(
-			filterRuns(state, { ...all, projectId: "p1" }).map((r) => r.id),
-		).toEqual(["r1"]);
 		expect(filterRuns(state, { ...all, tag: "work" }).map((r) => r.id)).toEqual(
 			["r1"],
 		);

@@ -77,7 +77,6 @@ describe("misc", () => {
 
 	test("emptyState", () => {
 		expect(emptyState()).toEqual({
-			projects: [],
 			templates: [],
 			tasks: [],
 			runs: [],

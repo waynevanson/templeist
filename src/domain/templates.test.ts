@@ -19,7 +19,6 @@ import {
 	moveTemplateItem,
 	removeTemplateItem,
 	replaceTemplateItem,
-	setTemplateProject,
 	updateTemplate,
 } from "./templates";
 
@@ -195,13 +194,6 @@ describe("template structure helpers", () => {
 		expect(next.items[1]).not.toBe(replacement);
 		expect(next.items[1]!.dependsOn).not.toBe(replacement.dependsOn);
 		expect(next.items[0]).toBe(template.items[0]);
-	});
-
-	test("setTemplateProject sets and clears projectId", () => {
-		const template = makeTemplate();
-		const withProject = setTemplateProject(template, "p1");
-		expect(withProject.projectId).toBe("p1");
-		expect(setTemplateProject(withProject, "")).not.toHaveProperty("projectId");
 	});
 
 	test("instantiateChecklist snapshot is independent of the template", () => {

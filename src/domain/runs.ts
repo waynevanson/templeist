@@ -10,7 +10,6 @@ import { isIsoDate, isNonEmptyString } from "./validation";
 
 export interface RunMetaInput {
 	name: string;
-	projectId?: string;
 	tags: string[];
 	dueDate?: string;
 }
@@ -32,7 +31,6 @@ export function startRun(
 		checklist: instantiateChecklist(template),
 		createdAt: now,
 	};
-	if (template.projectId !== undefined) run.projectId = template.projectId;
 	return ok({ ...state, runs: [...state.runs, run] });
 }
 
@@ -52,8 +50,6 @@ export function updateRunMeta(
 		name: input.name.trim(),
 		tags: parseTags(input.tags),
 	};
-	if (input.projectId !== undefined) next.projectId = input.projectId;
-	else delete next.projectId;
 	if (input.dueDate !== undefined) next.dueDate = input.dueDate;
 	else delete next.dueDate;
 	const runs = [...state.runs];

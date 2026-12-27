@@ -3,7 +3,6 @@ import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { serializeTemplate } from "../domain/transfer";
 import {
-	change,
 	chooseFile,
 	click,
 	input,
@@ -11,31 +10,20 @@ import {
 	settle,
 	storedState,
 } from "../test/app-test-utils";
-import {
-	makeProject,
-	makeState,
-	makeTemplate,
-	makeTemplateItem,
-} from "../test/fixtures";
+import { makeState, makeTemplate, makeTemplateItem } from "../test/fixtures";
 
 function templatesState() {
 	return makeState({
-		projects: [
-			makeProject({ id: "proj-1", name: "Home" }),
-			makeProject({ id: "proj-2", name: "Work" }),
-		],
 		templates: [
 			makeTemplate({
 				id: "tpl-1",
 				name: "Release",
 				description: "Release checklist",
-				projectId: "proj-1",
 			}),
 			makeTemplate({
 				id: "tpl-daily",
 				name: "Daily",
 				description: "Daily checklist",
-				projectId: "proj-2",
 				items: [
 					makeTemplateItem({ id: "d-1", title: "One" }),
 					makeTemplateItem({ id: "d-2", title: "Two", dependsOn: ["d-1"] }),
@@ -45,7 +33,6 @@ function templatesState() {
 				id: "tpl-launch",
 				name: "Launch",
 				description: "Launch checklist",
-				projectId: "proj-1",
 			}),
 			makeTemplate({
 				id: "tpl-single",
@@ -66,7 +53,7 @@ function rowFor(
 
 describe("TemplatesPage", () => {
 	test("renders templates with descriptions and item counts", () => {
-		const { getByRole, getByLabelText, getByText } = renderApp({
+		const { getByRole, getByLabelText } = renderApp({
 			path: "/templates",
 			state: templatesState(),
 		});
@@ -89,14 +76,12 @@ describe("TemplatesPage", () => {
 		expect(rowFor(getByRole, "Single")).toHaveTextContent("1 item");
 		expect(rowFor(getByRole, "Single")).not.toHaveTextContent("items");
 
-		expect(getByText("All projects")).toBeInTheDocument();
-		expect(getByRole("option", { name: "Home" })).toBeInTheDocument();
-		expect(getByRole("option", { name: "Work" })).toBeInTheDocument();
 		expect(() => getByLabelText("Filter templates by tag")).toThrow();
+		expect(() => getByLabelText("Filter templates by project")).toThrow();
 		expect(() => getByLabelText("Template tags")).toThrow();
 	});
 
-	test("filters templates by query and project", () => {
+	test("filters templates by query", () => {
 		const { getByLabelText, getByText, queryByRole } = renderApp({
 			path: "/templates",
 			state: templatesState(),
@@ -116,12 +101,6 @@ describe("TemplatesPage", () => {
 		expect(templateNames()).toEqual(["Daily"]);
 		input(search, "");
 		expect(templateNames()).toEqual(["Daily", "Launch", "Release", "Single"]);
-
-		const projectFilter = getByLabelText("Filter templates by project");
-		change(projectFilter, "proj-1");
-		expect(templateNames()).toEqual(["Launch", "Release"]);
-		change(projectFilter, "");
-		expect(templateNames()).toHaveLength(4);
 
 		input(search, "zzz");
 		expect(

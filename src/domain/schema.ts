@@ -15,7 +15,6 @@ export const templateSchema = v.object({
 	id: v.string(),
 	name: v.string(),
 	description: v.string(),
-	projectId: v.optional(v.string()),
 	items: v.array(templateItemSchema),
 	createdAt: v.string(),
 	updatedAt: v.string(),
@@ -39,18 +38,11 @@ export const checklistSchema = v.object({
 	items: v.array(checklistItemSchema),
 });
 
-const projectSchema = v.object({
-	id: v.string(),
-	name: v.string(),
-	createdAt: v.string(),
-});
-
 const taskSchema = v.object({
 	id: v.string(),
 	title: v.string(),
 	description: v.string(),
 	status: v.picklist(["todo", "in_progress", "done"]),
-	projectId: v.optional(v.string()),
 	tags: v.array(v.string()),
 	dueDate: v.optional(v.string()),
 	estimateMinutes: v.optional(v.number()),
@@ -64,7 +56,6 @@ const taskSchema = v.object({
 const runSchema = v.object({
 	id: v.string(),
 	name: v.string(),
-	projectId: v.optional(v.string()),
 	tags: v.array(v.string()),
 	dueDate: v.optional(v.string()),
 	checklist: checklistSchema,
@@ -76,7 +67,6 @@ const preferencesSchema = v.object({
 });
 
 const appDataEntries = {
-	projects: v.array(projectSchema),
 	templates: v.array(templateSchema),
 	tasks: v.array(taskSchema),
 	runs: v.array(runSchema),
@@ -112,7 +102,6 @@ export function parsePersistedStateObject(value: unknown): Result<AppData> {
 	if (!parsed.success)
 		return err(`Invalid saved data: ${parsed.issues[0]!.message}`);
 	return ok({
-		projects: parsed.output.projects,
 		templates: parsed.output.templates,
 		tasks: parsed.output.tasks,
 		runs: parsed.output.runs,

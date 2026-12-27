@@ -6,7 +6,7 @@ import {
 	makeTemplate,
 	NOW,
 } from "../test/fixtures";
-import { addProject, deleteProject, renameProject } from "./projects";
+
 import {
 	applyRunChecklistAction,
 	deleteRun,
@@ -28,97 +28,12 @@ import {
 
 const LATER = "2026-12-28T00:00:00.000Z";
 
-describe("projects", () => {
-	test("addProject validates and trims names", () => {
-		const project = { id: "p1", name: " Home ", createdAt: NOW };
-		expect(addProject(makeState(), project)).toEqual({
-			ok: true,
-			value: makeState({ projects: [{ ...project, name: "Home" }] }),
-		});
-		expect(addProject(makeState(), { ...project, name: "  " })).toEqual({
-			ok: false,
-			error: "Project name is required.",
-		});
-		expect(addProject(makeState({ projects: [project] }), project)).toEqual({
-			ok: false,
-			error: "A project with this id already exists.",
-		});
-		expect(
-			addProject(
-				makeState({ projects: [{ ...project, id: "other" }] }),
-				project,
-			),
-		).toEqual({
-			ok: false,
-			error: "A project with this name already exists.",
-		});
-	});
-
-	test("renameProject validates and renames", () => {
-		const state = makeState({
-			projects: [
-				{ id: "p1", name: "Home", createdAt: NOW },
-				{ id: "p2", name: "Work", createdAt: NOW },
-			],
-		});
-		expect(renameProject(state, "p1", "")).toEqual({
-			ok: false,
-			error: "Project name is required.",
-		});
-		expect(renameProject(state, "missing", "X")).toEqual({
-			ok: false,
-			error: "Project not found.",
-		});
-		expect(renameProject(state, "p1", "work")).toEqual({
-			ok: false,
-			error: "A project with this name already exists.",
-		});
-		const renamed = renameProject(state, "p1", " Personal ");
-		expect(renamed.ok && renamed.value.projects[0]!.name).toBe("Personal");
-		expect(renameProject(state, "p1", "Home")).toEqual({
-			ok: true,
-			value: state,
-		});
-	});
-
-	test("deleteProject unassigns related entities", () => {
-		const state = makeState({
-			projects: [
-				{ id: "p1", name: "Home", createdAt: NOW },
-				{ id: "p2", name: "Work", createdAt: NOW },
-			],
-			templates: [
-				makeTemplate({ projectId: "p1" }),
-				makeTemplate({ id: "t2", projectId: "p2" }),
-			],
-			tasks: [
-				makeTask({ projectId: "p1" }),
-				makeTask({ id: "task-2", projectId: "p2" }),
-			],
-			runs: [
-				makeRun({ projectId: "p1" }),
-				makeRun({ id: "run-2", projectId: "p2" }),
-			],
-		});
-		expect(deleteProject(state, "missing")).toBe(state);
-		const next = deleteProject(state, "p1");
-		expect(next.projects.map((p) => p.id)).toEqual(["p2"]);
-		expect(next.templates[0]).not.toHaveProperty("projectId");
-		expect(next.templates[1]!.projectId).toBe("p2");
-		expect(next.tasks[0]).not.toHaveProperty("projectId");
-		expect(next.tasks[1]!.projectId).toBe("p2");
-		expect(next.runs[0]).not.toHaveProperty("projectId");
-		expect(next.runs[1]!.projectId).toBe("p2");
-	});
-});
-
 describe("tasks", () => {
 	test("buildTask builds with and without optional fields", () => {
 		const full = buildTask(
 			{
 				title: "  Do it ",
 				description: "Desc",
-				projectId: "p1",
 				tags: ["Home", "home", "urgent"],
 				dueDate: "2026-12-31",
 				estimateMinutes: 30,
@@ -132,7 +47,6 @@ describe("tasks", () => {
 			title: "Do it",
 			description: "Desc",
 			status: "todo",
-			projectId: "p1",
 			tags: ["home", "urgent"],
 			dueDate: "2026-12-31",
 			estimateMinutes: 30,
@@ -145,14 +59,12 @@ describe("tasks", () => {
 			NOW,
 			"task-2",
 		);
-		expect(minimal).not.toHaveProperty("projectId");
 		expect(minimal).not.toHaveProperty("dueDate");
 		expect(minimal).not.toHaveProperty("estimateMinutes");
 	});
 
 	test("withTaskFields sets and clears optional fields", () => {
 		const task = makeTask({
-			projectId: "p1",
 			dueDate: "2026-12-31",
 			estimateMinutes: 10,
 		});
@@ -160,7 +72,6 @@ describe("tasks", () => {
 			title: "New",
 			description: "Desc",
 			notes: "Notes",
-			projectId: "",
 			tags: ["a"],
 			dueDate: "",
 			estimateMinutes: undefined,
@@ -171,20 +82,17 @@ describe("tasks", () => {
 			notes: "Notes",
 			tags: ["a"],
 		});
-		expect(cleared).not.toHaveProperty("projectId");
 		expect(cleared).not.toHaveProperty("dueDate");
 		expect(cleared).not.toHaveProperty("estimateMinutes");
 		const filled = withTaskFields(task, {
 			title: "New",
 			description: "",
 			notes: "",
-			projectId: "p2",
 			tags: [],
 			dueDate: "2027-01-01",
 			estimateMinutes: 20,
 		});
 		expect(filled).toMatchObject({
-			projectId: "p2",
 			dueDate: "2027-01-01",
 			estimateMinutes: 20,
 		});
@@ -362,7 +270,7 @@ describe("tasks", () => {
 
 describe("runs", () => {
 	test("startRun instantiates a checklist from a template", () => {
-		const template = makeTemplate({ projectId: "p1" });
+		const template = makeTemplate();
 		const state = makeState({ templates: [template] });
 		expect(startRun(state, "missing", "r-1", NOW)).toEqual({
 			ok: false,
@@ -375,28 +283,17 @@ describe("runs", () => {
 			id: "r-1",
 			name: "Release",
 			tags: [],
-			projectId: "p1",
 			createdAt: NOW,
 		});
 		expect(started.value.runs[0]!.checklist).toMatchObject({
 			templateId: "tpl-1",
 			frozen: false,
 		});
-
-		const noProject = startRun(
-			makeState({ templates: [makeTemplate()] }),
-			"tpl-1",
-			"r-2",
-			NOW,
-		);
-		expect(noProject.ok && noProject.value.runs[0]).not.toHaveProperty(
-			"projectId",
-		);
 	});
 
 	test("updateRunMeta validates and updates optional fields", () => {
 		const state = makeState({
-			runs: [makeRun({ projectId: "p1", dueDate: "2026-12-31" })],
+			runs: [makeRun({ dueDate: "2026-12-31" })],
 		});
 		expect(updateRunMeta(state, "run-1", { name: " ", tags: [] })).toEqual({
 			ok: false,
@@ -414,20 +311,17 @@ describe("runs", () => {
 		});
 		const updated = updateRunMeta(state, "run-1", {
 			name: "  New run ",
-			projectId: "p2",
 			tags: ["A", "a"],
 			dueDate: "2027-01-01",
 		});
 		expect(updated.ok && updated.value.runs[0]).toMatchObject({
 			name: "New run",
-			projectId: "p2",
 			tags: ["a"],
 			dueDate: "2027-01-01",
 		});
 		const cleared = updateRunMeta(state, "run-1", { name: "Run", tags: [] });
 		expect(cleared.ok).toBe(true);
 		if (cleared.ok) {
-			expect(cleared.value.runs[0]).not.toHaveProperty("projectId");
 			expect(cleared.value.runs[0]).not.toHaveProperty("dueDate");
 		}
 	});

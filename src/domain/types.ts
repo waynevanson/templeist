@@ -7,12 +7,6 @@ export type TaskStatus = "todo" | "in_progress" | "done";
 export type ThemePreference = "light" | "dark" | "system";
 export type RunStatus = "active" | "completed";
 
-export interface Project {
-	id: Id;
-	name: string;
-	createdAt: IsoDateTime;
-}
-
 export interface ChecklistItem {
 	id: Id;
 	title: string;
@@ -40,7 +34,6 @@ export interface ChecklistTemplate {
 	id: Id;
 	name: string;
 	description: string;
-	projectId?: Id;
 	items: TemplateItem[];
 	createdAt: IsoDateTime;
 	updatedAt: IsoDateTime;
@@ -51,7 +44,6 @@ export interface Task {
 	title: string;
 	description: string;
 	status: TaskStatus;
-	projectId?: Id;
 	tags: string[];
 	dueDate?: IsoDate;
 	estimateMinutes?: number;
@@ -65,7 +57,6 @@ export interface Task {
 export interface ChecklistRun {
 	id: Id;
 	name: string;
-	projectId?: Id;
 	tags: string[];
 	dueDate?: IsoDate;
 	checklist: Checklist;
@@ -77,7 +68,6 @@ export interface Preferences {
 }
 
 export interface AppData {
-	projects: Project[];
 	templates: ChecklistTemplate[];
 	tasks: Task[];
 	runs: ChecklistRun[];

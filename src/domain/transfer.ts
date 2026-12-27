@@ -55,7 +55,6 @@ export function parseWorkspaceJson(raw: string): Result<AppData> {
 export interface TemplateImportContext {
 	now: string;
 	nextId: () => string;
-	projectIds: Set<string>;
 }
 
 export function parseTemplateJson(
@@ -90,11 +89,5 @@ export function parseTemplateJson(
 		createdAt: context.now,
 		updatedAt: context.now,
 	};
-	if (
-		source.projectId !== undefined &&
-		context.projectIds.has(source.projectId)
-	) {
-		result.projectId = source.projectId;
-	}
 	return ok(result);
 }

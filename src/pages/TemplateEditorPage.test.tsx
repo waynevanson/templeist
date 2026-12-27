@@ -2,7 +2,6 @@ import { fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, test } from "vitest";
 import {
-	change,
 	check,
 	click,
 	input,
@@ -11,17 +10,15 @@ import {
 	storedState,
 	submit,
 } from "../test/app-test-utils";
-import { makeProject, makeState, makeTemplate } from "../test/fixtures";
+import { makeState, makeTemplate } from "../test/fixtures";
 
 function editorState() {
 	return makeState({
-		projects: [makeProject({ id: "proj-1", name: "Home" })],
 		templates: [
 			makeTemplate({
 				id: "tpl-1",
 				name: "Release",
 				description: "Release checklist",
-				projectId: "proj-1",
 			}),
 		],
 	});
@@ -91,8 +88,8 @@ describe("TemplateEditorPage", () => {
 		);
 		expect(getByLabelText("Template name")).toHaveValue("");
 		expect(getByLabelText("Template description")).toHaveValue("");
-		expect(getByLabelText("Template project")).toHaveValue("");
 		expect(itemTitles(container)).toEqual([""]);
+		expect(queryByLabelText("Template project")).not.toBeInTheDocument();
 		expect(queryByLabelText("Template tags")).not.toBeInTheDocument();
 		expect(queryByLabelText("Sequence mode")).not.toBeInTheDocument();
 		expect(queryByLabelText("Repeat this template")).not.toBeInTheDocument();
@@ -108,7 +105,6 @@ describe("TemplateEditorPage", () => {
 		expect(getByRole("alert")).toHaveTextContent("Every item needs a title.");
 
 		input(getByLabelText("Template description"), "New description");
-		change(getByLabelText("Template project"), "proj-1");
 		const firstRow = itemRow(container, "");
 		input(within(firstRow).getByLabelText("Item title"), "First step");
 		input(within(firstRow).getByLabelText("Item description"), "Do it");
@@ -139,7 +135,6 @@ describe("TemplateEditorPage", () => {
 		expect(saved).toMatchObject({
 			name: "Fresh template",
 			description: "New description",
-			projectId: "proj-1",
 			items: [
 				{
 					id: expect.any(String),
@@ -176,14 +171,11 @@ describe("TemplateEditorPage", () => {
 		expect(getByLabelText("Template description")).toHaveValue(
 			"Release checklist",
 		);
-		expect(getByLabelText("Template project")).toHaveValue("proj-1");
 		expect(itemTitles(container)).toEqual(["First", "Second", "Third"]);
 		expect(queryByLabelText("Item estimate")).not.toBeInTheDocument();
 
 		input(getByLabelText("Template name"), "Release v2");
 		input(getByLabelText("Template description"), "Updated description");
-		change(getByLabelText("Template project"), "");
-		change(getByLabelText("Template project"), "proj-1");
 
 		const firstRow = itemRow(container, "First");
 		input(within(firstRow).getByLabelText("Item title"), "First edited");
@@ -279,7 +271,6 @@ describe("TemplateEditorPage", () => {
 		expect(saved).toMatchObject({
 			name: "Release v2",
 			description: "Updated description",
-			projectId: "proj-1",
 		});
 		expect(saved.items.map((item) => item.title)).toEqual([
 			"Third",
