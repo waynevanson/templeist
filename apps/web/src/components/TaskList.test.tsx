@@ -410,7 +410,7 @@ describe("TaskList", () => {
 			within(thirdRow).getByRole("button", {
 				name: "Toggle right join for Third task",
 			}),
-		).toHaveClass("text-sky-600");
+		).toHaveClass("bg-indigo-600", "text-white");
 		const secondRightToggle = within(secondRow).getByRole("button", {
 			name: "Toggle right join for Second task",
 		});
@@ -549,7 +549,7 @@ describe("TaskList", () => {
 			name: "Toggle left join for Second task",
 		});
 		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "true");
-		expect(secondLeftToggle).toHaveClass("text-sky-600");
+		expect(secondLeftToggle).toHaveClass("bg-indigo-600", "text-white");
 		expect(secondLeftToggle).toBeEnabled();
 		const thirdLeftToggle = within(thirdRow).getByRole("button", {
 			name: "Toggle left join for Third task",

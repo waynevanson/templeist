@@ -217,11 +217,10 @@ function TaskRow(props: TaskRowProps) {
 									type="button"
 									class={[
 										COUNT_CELL_CLASS,
-										COUNT_BUTTON_CLASS,
 										{
+											[JOIN_BUTTON_ACTIVE_CLASS]: isJoinSelected(),
+											[COUNT_BUTTON_CLASS]: !isJoinSelected(),
 											"text-slate-500": !isJoinSelected(),
-											"font-medium text-sky-600 dark:text-sky-400":
-												isJoinSelected(),
 										},
 									]}
 									title="Left joins"
@@ -330,11 +329,10 @@ function TaskRow(props: TaskRowProps) {
 									type="button"
 									class={[
 										COUNT_CELL_CLASS,
-										COUNT_BUTTON_CLASS,
 										{
+											[JOIN_BUTTON_ACTIVE_CLASS]: isJoinSelected(),
+											[COUNT_BUTTON_CLASS]: !isJoinSelected(),
 											"text-slate-500": !isJoinSelected(),
-											"font-medium text-sky-600 dark:text-sky-400":
-												isJoinSelected(),
 										},
 									]}
 									title="Right joins"
