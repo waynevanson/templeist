@@ -5,7 +5,14 @@ import type { AppData, TaskStatus } from "./types";
 
 const taskStatusSchema = v.pipe(
 	v.picklist(["todo", "in_progress", "done", "skipped"]),
-	v.transform((status): TaskStatus => (status === "skipped" ? "done" : status)),
+	v.transform(
+		(status): TaskStatus =>
+			status === "skipped"
+				? "done"
+				: status === "in_progress"
+					? "todo"
+					: status,
+	),
 );
 
 const taskSchema = v.object({
@@ -14,7 +21,6 @@ const taskSchema = v.object({
 	notes: v.string(),
 	status: taskStatusSchema,
 	dependsOn: v.optional(v.array(v.string()), []),
-	startedAt: v.optional(v.string()),
 	completedAt: v.optional(v.string()),
 	createdAt: v.string(),
 	updatedAt: v.string(),

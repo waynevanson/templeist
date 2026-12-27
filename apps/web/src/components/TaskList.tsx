@@ -3,7 +3,7 @@ import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
-import StatusButtonGroup from "./StatusButtonGroup";
+import StatusCheckbox from "./StatusCheckbox";
 
 class VerticalAxisModifier extends Modifier<DragDropManager> {
 	apply(operation: DragOperation): { x: number; y: number } {
@@ -347,7 +347,7 @@ function TaskRow(props: TaskRowProps) {
 							</Show>
 						</div>
 						<div class="flex border-l border-slate-300 dark:border-slate-600">
-							<StatusButtonGroup
+							<StatusCheckbox
 								task={props.task}
 								allTasks={props.allTasks}
 								disabled={joinModeActive()}

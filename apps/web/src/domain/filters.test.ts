@@ -25,7 +25,7 @@ describe("filterTasks", () => {
 				id: "t2",
 				title: "Buy milk",
 				notes: "Quarterly shopping",
-				status: "in_progress",
+				status: "todo",
 				createdAt: "2026-01-03T00:00:00.000Z",
 			}),
 			makeTask({
@@ -63,11 +63,11 @@ describe("filterTasks", () => {
 			filterTasks(state, { ...all, query: "extra" }).map((t) => t.id),
 		).toEqual(["t4"]);
 		expect(
-			filterTasks(state, { ...all, status: "in_progress" }).map((t) => t.id),
-		).toEqual(["t2"]);
-		expect(
 			filterTasks(state, { ...all, status: "todo" }).map((t) => t.id),
-		).toEqual(["t1", "t4"]);
+		).toEqual(["t1", "t2", "t4"]);
+		expect(
+			filterTasks(state, { ...all, status: "done" }).map((t) => t.id),
+		).toEqual(["t3"]);
 		expect(filterTasks(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });

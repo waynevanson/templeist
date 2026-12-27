@@ -29,7 +29,7 @@ function centerOf(element: HTMLElement): { x: number; y: number } {
 }
 
 describe("TaskList", () => {
-	test("renders status controls and dispatches status changes", () => {
+	test("renders done checkboxes and dispatches status changes", () => {
 		const tasks: Task[] = [
 			makeTask({ id: "ready", title: "Ready task" }),
 			makeTask({ id: "locked", title: "Locked task", dependsOn: ["ready"] }),
@@ -38,7 +38,6 @@ describe("TaskList", () => {
 				title: "Unlocked task",
 				dependsOn: ["done"],
 			}),
-			makeTask({ id: "active", title: "Active task", status: "in_progress" }),
 			makeTask({ id: "done", title: "Done task", status: "done" }),
 		];
 		const onStatusChange = vi.fn();
@@ -64,81 +63,37 @@ describe("TaskList", () => {
 		).toHaveAttribute("href", "/tasks/ready");
 		fireEvent.click(cardFor(readyRow));
 		expect(onJoinClick).not.toHaveBeenCalled();
-		const readyGroup = within(readyRow).getByRole("group", { name: "Status" });
-		expect(
-			within(readyGroup).getByRole("button", { name: "Ready" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(readyGroup).getByRole("button", { name: "Started" }),
-		).toBeEnabled();
-		expect(
-			within(readyGroup).getByRole("button", { name: "Completed" }),
-		).toBeEnabled();
-		fireEvent.click(
-			within(readyGroup).getByRole("button", { name: "Started" }),
-		);
-		fireEvent.click(
-			within(readyGroup).getByRole("button", { name: "Completed" }),
-		);
-		expect(onStatusChange.mock.calls).toEqual([
-			["ready", "in_progress"],
-			["ready", "done"],
-		]);
+		const readyCheckbox = within(readyRow).getByRole("checkbox", {
+			name: "Done",
+		});
+		expect(readyCheckbox).toHaveAttribute("aria-checked", "false");
+		expect(readyCheckbox).toBeEnabled();
+		fireEvent.click(readyCheckbox);
+		expect(onStatusChange.mock.calls).toEqual([["ready", "done"]]);
 
 		const lockedRow = rowFor(container, "Locked task");
-		const lockedGroup = within(lockedRow).getByRole("group", {
-			name: "Status",
+		const lockedCheckbox = within(lockedRow).getByRole("checkbox", {
+			name: "Done",
 		});
-		expect(
-			within(lockedGroup).getByRole("button", { name: "Ready" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(lockedGroup).getByRole("button", { name: "Started" }),
-		).toBeDisabled();
-		expect(
-			within(lockedGroup).getByRole("button", { name: "Completed" }),
-		).toBeDisabled();
+		expect(lockedCheckbox).toHaveAttribute("aria-checked", "false");
+		expect(lockedCheckbox).toBeDisabled();
 
 		const unlockedRow = rowFor(container, "Unlocked task");
-		const unlockedGroup = within(unlockedRow).getByRole("group", {
-			name: "Status",
+		const unlockedCheckbox = within(unlockedRow).getByRole("checkbox", {
+			name: "Done",
 		});
-		expect(
-			within(unlockedGroup).getByRole("button", { name: "Started" }),
-		).toBeEnabled();
-		expect(
-			within(unlockedGroup).getByRole("button", { name: "Completed" }),
-		).toBeEnabled();
-
-		const activeRow = rowFor(container, "Active task");
-		const activeGroup = within(activeRow).getByRole("group", {
-			name: "Status",
-		});
-		expect(
-			within(activeGroup).getByRole("button", { name: "Started" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(activeGroup).getByRole("button", { name: "Ready" }),
-		).toBeEnabled();
-		expect(
-			within(activeGroup).getByRole("button", { name: "Completed" }),
-		).toBeEnabled();
-		fireEvent.click(
-			within(activeGroup).getByRole("button", { name: "Completed" }),
-		);
-		expect(onStatusChange.mock.calls.slice(2)).toEqual([["active", "done"]]);
+		expect(unlockedCheckbox).toBeEnabled();
+		fireEvent.click(unlockedCheckbox);
+		expect(onStatusChange.mock.calls.slice(1)).toEqual([["unlocked", "done"]]);
 
 		const doneRow = rowFor(container, "Done task");
-		const doneGroup = within(doneRow).getByRole("group", { name: "Status" });
-		expect(
-			within(doneGroup).getByRole("button", { name: "Completed" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(doneGroup).getByRole("button", { name: "Ready" }),
-		).toBeEnabled();
-		expect(
-			within(doneGroup).getByRole("button", { name: "Started" }),
-		).toBeEnabled();
+		const doneCheckbox = within(doneRow).getByRole("checkbox", {
+			name: "Done",
+		});
+		expect(doneCheckbox).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox).toBeEnabled();
+		fireEvent.click(doneCheckbox);
+		expect(onStatusChange.mock.calls.slice(2)).toEqual([["done", "todo"]]);
 	});
 
 	test("reorders tasks via drag handles", async () => {
@@ -425,7 +380,7 @@ describe("TaskList", () => {
 			within(firstRow).getByRole("link", { name: "First task" }),
 		).toHaveAttribute("tabindex", "-1");
 		expect(
-			within(firstRow).getByRole("button", { name: "Ready" }),
+			within(firstRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
 		expect(
 			within(firstRow).getByRole("button", { name: "Right join First task" }),
@@ -438,7 +393,7 @@ describe("TaskList", () => {
 			within(secondRow).getByRole("link", { name: "Second task" }),
 		).toHaveAttribute("tabindex", "-1");
 		expect(
-			within(secondRow).getByRole("button", { name: "Ready" }),
+			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Right join Second task" }),
@@ -585,7 +540,7 @@ describe("TaskList", () => {
 			within(secondRow).getByRole("link", { name: "Second task" }),
 		).toHaveAttribute("aria-disabled", "true");
 		expect(
-			within(secondRow).getByRole("button", { name: "Ready" }),
+			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Left join Second task" }),
@@ -632,7 +587,7 @@ describe("TaskList", () => {
 		const row = rowFor(container, "First task");
 		expect(cardFor(row)).not.toHaveClass("ring-sky-400");
 		expect(within(row).getByLabelText("Drag First task")).toBeDisabled();
-		expect(within(row).getByRole("button", { name: "Ready" })).toBeDisabled();
+		expect(within(row).getByRole("checkbox", { name: "Done" })).toBeDisabled();
 		expect(
 			within(row).getByRole("button", { name: "Left join First task" }),
 		).toBeDisabled();

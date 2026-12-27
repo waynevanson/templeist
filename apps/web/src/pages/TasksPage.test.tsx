@@ -27,7 +27,6 @@ function tasksState() {
 				id: "task-2",
 				title: "Active task",
 				notes: "Call supplier",
-				status: "in_progress",
 			}),
 			makeTask({
 				id: "task-3",
@@ -86,57 +85,30 @@ describe("TasksPage", () => {
 			"href",
 			"/tasks/task-5",
 		);
-		expect(
-			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Ready",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Ready",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Active task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Done task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toBeDisabled();
-		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toBeDisabled();
-
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Completed",
-			}),
+		const doneCheckbox = (title: string) =>
+			within(rowFor(container, title)).getByRole("checkbox", {
+				name: "Done",
+			});
+		expect(doneCheckbox("Another task")).toHaveAttribute(
+			"aria-checked",
+			"false",
 		);
-		expect(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toBeEnabled();
-		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toBeEnabled();
+		expect(doneCheckbox("Another task")).toBeEnabled();
+		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "false");
+		expect(doneCheckbox("Active task")).toHaveAttribute(
+			"aria-checked",
+			"false",
+		);
+		expect(doneCheckbox("Done task")).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox("Blocked task")).toHaveAttribute(
+			"aria-checked",
+			"false",
+		);
+		expect(doneCheckbox("Blocked task")).toBeDisabled();
+
+		click(doneCheckbox("First task"));
+		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox("Blocked task")).toBeEnabled();
 
 		const linkNames = () =>
 			Array.from(
@@ -156,8 +128,12 @@ describe("TasksPage", () => {
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
 		expect(linkNames()).toEqual(["First task", "Done task"]);
-		change(statusFilter, "in_progress");
-		expect(linkNames()).toEqual(["Active task"]);
+		change(statusFilter, "todo");
+		expect(linkNames()).toEqual([
+			"Active task",
+			"Blocked task",
+			"Another task",
+		]);
 		change(statusFilter, "all");
 		expect(linkNames()).toHaveLength(5);
 
@@ -403,46 +379,33 @@ describe("TasksPage", () => {
 			within(container).getByLabelText("Search tasks").parentElement,
 		);
 
-		click(getByRole("button", { name: "Set Started" }));
-		expect(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-
-		click(getByRole("button", { name: "Set Ready" }));
-		expect(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Ready",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Ready",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
+		const doneCheckbox = (title: string) =>
+			within(rowFor(container, title)).getByRole("checkbox", {
+				name: "Done",
+			});
 
 		click(getByRole("button", { name: "Set Completed" }));
-		expect(
-			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Completed",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Started",
-			}),
-		).toBeEnabled();
+		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox("Another task")).toHaveAttribute(
+			"aria-checked",
+			"true",
+		);
+		expect(doneCheckbox("Blocked task")).toBeEnabled();
+
+		click(getByRole("button", { name: "Set Ready" }));
+		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "false");
+		expect(doneCheckbox("Another task")).toHaveAttribute(
+			"aria-checked",
+			"false",
+		);
+		expect(doneCheckbox("Blocked task")).toBeDisabled();
+
+		click(getByRole("button", { name: "Set Completed" }));
+		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox("Another task")).toHaveAttribute(
+			"aria-checked",
+			"true",
+		);
 
 		check(
 			within(rowFor(container, "First task")).getByLabelText(
@@ -480,13 +443,13 @@ describe("TasksPage", () => {
 			),
 			true,
 		);
-		click(getByRole("button", { name: "Set Started" }));
+		click(getByRole("button", { name: "Set Completed" }));
 		expect(getByRole("alert")).toHaveTextContent("Task is locked.");
 		expect(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Ready",
+			within(rowFor(container, "Blocked task")).getByRole("checkbox", {
+				name: "Done",
 			}),
-		).toHaveAttribute("aria-pressed", "true");
+		).toHaveAttribute("aria-checked", "false");
 
 		click(getByRole("button", { name: "Set Ready" }));
 		expect(queryByRole("alert")).not.toBeInTheDocument();

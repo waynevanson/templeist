@@ -1,7 +1,7 @@
 export type Id = string;
 export type IsoDateTime = string;
 
-export type TaskStatus = "todo" | "in_progress" | "done";
+export type TaskStatus = "todo" | "done";
 export type ThemePreference = "light" | "dark" | "system";
 
 export interface Task {
@@ -10,7 +10,6 @@ export interface Task {
 	notes: string;
 	status: TaskStatus;
 	dependsOn: Id[];
-	startedAt?: IsoDateTime;
 	completedAt?: IsoDateTime;
 	createdAt: IsoDateTime;
 	updatedAt: IsoDateTime;

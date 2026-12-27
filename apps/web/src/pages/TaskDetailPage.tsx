@@ -1,7 +1,7 @@
 import { useNavigate } from "@solidjs/router";
 import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
-import StatusButtonGroup from "../components/StatusButtonGroup";
+import StatusCheckbox from "../components/StatusCheckbox";
 import { matchesQuery } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
@@ -79,7 +79,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-				<StatusButtonGroup
+				<StatusCheckbox
 					task={task()}
 					allTasks={app.state().tasks}
 					onStatusChange={(status) =>

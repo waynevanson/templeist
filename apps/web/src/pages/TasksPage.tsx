@@ -1,6 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { StatusIcon } from "../components/StatusButtonGroup";
+import { StatusIcon } from "../components/StatusCheckbox";
 import TaskList, {
 	type JoinMode,
 	type JoinSelection,
@@ -175,7 +175,6 @@ export default function TasksPage() {
 				>
 					<option value="all">All statuses</option>
 					<option value="todo">Ready</option>
-					<option value="in_progress">Started</option>
 					<option value="done">Completed</option>
 				</select>
 				<Show when={selectedIds().length > 0}>
@@ -196,15 +195,7 @@ export default function TasksPage() {
 						>
 							<StatusIcon status="todo" />
 						</button>
-						<button
-							type="button"
-							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-							aria-label="Set Started"
-							title="Set Started"
-							onClick={() => setSelectedStatus("in_progress")}
-						>
-							<StatusIcon status="in_progress" />
-						</button>
+
 						<button
 							type="button"
 							class="inline-flex aspect-square h-7 w-7 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"

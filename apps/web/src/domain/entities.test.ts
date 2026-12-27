@@ -56,7 +56,6 @@ describe("isTerminalStatus and dependenciesDone", () => {
 	test("identifies terminal statuses", () => {
 		expect(isTerminalStatus("done")).toBe(true);
 		expect(isTerminalStatus("todo")).toBe(false);
-		expect(isTerminalStatus("in_progress")).toBe(false);
 	});
 
 	test("reports whether every dependency is done", () => {
@@ -220,110 +219,38 @@ describe("setTaskStatus", () => {
 				makeTask({ id: "a" }),
 				makeTask({ id: "b", dependsOn: ["a"] }),
 				makeTask({ id: "done", status: "done", completedAt: NOW }),
-				makeTask({ id: "active", status: "in_progress", startedAt: NOW }),
 			],
 		});
 	}
 
-	test("moves tasks between ready, started, and completed", () => {
+	test("completes and reopens tasks", () => {
 		const state = sample();
-		const started = setTaskStatus(
-			state,
-			{ taskId: "a", status: "in_progress" },
-			NOW,
-		);
-		expect(started.ok).toBe(true);
-		if (!started.ok) return;
-		expect(started.value.tasks[0]).toMatchObject({
-			status: "in_progress",
-			startedAt: NOW,
-			updatedAt: NOW,
-		});
-		expect(started.value.tasks[1]).toBe(state.tasks[1]);
-
 		const completed = setTaskStatus(
-			started.value,
+			state,
 			{ taskId: "a", status: "done" },
 			NOW,
 		);
 		expect(completed.ok).toBe(true);
-		if (completed.ok) {
-			expect(completed.value.tasks[0]).toMatchObject({
-				status: "done",
-				completedAt: NOW,
-			});
-			expect(completed.value.tasks[0]).not.toHaveProperty("startedAt");
-		}
+		if (!completed.ok) return;
+		expect(completed.value.tasks[0]).toMatchObject({
+			status: "done",
+			completedAt: NOW,
+			updatedAt: NOW,
+		});
+		expect(completed.value.tasks[1]).toBe(state.tasks[1]);
 
-		const directComplete = setTaskStatus(
-			state,
-			{ taskId: "a", status: "done" },
-			NOW,
-		);
-		expect(directComplete.ok).toBe(true);
-		if (directComplete.ok) {
-			expect(directComplete.value.tasks[0]).toMatchObject({
-				status: "done",
-				completedAt: NOW,
-			});
-			expect(directComplete.value.tasks[0]).not.toHaveProperty("startedAt");
-		}
-
-		const completedActive = setTaskStatus(
-			state,
-			{ taskId: "active", status: "done" },
-			NOW,
-		);
-		expect(completedActive.ok).toBe(true);
-		if (completedActive.ok) {
-			expect(completedActive.value.tasks[3]).toMatchObject({
-				status: "done",
-				completedAt: NOW,
-			});
-			expect(completedActive.value.tasks[3]).not.toHaveProperty("startedAt");
-		}
-
-		const restarted = setTaskStatus(
-			state,
-			{ taskId: "done", status: "in_progress" },
-			NOW,
-		);
-		expect(restarted.ok).toBe(true);
-		if (restarted.ok) {
-			expect(restarted.value.tasks[2]).toMatchObject({
-				status: "in_progress",
-				startedAt: NOW,
-				updatedAt: NOW,
-			});
-			expect(restarted.value.tasks[2]).not.toHaveProperty("completedAt");
-		}
-
-		const resetDone = setTaskStatus(
+		const reopened = setTaskStatus(
 			state,
 			{ taskId: "done", status: "todo" },
 			NOW,
 		);
-		expect(resetDone.ok).toBe(true);
-		if (resetDone.ok) {
-			expect(resetDone.value.tasks[2]).toMatchObject({
+		expect(reopened.ok).toBe(true);
+		if (reopened.ok) {
+			expect(reopened.value.tasks[2]).toMatchObject({
 				status: "todo",
 				updatedAt: NOW,
 			});
-			expect(resetDone.value.tasks[2]).not.toHaveProperty("completedAt");
-		}
-
-		const resetActive = setTaskStatus(
-			state,
-			{ taskId: "active", status: "todo" },
-			NOW,
-		);
-		expect(resetActive.ok).toBe(true);
-		if (resetActive.ok) {
-			expect(resetActive.value.tasks[3]).toMatchObject({
-				status: "todo",
-				updatedAt: NOW,
-			});
-			expect(resetActive.value.tasks[3]).not.toHaveProperty("startedAt");
+			expect(reopened.value.tasks[2]).not.toHaveProperty("completedAt");
 		}
 
 		const unlocked = setTaskStatus(
@@ -333,36 +260,10 @@ describe("setTaskStatus", () => {
 					makeTask({ id: "next", dependsOn: ["dep"] }),
 				],
 			}),
-			{ taskId: "next", status: "in_progress" },
+			{ taskId: "next", status: "done" },
 			NOW,
 		);
 		expect(unlocked.ok).toBe(true);
-	});
-
-	test("allows completing a started task even when a dependency reopens", () => {
-		const state = makeState({
-			tasks: [
-				makeTask({ id: "dep" }),
-				makeTask({
-					id: "active",
-					status: "in_progress",
-					dependsOn: ["dep"],
-					startedAt: NOW,
-				}),
-			],
-		});
-		const result = setTaskStatus(
-			state,
-			{ taskId: "active", status: "done" },
-			NOW,
-		);
-		expect(result.ok).toBe(true);
-		if (result.ok) {
-			expect(result.value.tasks[1]).toMatchObject({
-				status: "done",
-				completedAt: NOW,
-			});
-		}
 	});
 
 	test("reselecting the current status is a no-op", () => {
@@ -370,13 +271,13 @@ describe("setTaskStatus", () => {
 		const same = setTaskStatus(state, { taskId: "a", status: "todo" }, NOW);
 		expect(same.ok).toBe(true);
 		if (same.ok) expect(same.value).toBe(state);
-		const sameActive = setTaskStatus(
+		const sameDone = setTaskStatus(
 			state,
-			{ taskId: "active", status: "in_progress" },
+			{ taskId: "done", status: "done" },
 			NOW,
 		);
-		expect(sameActive.ok).toBe(true);
-		if (sameActive.ok) expect(sameActive.value).toBe(state);
+		expect(sameDone.ok).toBe(true);
+		if (sameDone.ok) expect(sameDone.value).toBe(state);
 	});
 
 	test("rejects missing and locked tasks", () => {
@@ -384,9 +285,6 @@ describe("setTaskStatus", () => {
 		expect(
 			setTaskStatus(state, { taskId: "missing", status: "done" }, NOW),
 		).toEqual({ ok: false, error: "Task not found." });
-		expect(
-			setTaskStatus(state, { taskId: "b", status: "in_progress" }, NOW),
-		).toEqual({ ok: false, error: "Task is locked." });
 		expect(setTaskStatus(state, { taskId: "b", status: "done" }, NOW)).toEqual({
 			ok: false,
 			error: "Task is locked.",
@@ -420,9 +318,10 @@ describe("setTasksStatus", () => {
 			ok: false,
 			error: "Task not found.",
 		});
-		expect(
-			setTasksStatus(state, ["a", "blocked"], "in_progress", LATER),
-		).toEqual({ ok: false, error: "Task is locked." });
+		expect(setTasksStatus(state, ["blocked", "a"], "done", LATER)).toEqual({
+			ok: false,
+			error: "Task is locked.",
+		});
 	});
 });
 

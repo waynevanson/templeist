@@ -77,16 +77,9 @@ describe("TaskDetailPage", () => {
 			expect(queryByLabelText(label)).not.toBeInTheDocument();
 		}
 
-		const group = getByRole("group", { name: "Status" });
-		expect(
-			within(group).getByRole("button", { name: "Ready" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(group).getByRole("button", { name: "Started" }),
-		).toBeEnabled();
-		expect(
-			within(group).getByRole("button", { name: "Completed" }),
-		).toBeEnabled();
+		const doneCheckbox = getByRole("checkbox", { name: "Done" });
+		expect(doneCheckbox).toHaveAttribute("aria-checked", "false");
+		expect(doneCheckbox).toBeEnabled();
 
 		expect(getByRole("checkbox", { name: "Bare task" })).not.toBeChecked();
 		expect(getByRole("checkbox", { name: "Blocked task" })).not.toBeChecked();
@@ -100,7 +93,15 @@ describe("TaskDetailPage", () => {
 			queryByRole("checkbox", { name: "Blocked task" }),
 		).not.toBeInTheDocument();
 		input(search, "nothing matches");
-		expect(queryByRole("checkbox")).not.toBeInTheDocument();
+		expect(
+			queryByRole("checkbox", { name: "Bare task" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("checkbox", { name: "Blocked task" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("checkbox", { name: "Other task" }),
+		).not.toBeInTheDocument();
 		expect(getByText("No tasks match.")).toBeInTheDocument();
 		input(search, "");
 		expect(getByRole("checkbox", { name: "Other task" })).toBeInTheDocument();
@@ -115,14 +116,9 @@ describe("TaskDetailPage", () => {
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task notes")).toHaveValue("");
 
-		const group = getByRole("group", { name: "Status" });
-		expect(
-			within(group).getByRole("button", { name: "Completed" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(within(group).getByRole("button", { name: "Ready" })).toBeEnabled();
-		expect(
-			within(group).getByRole("button", { name: "Started" }),
-		).toBeEnabled();
+		const doneCheckbox = getByRole("checkbox", { name: "Done" });
+		expect(doneCheckbox).toHaveAttribute("aria-checked", "true");
+		expect(doneCheckbox).toBeEnabled();
 		expect(getByRole("link", { name: "Back to tasks" })).toHaveAttribute(
 			"href",
 			"/tasks",
@@ -135,45 +131,30 @@ describe("TaskDetailPage", () => {
 			state: detailState(),
 		});
 		expect(getByRole("checkbox", { name: "Full task" })).toBeChecked();
-		const group = getByRole("group", { name: "Status" });
-		expect(
-			within(group).getByRole("button", { name: "Ready" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(group).getByRole("button", { name: "Started" }),
-		).toBeDisabled();
-		expect(
-			within(group).getByRole("button", { name: "Completed" }),
-		).toBeDisabled();
+		const doneCheckbox = getByRole("checkbox", { name: "Done" });
+		expect(doneCheckbox).toHaveAttribute("aria-checked", "false");
+		expect(doneCheckbox).toBeDisabled();
 	});
 
-	test("moves a task through ready, started, and completed", () => {
+	test("toggles done state", () => {
 		const { getByRole } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
 		});
-		const group = getByRole("group", { name: "Status" });
+		const doneCheckbox = () => getByRole("checkbox", { name: "Done" });
+		expect(doneCheckbox()).toHaveAttribute("aria-checked", "false");
 
-		click(within(group).getByRole("button", { name: "Started" }));
-		expect(
-			within(group).getByRole("button", { name: "Started" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(group).getByRole("button", { name: "Completed" }),
-		).toHaveAttribute("aria-pressed", "false");
+		click(doneCheckbox());
+		expect(doneCheckbox()).toHaveAttribute("aria-checked", "true");
 
-		click(within(group).getByRole("button", { name: "Completed" }));
-		expect(
-			within(group).getByRole("button", { name: "Completed" }),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(group).getByRole("button", { name: "Started" }),
-		).toHaveAttribute("aria-pressed", "false");
+		click(doneCheckbox());
+		expect(doneCheckbox()).toHaveAttribute("aria-checked", "false");
 
-		click(within(group).getByRole("button", { name: "Ready" }));
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
 		expect(
-			within(group).getByRole("button", { name: "Ready" }),
-		).toHaveAttribute("aria-pressed", "true");
+			storedState()!.tasks.find((task) => task.id === "task-1"),
+		).toMatchObject({ status: "todo" });
 	});
 
 	test("saves title, notes, and dependencies with validation", () => {

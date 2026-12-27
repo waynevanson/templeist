@@ -135,41 +135,12 @@ export function setTaskStatus(
 	if (index < 0) return err("Task not found.");
 	const task = state.tasks[index]!;
 	if (task.status === update.status) return ok(state);
-	if (update.status !== "todo") {
-		const unlocked = dependenciesDone(state.tasks, task);
-		if (update.status === "in_progress" && !unlocked) {
-			return err("Task is locked.");
-		}
-		if (
-			update.status === "done" &&
-			task.status !== "in_progress" &&
-			!unlocked
-		) {
-			return err("Task is locked.");
-		}
+	if (update.status === "done" && !dependenciesDone(state.tasks, task)) {
+		return err("Task is locked.");
 	}
-	let next: Task;
-	if (update.status === "todo") {
-		next = { ...task, status: update.status, updatedAt: now };
-		delete next.startedAt;
-		delete next.completedAt;
-	} else if (update.status === "in_progress") {
-		next = {
-			...task,
-			status: update.status,
-			startedAt: now,
-			updatedAt: now,
-		};
-		delete next.completedAt;
-	} else {
-		next = {
-			...task,
-			status: update.status,
-			completedAt: now,
-			updatedAt: now,
-		};
-		delete next.startedAt;
-	}
+	const next: Task = { ...task, status: update.status, updatedAt: now };
+	if (update.status === "done") next.completedAt = now;
+	else delete next.completedAt;
 	const tasks = [...state.tasks];
 	tasks[index] = next;
 	return ok({ ...state, tasks });

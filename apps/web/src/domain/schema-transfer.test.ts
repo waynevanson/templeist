@@ -15,8 +15,7 @@ function richState(): AppData {
 				id: "task-1",
 				title: "Parent",
 				notes: "Some notes",
-				status: "in_progress",
-				startedAt: NOW,
+				status: "todo",
 				createdAt: NOW,
 				updatedAt: NOW,
 			}),
@@ -74,6 +73,36 @@ describe("schema parsing", () => {
 						id: "task-1",
 						title: "Legacy skipped",
 						status: "done",
+					}),
+				],
+			}),
+		});
+	});
+
+	test("maps legacy in_progress tasks to todo and drops startedAt", () => {
+		const parsed = parseAppData({
+			tasks: [
+				{
+					id: "task-1",
+					title: "Legacy active",
+					notes: "",
+					status: "in_progress",
+					startedAt: NOW,
+					dependsOn: [],
+					createdAt: NOW,
+					updatedAt: NOW,
+				},
+			],
+			preferences: { theme: "system" },
+		});
+		expect(parsed).toEqual({
+			ok: true,
+			value: makeState({
+				tasks: [
+					makeTask({
+						id: "task-1",
+						title: "Legacy active",
+						status: "todo",
 					}),
 				],
 			}),
