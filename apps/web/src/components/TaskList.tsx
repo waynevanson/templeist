@@ -41,10 +41,12 @@ interface TaskRowProps {
 	animated: boolean;
 }
 
-const JOIN_BUTTON_ACTIVE_CLASS =
-	"inline-flex items-center justify-center bg-indigo-600 px-3 py-3 text-xs text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
+const JOIN_BUTTON_ACTIVE_CLASS =
+	"bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800";
+const JOIN_BUTTON_IDLE_CLASS =
+	"hover:bg-slate-100 active:bg-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -100,15 +102,17 @@ function TaskRow(props: TaskRowProps) {
 			class="-mt-px first:mt-0"
 		>
 			<div
-				class={`border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
-					props.animated ? "transition-transform duration-150" : ""
-				} ${props.hidden ? "invisible" : ""} ${
-					isJoinSource() ? "ring-2 ring-inset ring-indigo-500" : ""
-				} ${
-					canJoin()
-						? "cursor-pointer transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700"
-						: ""
-				} ${isJoinSelected() ? "ring-2 ring-inset ring-sky-400" : ""}`}
+				class={[
+					"border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
+					{
+						"transition-transform duration-150": props.animated,
+						invisible: props.hidden,
+						"ring-2 ring-inset ring-indigo-500": isJoinSource(),
+						"cursor-pointer transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700":
+							canJoin(),
+						"ring-2 ring-inset ring-sky-400": isJoinSelected(),
+					},
+				]}
 				style={
 					props.offset === 0
 						? undefined
@@ -164,11 +168,13 @@ function TaskRow(props: TaskRowProps) {
 							</span>
 							<button
 								type="button"
-								class={
-									isLeftJoinSource()
-										? JOIN_BUTTON_ACTIVE_CLASS
-										: JOIN_BUTTON_CLASS
-								}
+								class={[
+									JOIN_BUTTON_CLASS,
+									{
+										[JOIN_BUTTON_ACTIVE_CLASS]: isLeftJoinSource(),
+										[JOIN_BUTTON_IDLE_CLASS]: !isLeftJoinSource(),
+									},
+								]}
 								aria-label={`Left join ${props.task.title}`}
 								aria-pressed={isLeftJoinSource() ? "true" : "false"}
 								title="Left join"
@@ -192,11 +198,13 @@ function TaskRow(props: TaskRowProps) {
 							</button>
 							<button
 								type="button"
-								class={
-									isRightJoinSource()
-										? JOIN_BUTTON_ACTIVE_CLASS
-										: JOIN_BUTTON_CLASS
-								}
+								class={[
+									JOIN_BUTTON_CLASS,
+									{
+										[JOIN_BUTTON_ACTIVE_CLASS]: isRightJoinSource(),
+										[JOIN_BUTTON_IDLE_CLASS]: !isRightJoinSource(),
+									},
+								]}
 								aria-label={`Right join ${props.task.title}`}
 								aria-pressed={isRightJoinSource() ? "true" : "false"}
 								title="Right join"

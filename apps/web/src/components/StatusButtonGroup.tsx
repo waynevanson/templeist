@@ -8,6 +8,13 @@ const STATUS_BUTTONS: Array<{ status: TaskStatus; label: string }> = [
 	{ status: "done", label: "Completed" },
 ];
 
+const STATUS_BUTTON_CLASS =
+	"inline-flex items-center justify-center px-3 py-3 text-xs transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300";
+const STATUS_BUTTON_ACTIVE_CLASS =
+	"bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800";
+const STATUS_BUTTON_IDLE_CLASS =
+	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 disabled:opacity-40 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
+
 export interface StatusButtonGroupProps {
 	task: Task;
 	allTasks: Task[];
@@ -35,11 +42,13 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 					return (
 						<button
 							type="button"
-							class={
-								active()
-									? "inline-flex items-center justify-center bg-sky-600 px-3 py-3 text-xs text-white transition-colors hover:bg-sky-700 active:bg-sky-800 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:focus-visible:ring-sky-300"
-									: "inline-flex items-center justify-center px-3 py-3 text-xs transition-colors enabled:hover:bg-slate-100 enabled:active:bg-slate-200 disabled:opacity-40 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-							}
+							class={[
+								STATUS_BUTTON_CLASS,
+								{
+									[STATUS_BUTTON_ACTIVE_CLASS]: active(),
+									[STATUS_BUTTON_IDLE_CLASS]: !active(),
+								},
+							]}
 							aria-pressed={active() ? "true" : "false"}
 							disabled={disabled()}
 							onClick={() => props.onStatusChange(option.status)}
