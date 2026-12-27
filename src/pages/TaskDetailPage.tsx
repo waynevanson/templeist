@@ -1,12 +1,9 @@
 import { useNavigate } from "@solidjs/router";
 import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
-import TaskList from "../components/TaskList";
 import { ok } from "../domain/result";
 import {
-	addTask,
 	applyTaskAction,
-	buildTask,
 	deleteTask,
 	deriveAvailability,
 	type TaskActionType,
@@ -40,8 +37,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 		...initial.dependsOn,
 	]);
 	const [formError, setFormError] = createSignal("");
-	const [newItemTitle, setNewItemTitle] = createSignal("");
-	const [itemError, setItemError] = createSignal("");
 	const [confirmDelete, setConfirmDelete] = createSignal(false);
 
 	const availability = () => deriveAvailability(app.state().tasks);
@@ -55,18 +50,8 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				: "Locked"
 			: STATUS_LABEL[task().status];
 
-	const siblings = () =>
-		app
-			.state()
-			.tasks.filter(
-				(candidate) =>
-					candidate.id !== props.taskId &&
-					candidate.parentId === task().parentId,
-			);
-	const children = () =>
-		app
-			.state()
-			.tasks.filter((candidate) => candidate.parentId === props.taskId);
+	const otherTasks = () =>
+		app.state().tasks.filter((candidate) => candidate.id !== props.taskId);
 
 	const toggleDependency = (dependencyId: string, checked: boolean) => {
 		setDependsOn((previous) =>
@@ -94,26 +79,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 		app.apply((state, ctx) =>
 			applyTaskAction(state, { type, taskId }, ctx.now),
 		);
-	};
-
-	const addItem = (event: Event) => {
-		event.preventDefault();
-		const result = app.apply((state, ctx) =>
-			addTask(
-				state,
-				buildTask(
-					{ title: newItemTitle(), notes: "", parentId: props.taskId },
-					ctx.now,
-					ctx.nextId(),
-				),
-			),
-		);
-		if (result.ok) {
-			setNewItemTitle("");
-			setItemError("");
-		} else {
-			setItemError(result.error);
-		}
 	};
 
 	const remove = () => {
@@ -183,7 +148,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				</label>
 				<fieldset class="flex flex-wrap gap-3 text-xs">
 					<legend class="text-slate-500">Depends on</legend>
-					<For each={siblings()}>
+					<For each={otherTasks()}>
 						{(other) => (
 							<label class="flex items-center gap-1">
 								<input
@@ -211,40 +176,6 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				</Show>
 			</form>
 
-			<div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-				<h2 class="font-semibold">Steps</h2>
-				<Show
-					when={children().length > 0}
-					fallback={<p class="text-sm text-slate-500">No steps yet.</p>}
-				>
-					<TaskList
-						tasks={children()}
-						allTasks={app.state().tasks}
-						onAction={act}
-					/>
-				</Show>
-				<form class="flex flex-wrap gap-2" onSubmit={addItem}>
-					<input
-						class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900"
-						aria-label="New step title"
-						placeholder="Add a step"
-						value={newItemTitle()}
-						onInput={(event) => setNewItemTitle(event.currentTarget.value)}
-					/>
-					<button
-						type="submit"
-						class="rounded-md border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
-					>
-						Add step
-					</button>
-				</form>
-				<Show when={itemError() !== ""}>
-					<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
-						{itemError()}
-					</p>
-				</Show>
-			</div>
-
 			<div class="space-y-2">
 				<button
 					type="button"
@@ -256,7 +187,7 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				<Show when={confirmDelete()}>
 					<ConfirmDialog
 						title="Delete task"
-						message="This removes the task and its steps."
+						message="This removes the task."
 						confirmLabel="Delete task"
 						onCancel={() => setConfirmDelete(false)}
 						onConfirm={remove}

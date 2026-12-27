@@ -73,9 +73,8 @@ describe("filterTasks", () => {
 				createdAt: "2026-01-01T00:00:00.000Z",
 			}),
 			makeTask({
-				id: "child",
-				title: "Step child",
-				parentId: "t1",
+				id: "t4",
+				title: "Extra task",
 				createdAt: "2026-01-04T00:00:00.000Z",
 			}),
 		],
@@ -84,7 +83,7 @@ describe("filterTasks", () => {
 
 	test("returns all tasks sorted when unfiltered", () => {
 		expect(filterTasks(state, all).map((t) => t.id)).toEqual([
-			"child",
+			"t4",
 			"t1",
 			"t2",
 			"t3",
@@ -99,14 +98,14 @@ describe("filterTasks", () => {
 			filterTasks(state, { ...all, query: "quarterly" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
-			filterTasks(state, { ...all, query: "step" }).map((t) => t.id),
-		).toEqual(["child"]);
+			filterTasks(state, { ...all, query: "extra" }).map((t) => t.id),
+		).toEqual(["t4"]);
 		expect(
 			filterTasks(state, { ...all, status: "in_progress" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, status: "todo" }).map((t) => t.id),
-		).toEqual(["child", "t1"]);
+		).toEqual(["t4", "t1"]);
 		expect(filterTasks(state, { ...all, query: "missing" })).toEqual([]);
 	});
 });

@@ -9,7 +9,6 @@ export interface Task {
 	title: string;
 	notes: string;
 	status: TaskStatus;
-	parentId?: Id;
 	dependsOn: Id[];
 	startedAt?: IsoDateTime;
 	completedAt?: IsoDateTime;

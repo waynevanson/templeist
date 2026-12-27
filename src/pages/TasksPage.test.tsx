@@ -42,9 +42,8 @@ function tasksState() {
 				dependsOn: ["task-1"],
 			}),
 			makeTask({
-				id: "child-1",
-				title: "Child item",
-				parentId: "task-1",
+				id: "task-6",
+				title: "Another task",
 			}),
 		],
 	});
@@ -84,11 +83,11 @@ describe("TasksPage", () => {
 				state: tasksState(),
 			});
 
-		expect(getByRole("link", { name: "Child item" })).toHaveAttribute(
+		expect(getByRole("link", { name: "Another task" })).toHaveAttribute(
 			"href",
-			"/tasks/child-1",
+			"/tasks/task-6",
 		);
-		expect(rowFor(container, "Child item")).toHaveTextContent("Ready");
+		expect(rowFor(container, "Another task")).toHaveTextContent("Ready");
 		expect(rowFor(container, "First task")).toHaveTextContent("Ready");
 		expect(rowFor(container, "Active task")).toHaveTextContent("In progress");
 		expect(rowFor(container, "Done task")).toHaveTextContent("Done");
@@ -118,8 +117,8 @@ describe("TasksPage", () => {
 		expect(linkNames()).toEqual(["Active task"]);
 		input(search, "First");
 		expect(linkNames()).toEqual(["First task"]);
-		input(search, "child");
-		expect(linkNames()).toEqual(["Child item"]);
+		input(search, "another");
+		expect(linkNames()).toEqual(["Another task"]);
 		input(search, "");
 		expect(linkNames()).toHaveLength(6);
 

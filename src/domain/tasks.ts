@@ -13,11 +13,10 @@ export interface TaskAction {
 export interface TaskInput {
 	title: string;
 	notes: string;
-	parentId?: Id;
 }
 
 export function buildTask(input: TaskInput, now: string, id: string): Task {
-	const task: Task = {
+	return {
 		id,
 		title: input.title.trim(),
 		notes: input.notes,
@@ -26,8 +25,6 @@ export function buildTask(input: TaskInput, now: string, id: string): Task {
 		createdAt: now,
 		updatedAt: now,
 	};
-	if (input.parentId !== undefined) task.parentId = input.parentId;
-	return task;
 }
 
 export interface TaskFieldsInput {
@@ -81,14 +78,6 @@ function hasDependencyCycle(byId: Map<Id, Task>, startId: Id): boolean {
 
 export function validateTask(state: AppData, task: Task): Result<Task> {
 	if (!isNonEmptyString(task.title)) return err("Task title is required.");
-	if (task.parentId !== undefined) {
-		if (task.parentId === task.id) {
-			return err("A task cannot be its own parent.");
-		}
-		if (!state.tasks.some((candidate) => candidate.id === task.parentId)) {
-			return err("Parent task not found.");
-		}
-	}
 	const byId = new Map(
 		state.tasks.map((candidate) => [candidate.id, candidate]),
 	);
@@ -97,11 +86,7 @@ export function validateTask(state: AppData, task: Task): Result<Task> {
 		if (depId === task.id) {
 			return err("A task cannot depend on itself.");
 		}
-		const dep = byId.get(depId);
-		if (!dep) return err("Dependency not found.");
-		if (dep.parentId !== task.parentId) {
-			return err("Dependencies must be in the same step list.");
-		}
+		if (!byId.has(depId)) return err("Dependency not found.");
 	}
 	if (hasDependencyCycle(byId, task.id)) {
 		return err("Dependencies must not form a cycle.");
@@ -184,28 +169,13 @@ export function applyTaskAction(
 
 export function deleteTask(state: AppData, taskId: string): AppData {
 	if (!state.tasks.some((task) => task.id === taskId)) return state;
-	const removed = new Set<Id>([taskId]);
-	let added = true;
-	while (added) {
-		added = false;
-		for (const task of state.tasks) {
-			if (
-				task.parentId !== undefined &&
-				removed.has(task.parentId) &&
-				!removed.has(task.id)
-			) {
-				removed.add(task.id);
-				added = true;
-			}
-		}
-	}
 	const tasks = state.tasks
-		.filter((task) => !removed.has(task.id))
+		.filter((task) => task.id !== taskId)
 		.map((task) =>
-			task.dependsOn.some((id) => removed.has(id))
+			task.dependsOn.includes(taskId)
 				? {
 						...task,
-						dependsOn: task.dependsOn.filter((id) => !removed.has(id)),
+						dependsOn: task.dependsOn.filter((id) => id !== taskId),
 					}
 				: task,
 		);

@@ -23,7 +23,6 @@ function richState(): AppData {
 			makeTask({
 				id: "task-2",
 				title: "Child",
-				parentId: "task-1",
 				dependsOn: [],
 				status: "done",
 				completedAt: NOW,
@@ -31,7 +30,6 @@ function richState(): AppData {
 			makeTask({
 				id: "task-3",
 				title: "Dependent",
-				parentId: "task-1",
 				dependsOn: ["task-2"],
 				status: "skipped",
 				completedAt: NOW,
@@ -83,6 +81,7 @@ describe("schema parsing", () => {
 					estimateMinutes: 20,
 					status: "todo",
 					notes: "Notes",
+					parentId: "parent-1",
 					checklist: {
 						templateId: "tpl-1",
 						templateName: "Legacy template",
@@ -115,6 +114,7 @@ describe("schema parsing", () => {
 		expect(parsed.value).not.toHaveProperty("projects");
 		expect(parsed.value).not.toHaveProperty("templates");
 		expect(parsed.value).not.toHaveProperty("runs");
+		expect(parsed.value.tasks[0]).not.toHaveProperty("parentId");
 	});
 
 	test("validateAppData checks titles, parents, and dependencies", () => {

@@ -34,13 +34,6 @@ function detailState() {
 				dependsOn: ["task-1"],
 			}),
 			makeTask({ id: "task-4", title: "Skippable", status: "todo" }),
-			makeTask({ id: "child-1", title: "Child one", parentId: "task-1" }),
-			makeTask({
-				id: "child-2",
-				title: "Child two",
-				parentId: "task-1",
-				dependsOn: ["child-1"],
-			}),
 		],
 	});
 }
@@ -51,14 +44,6 @@ function statusBar(): HTMLElement {
 	);
 	if (!label?.parentElement) throw new Error("Status bar not found");
 	return label.parentElement;
-}
-
-function rowFor(title: string): HTMLElement {
-	const row = Array.from(document.querySelectorAll("li")).find((item) =>
-		item.textContent?.includes(title),
-	);
-	if (!row) throw new Error(`No row for ${title}`);
-	return row;
 }
 
 describe("TaskDetailPage", () => {
@@ -76,12 +61,11 @@ describe("TaskDetailPage", () => {
 		);
 	});
 
-	test("renders task fields, dependencies, and steps", () => {
-		const { getByRole, getByLabelText, queryByLabelText, queryByText } =
-			renderApp({
-				path: "/tasks/task-1",
-				state: detailState(),
-			});
+	test("renders task fields and dependencies", () => {
+		const { getByRole, getByLabelText, queryByLabelText } = renderApp({
+			path: "/tasks/task-1",
+			state: detailState(),
+		});
 
 		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
@@ -104,27 +88,17 @@ describe("TaskDetailPage", () => {
 		expect(getByRole("checkbox", { name: "Bare task" })).not.toBeChecked();
 		expect(getByRole("checkbox", { name: "Blocked task" })).not.toBeChecked();
 		expect(getByRole("checkbox", { name: "Skippable" })).not.toBeChecked();
-		expect(queryByLabelText("Child one")).not.toBeInTheDocument();
-
-		expect(queryByText("No steps yet.")).not.toBeInTheDocument();
-		expect(getByRole("link", { name: "Child one" })).toHaveAttribute(
-			"href",
-			"/tasks/child-1",
-		);
-		expect(rowFor("Child one")).toHaveTextContent("Ready");
-		expect(rowFor("Child two")).toHaveTextContent("Locked");
+		expect(queryByLabelText("Full task")).not.toBeInTheDocument();
 	});
 
-	test("renders a terminal task with no steps", () => {
-		const { getByLabelText, queryByText, getByRole, getByText } = renderApp({
+	test("renders a terminal task", () => {
+		const { getByLabelText, getByRole } = renderApp({
 			path: "/tasks/task-2",
 			state: detailState(),
 		});
 
 		expect(getByLabelText("Task title")).toHaveValue("Bare task");
 		expect(getByLabelText("Task notes")).toHaveValue("");
-		expect(getByText("No steps yet.")).toBeInTheDocument();
-		expect(queryByText("Child one")).not.toBeInTheDocument();
 
 		const bar = statusBar();
 		expect(bar).toHaveTextContent("Status: Done");
@@ -181,50 +155,6 @@ describe("TaskDetailPage", () => {
 		expect(within(bar).getByRole("button", { name: "Start" })).toBeDisabled();
 	});
 
-	test("runs child step actions and unlocks dependents", () => {
-		renderApp({
-			path: "/tasks/task-1",
-			state: detailState(),
-		});
-
-		expect(rowFor("Child two")).toHaveTextContent("Locked");
-		click(
-			within(rowFor("Child one")).getByRole("button", { name: "Complete" }),
-		);
-		expect(rowFor("Child one")).toHaveTextContent("Done");
-		expect(rowFor("Child two")).toHaveTextContent("Ready");
-
-		click(within(rowFor("Child two")).getByRole("button", { name: "Start" }));
-		expect(rowFor("Child two")).toHaveTextContent("In progress");
-	});
-
-	test("adds steps with validation", () => {
-		const { getByLabelText, getByRole, queryByRole, queryByText } = renderApp({
-			path: "/tasks/task-2",
-			state: detailState(),
-		});
-		expect(queryByText("No steps yet.")).toBeInTheDocument();
-
-		const itemInput = getByLabelText("New step title");
-		const form = itemInput.closest("form")!;
-		submit(form);
-		expect(getByRole("alert")).toHaveTextContent("Task title is required.");
-
-		input(itemInput, "Sub step");
-		submit(form);
-		expect(queryByRole("alert")).not.toBeInTheDocument();
-		expect(itemInput).toHaveValue("");
-		expect(queryByText("No steps yet.")).not.toBeInTheDocument();
-		expect(rowFor("Sub step")).toHaveTextContent("Ready");
-
-		window.dispatchEvent(new Event("pagehide"));
-		flush();
-		const saved = storedState()!.tasks.find(
-			(task) => task.title === "Sub step",
-		)!;
-		expect(saved.parentId).toBe("task-2");
-	});
-
 	test("saves title, notes, and dependencies with validation", () => {
 		const { getByLabelText, getByRole, queryByRole } = renderApp({
 			path: "/tasks/task-1",
@@ -261,7 +191,7 @@ describe("TaskDetailPage", () => {
 		});
 	});
 
-	test("deletes a task and its steps after confirmation", async () => {
+	test("deletes a task after confirmation", async () => {
 		const { getByRole, queryByRole, queryByText } = renderApp({
 			path: "/tasks/task-1",
 			state: detailState(),
@@ -269,7 +199,7 @@ describe("TaskDetailPage", () => {
 
 		click(getByRole("button", { name: "Delete task" }));
 		let dialog = getByRole("dialog", { name: "Delete task" });
-		expect(dialog).toHaveTextContent("This removes the task and its steps.");
+		expect(dialog).toHaveTextContent("This removes the task.");
 		click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(queryByRole("dialog")).not.toBeInTheDocument();
 
@@ -280,7 +210,6 @@ describe("TaskDetailPage", () => {
 
 		expect(getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
 		expect(queryByText("Full task")).not.toBeInTheDocument();
-		expect(queryByText("Child one")).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Bare task" })).toBeInTheDocument();
 
 		window.dispatchEvent(new Event("pagehide"));

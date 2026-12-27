@@ -15,7 +15,7 @@ import {
 const LATER = "2026-12-28T00:00:00.000Z";
 
 describe("buildTask and withTaskFields", () => {
-	test("builds a trimmed task with and without a parent", () => {
+	test("builds a trimmed task", () => {
 		expect(
 			buildTask({ title: "  Do it ", notes: "Notes" }, NOW, "task-1"),
 		).toEqual({
@@ -27,13 +27,6 @@ describe("buildTask and withTaskFields", () => {
 			createdAt: NOW,
 			updatedAt: NOW,
 		});
-		expect(
-			buildTask(
-				{ title: "Child", notes: "", parentId: "parent-1" },
-				NOW,
-				"child-1",
-			),
-		).toMatchObject({ id: "child-1", parentId: "parent-1", title: "Child" });
 	});
 
 	test("withTaskFields updates title, notes, and dependencies", () => {
@@ -104,22 +97,6 @@ describe("validateTask", () => {
 		});
 	});
 
-	test("validates parent links", () => {
-		expect(
-			validateTask(makeState(), makeTask({ id: "task-1", parentId: "task-1" })),
-		).toEqual({ ok: false, error: "A task cannot be its own parent." });
-		expect(
-			validateTask(makeState(), makeTask({ parentId: "missing" })),
-		).toEqual({ ok: false, error: "Parent task not found." });
-		const parent = makeTask({ id: "parent" });
-		expect(
-			validateTask(
-				makeState({ tasks: [parent] }),
-				makeTask({ id: "child", parentId: "parent" }),
-			).ok,
-		).toBe(true);
-	});
-
 	test("validates dependency references and cycles", () => {
 		expect(
 			validateTask(makeState(), makeTask({ dependsOn: ["task-1"] })),
@@ -127,16 +104,6 @@ describe("validateTask", () => {
 		expect(
 			validateTask(makeState(), makeTask({ dependsOn: ["missing"] })),
 		).toEqual({ ok: false, error: "Dependency not found." });
-		const child = makeTask({ id: "child", parentId: "parent" });
-		expect(
-			validateTask(
-				makeState({ tasks: [child] }),
-				makeTask({ dependsOn: ["child"] }),
-			),
-		).toEqual({
-			ok: false,
-			error: "Dependencies must be in the same step list.",
-		});
 
 		const cyclic = makeState({
 			tasks: [
@@ -353,30 +320,17 @@ describe("deleteTask", () => {
 		expect(deleteTask(state, "missing")).toBe(state);
 	});
 
-	test("removes descendants recursively and cleans dependency references", () => {
-		const parent = makeTask({ id: "parent" });
-		const child = makeTask({ id: "child", parentId: "parent" });
-		const grandchild = makeTask({ id: "grandchild", parentId: "child" });
-		const dependent = makeTask({ id: "dependent", dependsOn: ["child"] });
+	test("removes a task and cleans dependency references", () => {
+		const removed = makeTask({ id: "removed" });
+		const dependent = makeTask({ id: "dependent", dependsOn: ["removed"] });
 		const unaffected = makeTask({ id: "unaffected" });
-		const state = makeState({
-			tasks: [parent, child, grandchild, dependent, unaffected],
-		});
-		const next = deleteTask(state, "parent");
+		const state = makeState({ tasks: [removed, dependent, unaffected] });
+		const next = deleteTask(state, "removed");
 		expect(next.tasks.map((task) => task.id)).toEqual([
 			"dependent",
 			"unaffected",
 		]);
 		expect(next.tasks[0]!.dependsOn).toEqual([]);
 		expect(next.tasks[1]).toBe(unaffected);
-	});
-
-	test("deleting a step keeps its parent", () => {
-		const parent = makeTask({ id: "parent" });
-		const child = makeTask({ id: "child", parentId: "parent" });
-		const state = makeState({ tasks: [parent, child] });
-		expect(deleteTask(state, "child").tasks.map((task) => task.id)).toEqual([
-			"parent",
-		]);
 	});
 });

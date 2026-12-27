@@ -1,14 +1,14 @@
 # templeist
 
-A local-first task manager with nested steps and dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
+A local-first task manager with dependency-graph sequencing. Builds with SolidJS 2, Tailwind CSS 4, Vite 8, and Vitest 5, and deploys as a static site to GitHub Pages.
 
 ## Features
 
-- **Tasks and steps are one thing**: every work item is a task, including steps. A task with child tasks is a step list; adding a step adds a task nested under its parent. All tasks share the same fields and actions and appear in the task list, search, and status filters.
-- **Parallel steps**: all steps of a task can be worked on at once. There is no concurrency or WIP cap anywhere.
-- **DAG sequencing**: a task may depend on sibling tasks (same parent). It unlocks once every dependency is `done` or `skipped`. Dependency choices are limited to siblings, and cycles are rejected.
+- **Flat tasks**: every work item is a task with a title, notes, status, and optional dependencies.
+- **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done` or `skipped`, and cycles are rejected.
+- **No concurrency or WIP limits** anywhere.
 - **Manual statuses**: `todo`, `in_progress`, `done`, and `skipped`. Actions are `Start` (`todo` → `in_progress`) and `Complete`/`Skip` from a ready `todo` or `in_progress`. Locked tasks cannot be acted on.
-- **Organization**: notes on tasks, text search, and status filters across all tasks, including nested step tasks.
+- **Organization**: notes on tasks, text search, and status filters across all tasks.
 - **Workspace extras**: Light/Dark/System theme, multi-tab sync via the `storage` event, and JSON workspace export/import.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
 
@@ -114,16 +114,16 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 ## Data model and persistence behavior
 
 - All data lives in one browser's `localStorage` under `templeist:state:v1`. Nothing leaves the device; clearing site data wipes the workspace.
-- The workspace stores `tasks` (each with `id`, `title`, `notes`, `status`, optional `parentId`, `dependsOn`, timestamps) and `preferences` (theme).
+- The workspace stores `tasks` (each with `id`, `title`, `notes`, `status`, `dependsOn`, timestamps) and `preferences` (theme).
 - **Corrupt saved data**: the app starts with an empty workspace, backs up the original value under `templeist:state:v1:corrupt:<timestamp>`, and shows a dismissible warning.
 - **Newer schema version**: the app shows a warning and runs read-only without overwriting stored data. Explicitly importing a workspace, resetting all data, or receiving compatible data from another tab re-enables saving.
 - **Multi-tab sync**: other tabs receive `storage` events and replace their in-memory state. Saves are debounced; concurrent edits are last-write-wins.
-- **Legacy data**: older saved data or exported files that contain projects, project assignments, templates, runs, stages, queue modes, recurrence rules, tags, due dates, descriptions, or estimates load without those fields; missing `dependsOn` arrays default to empty.
+- **Legacy data**: older saved data or exported files that contain projects, project assignments, templates, runs, stages, checklists, parent links, queue modes, recurrence rules, tags, due dates, descriptions, or estimates load without those fields; missing `dependsOn` arrays default to empty.
 - **Import/export**: workspace files use `{ "kind": "templeist.workspace", "schemaVersion": 1, ... }`. There is no separate template file format.
 
 ## Project layout
 
-- `src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, recursive deletion, filters, JSON schemas/transfer, defaults.
+- `src/domain/` — pure TypeScript model: task validation and DAG helpers, availability and actions, deletion, filters, JSON schemas/transfer, defaults.
 - `src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
 - `src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
 - `src/components/` — shared UI (`AppShell`, `TaskList`, `ConfirmDialog`).
@@ -140,6 +140,6 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - Storage is per browser profile and origin; there is no account or cloud sync.
 - Multi-tab writes are last-write-wins (no CRDT/merge).
 - Stored schema version is fixed at 1; forward-compatible data is protected from overwrite but not migrated.
-- There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, notes, status, optional parent, and sibling dependencies only.
-- Dependencies are only allowed among siblings in the same step list (tasks sharing a parent task); there are no cross-list dependencies.
+- There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, notes, status, and dependencies only.
+- There are no nested steps or subtasks; tasks form a flat list with dependencies allowed between any tasks.
 - Browser tests currently target Chromium only, matching the flake's Playwright browser selection.

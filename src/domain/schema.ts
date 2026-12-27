@@ -8,7 +8,6 @@ const taskSchema = v.object({
 	title: v.string(),
 	notes: v.string(),
 	status: v.picklist(["todo", "in_progress", "done", "skipped"]),
-	parentId: v.optional(v.string()),
 	dependsOn: v.optional(v.array(v.string()), []),
 	startedAt: v.optional(v.string()),
 	completedAt: v.optional(v.string()),
