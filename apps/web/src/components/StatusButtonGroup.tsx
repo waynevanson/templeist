@@ -37,8 +37,8 @@ export default function StatusButtonGroup(props: StatusButtonGroupProps) {
 							type="button"
 							class={
 								active()
-									? "bg-sky-600 px-2 py-1 text-xs text-white"
-									: "px-2 py-1 text-xs disabled:opacity-40"
+									? "inline-flex items-center justify-center bg-sky-600 px-3 py-3 text-xs text-white"
+									: "inline-flex items-center justify-center px-3 py-3 text-xs disabled:opacity-40"
 							}
 							aria-pressed={active() ? "true" : "false"}
 							disabled={disabled()}

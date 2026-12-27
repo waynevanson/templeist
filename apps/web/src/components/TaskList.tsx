@@ -42,9 +42,9 @@ interface TaskRowProps {
 }
 
 const JOIN_BUTTON_ACTIVE_CLASS =
-	"inline-flex items-center justify-center bg-indigo-600 px-2 py-1 text-xs text-white";
+	"inline-flex items-center justify-center bg-indigo-600 px-3 py-3 text-xs text-white";
 const JOIN_BUTTON_CLASS =
-	"inline-flex items-center justify-center px-2 py-1 text-xs";
+	"inline-flex items-center justify-center px-3 py-3 text-xs";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -113,14 +113,14 @@ function TaskRow(props: TaskRowProps) {
 				}
 				onClick={handleCardClick}
 			>
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<div class="flex flex-1 items-center gap-2">
+				<div class="flex min-h-12 flex-wrap items-stretch justify-between">
+					<div class="flex flex-1 items-stretch">
 						<button
 							type="button"
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="cursor-grab select-none border-0 bg-transparent p-0 text-slate-400"
+							class="inline-flex cursor-grab select-none items-center justify-center border-0 bg-transparent py-3 pl-3 pr-2 text-slate-400"
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
 						>
@@ -130,7 +130,7 @@ function TaskRow(props: TaskRowProps) {
 							when={canJoin()}
 							fallback={
 								<a
-									class="flex-1 font-medium underline"
+									class="flex flex-1 items-center py-3 pr-3 font-medium underline"
 									href={appPaths.task(props.task.id)}
 								>
 									{props.task.title}
@@ -139,7 +139,7 @@ function TaskRow(props: TaskRowProps) {
 						>
 							<button
 								type="button"
-								class="flex-1 cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
+								class="flex flex-1 cursor-pointer items-center border-0 bg-transparent py-3 pr-3 text-left font-medium underline"
 								aria-pressed={isJoinSelected() ? "true" : "false"}
 								onClick={() => props.onJoinClick(props.task.id)}
 							>
@@ -147,13 +147,16 @@ function TaskRow(props: TaskRowProps) {
 							</button>
 						</Show>
 					</div>
-					<div class="flex flex-wrap items-center gap-2">
+					<div class="flex flex-wrap items-stretch">
 						<div
 							role="group"
 							aria-label="Join mode"
 							class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							<span class="px-2 py-1 text-xs text-slate-500" title="Left joins">
+							<span
+								class="inline-flex items-center px-3 py-3 text-xs text-slate-500"
+								title="Left joins"
+							>
 								{leftJoinCount()}
 							</span>
 							<button
@@ -213,7 +216,7 @@ function TaskRow(props: TaskRowProps) {
 								</svg>
 							</button>
 							<span
-								class="px-2 py-1 text-xs text-slate-500"
+								class="inline-flex items-center px-3 py-3 text-xs text-slate-500"
 								title="Right joins"
 							>
 								{rightJoinCount()}
