@@ -4,6 +4,7 @@ import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
 	addTask,
+	addTaskDependency,
 	buildTask,
 	reorderTask,
 	setTaskStatus,
@@ -17,6 +18,8 @@ export default function TasksPage() {
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
+	const [rightJoinId, setRightJoinId] = createSignal<string | null>(null);
+	const [dependencyError, setDependencyError] = createSignal("");
 
 	const filtered = createMemo(() =>
 		filterTasks(app.state(), {
@@ -49,6 +52,20 @@ export default function TasksPage() {
 
 	const handleReorder = (taskId: string, targetId: string) => {
 		app.apply((state) => ok(reorderTask(state, taskId, targetId)));
+	};
+
+	const toggleRightJoin = (taskId: string) => {
+		setRightJoinId((current) => (current === taskId ? null : taskId));
+		setDependencyError("");
+	};
+
+	const addRightJoinDependency = (targetTaskId: string) => {
+		const dependencyId = rightJoinId()!;
+		const result = app.apply((state, ctx) =>
+			addTaskDependency(state, targetTaskId, dependencyId, ctx.now),
+		);
+		if (result.ok) setDependencyError("");
+		else setDependencyError(result.error);
 	};
 
 	return (
@@ -96,6 +113,17 @@ export default function TasksPage() {
 					<option value="done">Completed</option>
 				</select>
 			</div>
+			<Show when={rightJoinId() !== null}>
+				<p role="status" class="text-sm text-slate-500">
+					Right join mode: click another task to add the selected task to its
+					dependencies.
+				</p>
+			</Show>
+			<Show when={dependencyError() !== ""}>
+				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+					{dependencyError()}
+				</p>
+			</Show>
 			<Show
 				when={filtered().length > 0}
 				fallback={
@@ -107,6 +135,9 @@ export default function TasksPage() {
 					allTasks={app.state().tasks}
 					onStatusChange={handleStatusChange}
 					onReorder={handleReorder}
+					rightJoinId={rightJoinId()}
+					onToggleRightJoin={toggleRightJoin}
+					onRightJoinClick={addRightJoinDependency}
 				/>
 			</Show>
 		</section>

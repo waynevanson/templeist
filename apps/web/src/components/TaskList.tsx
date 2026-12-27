@@ -1,6 +1,6 @@
 import { type DragOperation, Modifier } from "@dnd-kit/abstract";
 import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
-import { For, onCleanup, onSettled } from "solid-js";
+import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import StatusButtonGroup from "./StatusButtonGroup";
@@ -16,6 +16,9 @@ export interface TaskListProps {
 	allTasks: Task[];
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
+	rightJoinId: string | null;
+	onToggleRightJoin: (taskId: string) => void;
+	onRightJoinClick: (taskId: string) => void;
 }
 
 interface TaskRowProps {
@@ -23,11 +26,26 @@ interface TaskRowProps {
 	allTasks: Task[];
 	manager: DragDropManager;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
+	rightJoinId: string | null;
+	onToggleRightJoin: (taskId: string) => void;
+	onRightJoinClick: (taskId: string) => void;
+	offset: number;
+	hidden: boolean;
+	animated: boolean;
 }
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
+
+	const isRightJoinSource = () => props.rightJoinId === props.task.id;
+	const canRightJoin = () => props.rightJoinId !== null && !isRightJoinSource();
+
+	const handleCardClick = (event: MouseEvent) => {
+		if (!canRightJoin()) return;
+		if ((event.target as Element).closest("button, a")) return;
+		props.onRightJoinClick(props.task.id);
+	};
 
 	onSettled(() => {
 		const draggable = new Draggable(
@@ -49,35 +67,85 @@ function TaskRow(props: TaskRowProps) {
 			ref={(element) => {
 				rowEl = element;
 			}}
-			class="rounded-lg border border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 		>
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<div class="flex items-center gap-2">
-					<button
-						type="button"
-						ref={(element) => {
-							handleEl = element;
-						}}
-						class="cursor-grab select-none border-0 bg-transparent p-0 text-slate-400"
-						aria-label={`Drag ${props.task.title}`}
-						title="Drag to reorder"
-					>
-						⠿
-					</button>
-					<a class="font-medium underline" href={appPaths.task(props.task.id)}>
-						{props.task.title}
-					</a>
+			<div
+				class={`rounded-lg border border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
+					props.animated ? "transition-transform duration-150" : ""
+				} ${props.hidden ? "invisible" : ""} ${
+					isRightJoinSource() ? "ring-2 ring-indigo-500" : ""
+				} ${canRightJoin() ? "cursor-pointer" : ""}`}
+				style={
+					props.offset === 0
+						? undefined
+						: { transform: `translateY(${props.offset}px)` }
+				}
+				onClick={handleCardClick}
+			>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							ref={(element) => {
+								handleEl = element;
+							}}
+							class="cursor-grab select-none border-0 bg-transparent p-0 text-slate-400"
+							aria-label={`Drag ${props.task.title}`}
+							title="Drag to reorder"
+						>
+							⠿
+						</button>
+						<Show
+							when={canRightJoin()}
+							fallback={
+								<a
+									class="font-medium underline"
+									href={appPaths.task(props.task.id)}
+								>
+									{props.task.title}
+								</a>
+							}
+						>
+							<button
+								type="button"
+								class="cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
+								onClick={() => props.onRightJoinClick(props.task.id)}
+							>
+								{props.task.title}
+							</button>
+						</Show>
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						<button
+							type="button"
+							class={
+								isRightJoinSource()
+									? "rounded-md border border-indigo-600 bg-indigo-600 px-2 py-1 text-xs text-white"
+									: "rounded-md border border-slate-300 px-2 py-1 text-xs dark:border-slate-600"
+							}
+							aria-label={`Right join ${props.task.title}`}
+							aria-pressed={isRightJoinSource() ? "true" : "false"}
+							onClick={() => props.onToggleRightJoin(props.task.id)}
+						>
+							Right join
+						</button>
+						<StatusButtonGroup
+							task={props.task}
+							allTasks={props.allTasks}
+							onStatusChange={(status) =>
+								props.onStatusChange(props.task.id, status)
+							}
+						/>
+					</div>
 				</div>
-				<StatusButtonGroup
-					task={props.task}
-					allTasks={props.allTasks}
-					onStatusChange={(status) =>
-						props.onStatusChange(props.task.id, status)
-					}
-				/>
 			</div>
 		</li>
 	);
+}
+
+interface DragPreview {
+	sourceId: string;
+	sourceIndex: number;
+	targetIndex: number;
 }
 
 export default function TaskList(props: TaskListProps) {
@@ -89,14 +157,60 @@ export default function TaskList(props: TaskListProps) {
 	const feedback = manager.registry.plugins.get(Feedback) as Feedback;
 	feedback.overlay = overlay;
 	feedback.dropAnimation = null;
+	let listEl: HTMLUListElement | undefined;
+	const [dragPreview, setDragPreview] = createSignal<DragPreview | null>(null);
+
+	const indexOfTask = (taskId: string) =>
+		props.tasks.findIndex((task) => task.id === taskId);
+
+	const rowOffset = (index: number): number => {
+		const preview = dragPreview();
+		if (!preview) return 0;
+		const { sourceIndex, targetIndex } = preview;
+		if (sourceIndex < targetIndex) {
+			const sourceRow = listEl!.children[sourceIndex] as HTMLElement;
+			const nextRow = listEl!.children[sourceIndex + 1] as HTMLElement;
+			const distance = nextRow.offsetTop - sourceRow.offsetTop;
+			return index > sourceIndex && index <= targetIndex ? -distance : 0;
+		}
+		if (sourceIndex > targetIndex) {
+			const sourceRow = listEl!.children[sourceIndex] as HTMLElement;
+			const previousRow = listEl!.children[sourceIndex - 1] as HTMLElement;
+			const distance =
+				sourceRow.offsetHeight +
+				(sourceRow.offsetTop -
+					previousRow.offsetTop -
+					previousRow.offsetHeight);
+			return index >= targetIndex && index < sourceIndex ? distance : 0;
+		}
+		return 0;
+	};
+
 	const stopDragStart = manager.monitor.addEventListener(
 		"dragstart",
 		(event) => {
 			const source = event.operation.source!;
 			overlay.replaceChildren(source.element!.cloneNode(true));
+			const sourceIndex = indexOfTask(String(source.id));
+			setDragPreview({
+				sourceId: String(source.id),
+				sourceIndex,
+				targetIndex: sourceIndex,
+			});
 		},
 	);
+	const stopDragOver = manager.monitor.addEventListener("dragover", (event) => {
+		const { source, target } = event.operation;
+		const sourceId = String(source!.id);
+		const sourceIndex = indexOfTask(sourceId);
+		setDragPreview({
+			sourceId,
+			sourceIndex,
+			targetIndex: target ? indexOfTask(String(target.id)) : sourceIndex,
+		});
+	});
 	const stopDragEnd = manager.monitor.addEventListener("dragend", (event) => {
+		setDragPreview(null);
 		if (event.canceled) return;
 		const { source, target } = event.operation;
 		if (target && source!.id !== target.id) {
@@ -105,20 +219,32 @@ export default function TaskList(props: TaskListProps) {
 	});
 	onCleanup(() => {
 		stopDragStart();
+		stopDragOver();
 		stopDragEnd();
 		manager.destroy();
 		overlay.remove();
 	});
 
 	return (
-		<ul class="space-y-2">
+		<ul
+			ref={(element) => {
+				listEl = element;
+			}}
+			class="flex flex-col gap-2"
+		>
 			<For each={props.tasks}>
-				{(task) => (
+				{(task, index) => (
 					<TaskRow
 						task={task}
 						allTasks={props.allTasks}
 						manager={manager}
 						onStatusChange={props.onStatusChange}
+						rightJoinId={props.rightJoinId}
+						onToggleRightJoin={props.onToggleRightJoin}
+						onRightJoinClick={props.onRightJoinClick}
+						offset={rowOffset(index())}
+						hidden={dragPreview()?.sourceId === task.id}
+						animated={dragPreview() !== null}
 					/>
 				)}
 			</For>

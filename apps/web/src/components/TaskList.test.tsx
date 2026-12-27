@@ -14,6 +14,20 @@ function rowFor(container: HTMLElement, title: string): HTMLElement {
 	return row;
 }
 
+function cardFor(row: HTMLElement): HTMLElement {
+	const card = row.firstElementChild;
+	if (!(card instanceof HTMLElement)) throw new Error("Row card not found");
+	return card;
+}
+
+function centerOf(element: HTMLElement): { x: number; y: number } {
+	const rect = element.getBoundingClientRect();
+	return {
+		x: rect.left + rect.width / 2,
+		y: rect.top + rect.height / 2,
+	};
+}
+
 describe("TaskList", () => {
 	test("renders status controls and dispatches status changes", () => {
 		const tasks: Task[] = [
@@ -28,12 +42,16 @@ describe("TaskList", () => {
 			makeTask({ id: "done", title: "Done task", status: "done" }),
 		];
 		const onStatusChange = vi.fn();
+		const onRightJoinClick = vi.fn();
 		const { container } = render(() => (
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
 				onStatusChange={onStatusChange}
 				onReorder={() => {}}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={onRightJoinClick}
 			/>
 		));
 
@@ -41,6 +59,8 @@ describe("TaskList", () => {
 		expect(
 			within(readyRow).getByRole("link", { name: "Ready task" }),
 		).toHaveAttribute("href", "/tasks/ready");
+		fireEvent.click(cardFor(readyRow));
+		expect(onRightJoinClick).not.toHaveBeenCalled();
 		const readyGroup = within(readyRow).getByRole("group", { name: "Status" });
 		expect(
 			within(readyGroup).getByRole("button", { name: "Ready" }),
@@ -131,6 +151,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -152,6 +175,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -196,6 +222,9 @@ describe("TaskList", () => {
 				allTasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={() => {}}
 			/>
 		));
 		const first = rowFor(container, "First task");
@@ -221,5 +250,179 @@ describe("TaskList", () => {
 		await userEvent.pointer([{ coords: start, keys: "[/MouseLeft]" }]);
 		await settle();
 		expect(onReorder).not.toHaveBeenCalled();
+	});
+
+	test("shifts rows downward and clears the preview while dragging", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={onReorder}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={() => {}}
+			/>
+		));
+		const first = rowFor(container, "First task");
+		const second = rowFor(container, "Second task");
+		const third = rowFor(container, "Third task");
+		const handle = within(first).getByLabelText("Drag First task");
+		const start = centerOf(handle);
+		const secondCenter = centerOf(second);
+		const thirdCenter = centerOf(third);
+		const rowStep = second.offsetTop - first.offsetTop;
+
+		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
+		await settle();
+		expect(cardFor(first)).toHaveClass("invisible");
+		expect(cardFor(first).style.transform).toBe("");
+
+		await userEvent.pointer({ coords: secondCenter });
+		await settle();
+		expect(cardFor(second).style.transform).toBe(`translateY(-${rowStep}px)`);
+		expect(cardFor(third).style.transform).toBe("");
+
+		await userEvent.pointer({ coords: thirdCenter });
+		await settle();
+		expect(cardFor(second).style.transform).toBe(`translateY(-${rowStep}px)`);
+		expect(cardFor(third).style.transform).toBe(`translateY(-${rowStep}px)`);
+
+		await userEvent.pointer({ coords: { x: 1, y: 1000 } });
+		await settle();
+		expect(cardFor(first)).toHaveClass("invisible");
+		expect(cardFor(second).style.transform).toBe("");
+		expect(cardFor(third).style.transform).toBe("");
+
+		await userEvent.pointer({ coords: secondCenter });
+		await settle();
+		await userEvent.pointer([{ coords: secondCenter, keys: "[/MouseLeft]" }]);
+		await settle();
+		expect(onReorder).toHaveBeenCalledWith("a", "b");
+		expect(cardFor(first)).not.toHaveClass("invisible");
+		expect(cardFor(first).style.transform).toBe("");
+		expect(cardFor(second).style.transform).toBe("");
+		expect(cardFor(third).style.transform).toBe("");
+	});
+
+	test("shifts rows upward while dragging toward the top", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={onReorder}
+				rightJoinId={null}
+				onToggleRightJoin={() => {}}
+				onRightJoinClick={() => {}}
+			/>
+		));
+		const first = rowFor(container, "First task");
+		const second = rowFor(container, "Second task");
+		const third = rowFor(container, "Third task");
+		const handle = within(third).getByLabelText("Drag Third task");
+		const start = centerOf(handle);
+		const firstCenter = centerOf(first);
+		const secondCenter = centerOf(second);
+		const rowStep =
+			third.offsetHeight +
+			(third.offsetTop - second.offsetTop - second.offsetHeight);
+
+		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
+		await settle();
+		expect(cardFor(third)).toHaveClass("invisible");
+
+		await userEvent.pointer({ coords: secondCenter });
+		await settle();
+		expect(cardFor(second).style.transform).toBe(`translateY(${rowStep}px)`);
+		expect(cardFor(first).style.transform).toBe("");
+
+		await userEvent.pointer({ coords: firstCenter });
+		await settle();
+		expect(cardFor(first).style.transform).toBe(`translateY(${rowStep}px)`);
+		expect(cardFor(second).style.transform).toBe(`translateY(${rowStep}px)`);
+
+		await userEvent.pointer([{ coords: firstCenter, keys: "[/MouseLeft]" }]);
+		await settle();
+		expect(onReorder).toHaveBeenCalledWith("c", "a");
+		expect(cardFor(third)).not.toHaveClass("invisible");
+		expect(cardFor(first).style.transform).toBe("");
+		expect(cardFor(second).style.transform).toBe("");
+	});
+
+	test("supports right join mode interactions", () => {
+		const tasks: Task[] = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+		];
+		const onToggleRightJoin = vi.fn();
+		const onRightJoinClick = vi.fn();
+		const onStatusChange = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={onStatusChange}
+				onReorder={() => {}}
+				rightJoinId="a"
+				onToggleRightJoin={onToggleRightJoin}
+				onRightJoinClick={onRightJoinClick}
+			/>
+		));
+
+		const firstRow = rowFor(container, "First task");
+		const secondRow = rowFor(container, "Second task");
+		const firstCard = cardFor(firstRow);
+		const secondCard = cardFor(secondRow);
+		expect(firstCard).toHaveClass("ring-2", "ring-indigo-500");
+		expect(secondCard).toHaveClass("cursor-pointer");
+		expect(firstCard).not.toHaveClass("cursor-pointer");
+
+		expect(
+			within(firstRow).getByRole("button", {
+				name: "Right join First task",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(secondRow).getByRole("button", {
+				name: "Right join Second task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		expect(
+			within(firstRow).getByRole("link", { name: "First task" }),
+		).toHaveAttribute("href", "/tasks/a");
+		expect(
+			within(secondRow).queryByRole("link", { name: "Second task" }),
+		).not.toBeInTheDocument();
+
+		fireEvent.click(
+			within(secondRow).getByRole("button", { name: "Second task" }),
+		);
+		expect(onRightJoinClick.mock.calls).toEqual([["b"]]);
+
+		fireEvent.click(secondCard);
+		expect(onRightJoinClick.mock.calls).toEqual([["b"], ["b"]]);
+
+		fireEvent.click(within(secondRow).getByRole("button", { name: "Ready" }));
+		fireEvent.click(
+			within(secondRow).getByRole("button", {
+				name: "Right join Second task",
+			}),
+		);
+		expect(onRightJoinClick.mock.calls).toHaveLength(2);
+		expect(onStatusChange.mock.calls).toEqual([["b", "todo"]]);
+		expect(onToggleRightJoin.mock.calls).toEqual([["b"]]);
 	});
 });

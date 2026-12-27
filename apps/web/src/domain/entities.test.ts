@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { makeState, makeTask, NOW } from "../test/fixtures";
 import {
 	addTask,
+	addTaskDependency,
 	buildTask,
 	deleteTask,
 	dependenciesDone,
@@ -155,6 +156,54 @@ describe("addTask and updateTask", () => {
 			updatedAt: LATER,
 		});
 		expect(result.value.tasks[1]).toBe(other);
+	});
+});
+
+describe("addTaskDependency", () => {
+	test("adds a dependency and updates the task timestamp", () => {
+		const dependency = makeTask({ id: "a" });
+		const dependent = makeTask({ id: "b" });
+		const state = makeState({ tasks: [dependency, dependent] });
+		const result = addTaskDependency(state, "b", "a", LATER);
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(result.value.tasks[1]).toMatchObject({
+			dependsOn: ["a"],
+			updatedAt: LATER,
+		});
+		expect(result.value.tasks[0]).toBe(dependency);
+	});
+
+	test("ignores dependencies that are already present", () => {
+		const state = makeState({
+			tasks: [makeTask({ id: "a" }), makeTask({ id: "b", dependsOn: ["a"] })],
+		});
+		expect(addTaskDependency(state, "b", "a", LATER)).toEqual({
+			ok: true,
+			value: state,
+		});
+	});
+
+	test("rejects missing tasks, self dependencies, and cycles", () => {
+		const state = makeState({
+			tasks: [makeTask({ id: "a" }), makeTask({ id: "b", dependsOn: ["a"] })],
+		});
+		expect(addTaskDependency(state, "missing", "a", LATER)).toEqual({
+			ok: false,
+			error: "Task not found.",
+		});
+		expect(addTaskDependency(state, "a", "a", LATER)).toEqual({
+			ok: false,
+			error: "A task cannot depend on itself.",
+		});
+		expect(addTaskDependency(state, "a", "b", LATER)).toEqual({
+			ok: false,
+			error: "Dependencies must not form a cycle.",
+		});
+		expect(addTaskDependency(state, "a", "missing", LATER)).toEqual({
+			ok: false,
+			error: "Dependency not found.",
+		});
 	});
 });
 

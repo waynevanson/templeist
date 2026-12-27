@@ -165,6 +165,65 @@ describe("TasksPage", () => {
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 	});
 
+	test("toggles right join mode and adds the selected task to clicked dependencies", () => {
+		const { getByRole, queryByRole, container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		const firstRow = rowFor(container, "First task");
+		const otherRow = rowFor(container, "Another task");
+		const secondRow = rowFor(container, "Active task");
+		const toggle = within(firstRow).getByRole("button", {
+			name: "Right join First task",
+		});
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(queryByRole("status")).not.toBeInTheDocument();
+
+		click(toggle);
+		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(getByRole("status")).toHaveTextContent(
+			"Right join mode: click another task to add the selected task to its dependencies.",
+		);
+
+		click(within(otherRow).getByRole("button", { name: "Another task" }));
+		click(secondRow.firstElementChild as HTMLElement);
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!.tasks;
+		expect(saved.find((task) => task.id === "task-5")!.dependsOn).toEqual([
+			"task-1",
+		]);
+		expect(saved.find((task) => task.id === "task-2")!.dependsOn).toEqual([
+			"task-1",
+		]);
+
+		click(toggle);
+		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(queryByRole("status")).not.toBeInTheDocument();
+		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
+	});
+
+	test("shows an error when right join would create a cycle", () => {
+		const { getByRole, container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		click(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Right join Blocked task",
+			}),
+		);
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "First task",
+			}),
+		);
+		expect(getByRole("alert")).toHaveTextContent(
+			"Dependencies must not form a cycle.",
+		);
+	});
+
 	test("reorders tasks by dragging the handle and persists the order", async () => {
 		const { container } = renderApp({
 			path: "/tasks",

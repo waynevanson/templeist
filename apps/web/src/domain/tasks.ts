@@ -112,6 +112,22 @@ export function updateTask(
 	return ok({ ...state, tasks });
 }
 
+export function addTaskDependency(
+	state: AppData,
+	taskId: Id,
+	dependencyId: Id,
+	now: string,
+): Result<AppData> {
+	const task = state.tasks.find((candidate) => candidate.id === taskId);
+	if (!task) return err("Task not found.");
+	if (task.dependsOn.includes(dependencyId)) return ok(state);
+	return updateTask(
+		state,
+		{ ...task, dependsOn: [...task.dependsOn, dependencyId] },
+		now,
+	);
+}
+
 export function setTaskStatus(
 	state: AppData,
 	update: TaskStatusUpdate,
