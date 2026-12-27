@@ -99,7 +99,7 @@ function TaskRow(props: TaskRowProps) {
 			}}
 		>
 			<div
-				class={`rounded-lg border border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
+				class={`bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 ${
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
 					isJoinSource() ? "ring-2 ring-indigo-500" : ""
@@ -114,7 +114,7 @@ function TaskRow(props: TaskRowProps) {
 				onClick={handleCardClick}
 			>
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<div class="flex items-center gap-2">
+					<div class="flex flex-1 items-center gap-2">
 						<button
 							type="button"
 							ref={(element) => {
@@ -130,7 +130,7 @@ function TaskRow(props: TaskRowProps) {
 							when={canJoin()}
 							fallback={
 								<a
-									class="font-medium underline"
+									class="flex-1 font-medium underline"
 									href={appPaths.task(props.task.id)}
 								>
 									{props.task.title}
@@ -139,7 +139,7 @@ function TaskRow(props: TaskRowProps) {
 						>
 							<button
 								type="button"
-								class="cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
+								class="flex-1 cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
 								aria-pressed={isJoinSelected() ? "true" : "false"}
 								onClick={() => props.onJoinClick(props.task.id)}
 							>
@@ -321,7 +321,7 @@ export default function TaskList(props: TaskListProps) {
 			ref={(element) => {
 				listEl = element;
 			}}
-			class="flex flex-col gap-2"
+			class="flex flex-col divide-y divide-slate-200 dark:divide-slate-700"
 		>
 			<For each={props.tasks}>
 				{(task, index) => (
