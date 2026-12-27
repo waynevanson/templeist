@@ -20,13 +20,14 @@
 	"dependencies": {
 		"@solidjs/router": "^2.0.1",
 		"@solidjs/web": "^2.0.6",
-		"solid-js": "^2.0.6"
+		"solid-js": "^2.0.6",
+		"valibot": "^1.6.0"
 	},
 	"devDependencies": {
 		"@solidjs/testing-library": "1.0.0-rc.2",
 		"@solidjs/vite-plugin": "^3.0.1",
 		"@tailwindcss/vite": "^4.3.5",
-		"@testing-library/jest-dom": "^8.0.0",
+		"@testing-library/jest-dom": "^7.0.1",
 		"@types/node": "^24.0.0",
 		"@vitest/browser-playwright": "5.1.2",
 		"@vitest/coverage-v8": "5.1.2",
