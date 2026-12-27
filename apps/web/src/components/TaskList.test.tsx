@@ -366,6 +366,7 @@ describe("TaskList", () => {
 		const tasks: Task[] = [
 			makeTask({ id: "a", title: "First task" }),
 			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task", dependsOn: ["a"] }),
 		];
 		const onToggleRightJoin = vi.fn();
 		const onRightJoinClick = vi.fn();
@@ -384,11 +385,20 @@ describe("TaskList", () => {
 
 		const firstRow = rowFor(container, "First task");
 		const secondRow = rowFor(container, "Second task");
+		const thirdRow = rowFor(container, "Third task");
 		const firstCard = cardFor(firstRow);
 		const secondCard = cardFor(secondRow);
 		expect(firstCard).toHaveClass("ring-2", "ring-indigo-500");
 		expect(secondCard).toHaveClass("cursor-pointer");
+		expect(secondCard).not.toHaveClass("ring-sky-400");
+		expect(cardFor(thirdRow)).toHaveClass("ring-2", "ring-sky-400");
 		expect(firstCard).not.toHaveClass("cursor-pointer");
+		expect(
+			within(thirdRow).getByRole("button", { name: "Third task" }),
+		).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(secondRow).getByRole("button", { name: "Second task" }),
+		).toHaveAttribute("aria-pressed", "false");
 
 		expect(
 			within(firstRow).getByRole("button", {

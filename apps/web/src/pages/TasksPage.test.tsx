@@ -165,47 +165,80 @@ describe("TasksPage", () => {
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 	});
 
-	test("toggles right join mode and adds the selected task to clicked dependencies", () => {
-		const { getByRole, queryByRole, container } = renderApp({
+	test("toggles right join mode and toggles selected task dependencies", () => {
+		const { getByRole, container } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
 		const firstRow = rowFor(container, "First task");
 		const otherRow = rowFor(container, "Another task");
 		const secondRow = rowFor(container, "Active task");
+		const blockedRow = rowFor(container, "Blocked task");
 		const toggle = within(firstRow).getByRole("button", {
 			name: "Right join First task",
 		});
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
-		expect(queryByRole("status")).not.toBeInTheDocument();
 
 		click(toggle);
 		expect(toggle).toHaveAttribute("aria-pressed", "true");
-		expect(getByRole("status")).toHaveTextContent(
-			"Right join mode: click another task to add the selected task to its dependencies.",
-		);
 
-		click(within(otherRow).getByRole("button", { name: "Another task" }));
+		const otherTitle = within(otherRow).getByRole("button", {
+			name: "Another task",
+		});
+		expect(otherTitle).toHaveAttribute("aria-pressed", "false");
+		click(otherTitle);
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		).toHaveAttribute("aria-pressed", "true");
 		click(secondRow.firstElementChild as HTMLElement);
+		const blockedTitle = within(blockedRow).getByRole("button", {
+			name: "Blocked task",
+		});
+		expect(blockedTitle).toHaveAttribute("aria-pressed", "true");
+		click(blockedTitle);
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Blocked task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
 
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		const saved = storedState()!.tasks;
+		let saved = storedState()!.tasks;
 		expect(saved.find((task) => task.id === "task-5")!.dependsOn).toEqual([
 			"task-1",
 		]);
 		expect(saved.find((task) => task.id === "task-2")!.dependsOn).toEqual([
 			"task-1",
 		]);
+		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
+
+		click(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		);
+		expect(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Another task",
+			}),
+		).toHaveAttribute("aria-pressed", "false");
+		click(rowFor(container, "Active task").firstElementChild as HTMLElement);
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		saved = storedState()!.tasks;
+		expect(saved.find((task) => task.id === "task-5")!.dependsOn).toEqual([]);
+		expect(saved.find((task) => task.id === "task-2")!.dependsOn).toEqual([]);
 
 		click(toggle);
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
-		expect(queryByRole("status")).not.toBeInTheDocument();
 		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
 	});
 
 	test("shows an error when right join would create a cycle", () => {
-		const { getByRole, container } = renderApp({
+		const { getByRole, queryByRole, container } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
@@ -222,6 +255,12 @@ describe("TasksPage", () => {
 		expect(getByRole("alert")).toHaveTextContent(
 			"Dependencies must not form a cycle.",
 		);
+		click(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Right join Blocked task",
+			}),
+		);
+		expect(queryByRole("alert")).not.toBeInTheDocument();
 	});
 
 	test("reorders tasks by dragging the handle and persists the order", async () => {

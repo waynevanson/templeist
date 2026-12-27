@@ -40,6 +40,8 @@ function TaskRow(props: TaskRowProps) {
 
 	const isRightJoinSource = () => props.rightJoinId === props.task.id;
 	const canRightJoin = () => props.rightJoinId !== null && !isRightJoinSource();
+	const isRightJoinSelected = () =>
+		canRightJoin() && props.task.dependsOn.includes(props.rightJoinId!);
 
 	const handleCardClick = (event: MouseEvent) => {
 		if (!canRightJoin()) return;
@@ -73,7 +75,9 @@ function TaskRow(props: TaskRowProps) {
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
 					isRightJoinSource() ? "ring-2 ring-indigo-500" : ""
-				} ${canRightJoin() ? "cursor-pointer" : ""}`}
+				} ${canRightJoin() ? "cursor-pointer" : ""} ${
+					isRightJoinSelected() ? "ring-2 ring-sky-400" : ""
+				}`}
 				style={
 					props.offset === 0
 						? undefined
@@ -108,6 +112,7 @@ function TaskRow(props: TaskRowProps) {
 							<button
 								type="button"
 								class="cursor-pointer border-0 bg-transparent p-0 text-left font-medium underline"
+								aria-pressed={isRightJoinSelected() ? "true" : "false"}
 								onClick={() => props.onRightJoinClick(props.task.id)}
 							>
 								{props.task.title}

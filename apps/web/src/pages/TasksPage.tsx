@@ -4,10 +4,10 @@ import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
 import {
 	addTask,
-	addTaskDependency,
 	buildTask,
 	reorderTask,
 	setTaskStatus,
+	toggleTaskDependency,
 } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
 import { useAppState } from "../state/app-state";
@@ -59,10 +59,10 @@ export default function TasksPage() {
 		setDependencyError("");
 	};
 
-	const addRightJoinDependency = (targetTaskId: string) => {
+	const toggleRightJoinDependency = (targetTaskId: string) => {
 		const dependencyId = rightJoinId()!;
 		const result = app.apply((state, ctx) =>
-			addTaskDependency(state, targetTaskId, dependencyId, ctx.now),
+			toggleTaskDependency(state, targetTaskId, dependencyId, ctx.now),
 		);
 		if (result.ok) setDependencyError("");
 		else setDependencyError(result.error);
@@ -113,12 +113,7 @@ export default function TasksPage() {
 					<option value="done">Completed</option>
 				</select>
 			</div>
-			<Show when={rightJoinId() !== null}>
-				<p role="status" class="text-sm text-slate-500">
-					Right join mode: click another task to add the selected task to its
-					dependencies.
-				</p>
-			</Show>
+
 			<Show when={dependencyError() !== ""}>
 				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
 					{dependencyError()}
@@ -137,7 +132,7 @@ export default function TasksPage() {
 					onReorder={handleReorder}
 					rightJoinId={rightJoinId()}
 					onToggleRightJoin={toggleRightJoin}
-					onRightJoinClick={addRightJoinDependency}
+					onRightJoinClick={toggleRightJoinDependency}
 				/>
 			</Show>
 		</section>
