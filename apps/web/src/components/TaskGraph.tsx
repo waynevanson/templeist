@@ -1,8 +1,8 @@
 import { createMemo, For, Show } from "solid-js";
 import { layoutTaskGraph } from "../domain/graph";
-import type { Task } from "../domain/types";
+import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
-import { StatusIcon } from "./StatusCheckbox";
+import StatusCheckbox from "./StatusCheckbox";
 
 const GRID_SIZE = 16;
 const NODE_WIDTH = 192;
@@ -12,6 +12,7 @@ const PADDING = 32;
 
 export interface TaskGraphProps {
 	tasks: Task[];
+	onStatusChange: (taskId: string, status: TaskStatus) => void;
 }
 
 export default function TaskGraph(props: TaskGraphProps) {
@@ -109,10 +110,9 @@ export default function TaskGraph(props: TaskGraphProps) {
 						</svg>
 						<For each={layout().nodes}>
 							{(node) => (
-								<a
-									href={appPaths.task(node.task.id)}
+								<div
 									class={[
-										"absolute flex items-center gap-2 border px-3 text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 hover:bg-sky-50 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
+										"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 hover:bg-sky-50 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500 dark:hover:bg-slate-800",
 										{
 											"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 												node.task.status === "todo",
@@ -127,9 +127,24 @@ export default function TaskGraph(props: TaskGraphProps) {
 										height: `${NODE_HEIGHT}px`,
 									}}
 								>
-									<StatusIcon status={node.task.status} />
-									<span class="min-w-0 flex-1 truncate">{node.task.title}</span>
-								</a>
+									<a
+										href={appPaths.task(node.task.id)}
+										class="flex min-w-0 flex-1 items-center px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:focus-visible:ring-sky-300"
+									>
+										<span class="min-w-0 flex-1 truncate">
+											{node.task.title}
+										</span>
+									</a>
+									<div class="flex shrink-0 items-center">
+										<StatusCheckbox
+											task={node.task}
+											allTasks={props.tasks}
+											onStatusChange={(status) =>
+												props.onStatusChange(node.task.id, status)
+											}
+										/>
+									</div>
+								</div>
 							)}
 						</For>
 					</div>

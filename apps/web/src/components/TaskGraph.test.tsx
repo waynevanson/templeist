@@ -1,5 +1,5 @@
-import { render } from "@solidjs/testing-library";
-import { describe, expect, test } from "vitest";
+import { fireEvent, render, within } from "@solidjs/testing-library";
+import { describe, expect, test, vi } from "vitest";
 import { makeTask } from "../test/fixtures";
 import TaskGraph from "./TaskGraph";
 
@@ -15,27 +15,43 @@ describe("TaskGraph", () => {
 				dependsOn: ["root"],
 			}),
 		];
-		const { container, getByRole } = render(() => <TaskGraph tasks={tasks} />);
+		const onStatusChange = vi.fn();
+		const { container, getByRole } = render(() => (
+			<TaskGraph tasks={tasks} onStatusChange={onStatusChange} />
+		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
-		const root = getByRole("link", { name: "Root task" });
-		const parallel = getByRole("link", { name: "Parallel task" });
-		const child = getByRole("link", { name: "Child task" });
-		expect(root).toHaveAttribute("href", "/tasks/root");
-		expect(child).toHaveAttribute("href", "/tasks/child");
-		expect(root).toHaveClass("bg-white");
-		expect(child).toHaveClass("bg-sky-50");
-		expect(root).not.toHaveClass("rounded-lg");
-		expect(root).toHaveClass("hover:z-10");
-		expect(root.style.top).toBe("32px");
-		expect(parallel.style.top).toBe("79px");
-		expect(root.style.height).toBe("48px");
+		const rootLink = getByRole("link", { name: "Root task" });
+		const parallelLink = getByRole("link", { name: "Parallel task" });
+		const childLink = getByRole("link", { name: "Child task" });
+		expect(rootLink).toHaveAttribute("href", "/tasks/root");
+		expect(childLink).toHaveAttribute("href", "/tasks/child");
+		const rootNode = rootLink.parentElement!;
+		const parallelNode = parallelLink.parentElement!;
+		const childNode = childLink.parentElement!;
+		expect(rootNode).toHaveClass("bg-white");
+		expect(childNode).toHaveClass("bg-sky-50");
+		expect(rootNode).not.toHaveClass("rounded-lg");
+		expect(rootNode).toHaveClass("hover:z-10");
+		expect(rootNode.style.top).toBe("32px");
+		expect(parallelNode.style.top).toBe("79px");
+		expect(rootNode.style.height).toBe("48px");
+		const rootDone = within(rootNode).getByRole("checkbox", { name: "Done" });
+		expect(rootLink.nextElementSibling).toContainElement(rootDone);
+		expect(rootDone).toHaveAttribute("aria-checked", "false");
+		fireEvent.click(rootDone);
+		expect(onStatusChange).toHaveBeenCalledWith("root", "done");
+		expect(
+			within(childNode).getByRole("checkbox", { name: "Done" }),
+		).toHaveAttribute("aria-checked", "true");
 		expect(container.querySelector("pattern#task-graph-grid")).not.toBeNull();
 		expect(container.querySelector('[data-edge="root->child"]')).not.toBeNull();
 	});
 
 	test("shows an empty state when there are no tasks", () => {
-		const { getByRole, queryByRole } = render(() => <TaskGraph tasks={[]} />);
+		const { getByRole, queryByRole } = render(() => (
+			<TaskGraph tasks={[]} onStatusChange={() => {}} />
+		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
 		expect(getByRole("paragraph")).toHaveTextContent("No tasks to graph.");

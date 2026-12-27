@@ -640,6 +640,35 @@ describe("TasksPage", () => {
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
 	});
 
+	test("updates task status from graph view", () => {
+		const { getByRole } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: tasksState().tasks,
+				preferences: { theme: "system", graphView: true },
+			}),
+		});
+		const graph = getByRole("region", { name: "Task graph" });
+		const doneToggle = (title: string) => {
+			const link = within(graph).getByRole("link", { name: title });
+			return within(link.parentElement!).getByRole("checkbox", {
+				name: "Done",
+			});
+		};
+		const firstDone = doneToggle("First task");
+		expect(firstDone).toHaveAttribute("aria-checked", "false");
+		expect(doneToggle("Blocked task")).toBeDisabled();
+
+		click(firstDone);
+		expect(doneToggle("First task")).toHaveAttribute("aria-checked", "true");
+		expect(doneToggle("Blocked task")).toBeEnabled();
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(
+			storedState()!.tasks.find((task) => task.id === "task-1")!.status,
+		).toBe("done");
+	});
+
 	test("reorders tasks by dragging the handle and persists the order", async () => {
 		const { container } = renderApp({
 			path: "/tasks",

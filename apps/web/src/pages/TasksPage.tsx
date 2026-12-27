@@ -316,7 +316,12 @@ export default function TasksPage() {
 			</Show>
 			<Show
 				when={!showGraph()}
-				fallback={<TaskGraph tasks={app.state().tasks} />}
+				fallback={
+					<TaskGraph
+						tasks={app.state().tasks}
+						onStatusChange={handleStatusChange}
+					/>
+				}
 			>
 				<Show
 					when={filtered().length > 0}
