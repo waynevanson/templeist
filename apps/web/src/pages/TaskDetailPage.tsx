@@ -71,38 +71,30 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 
 	return (
 		<section class="space-y-5">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h1 class="text-2xl font-semibold">{task().title}</h1>
-				<a class="text-sm underline" href={appPaths.tasks()}>
-					Back to tasks
-				</a>
-			</div>
-
-			<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-				<StatusCheckbox
-					task={task()}
-					allTasks={app.state().tasks}
-					onStatusChange={(status) =>
-						app.apply((state, ctx) =>
-							setTaskStatus(state, { taskId: props.taskId, status }, ctx.now),
-						)
-					}
-				/>
-			</div>
-
 			<form
 				class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
 				onSubmit={save}
 			>
-				<label class="block text-sm">
-					Title
-					<input
-						class={inputClass}
-						aria-label="Task title"
-						value={title()}
-						onInput={(event) => setTitle(event.currentTarget.value)}
+				<div class="flex items-end gap-3">
+					<label class="block flex-1 text-sm">
+						Title
+						<input
+							class={inputClass}
+							aria-label="Task title"
+							value={title()}
+							onInput={(event) => setTitle(event.currentTarget.value)}
+						/>
+					</label>
+					<StatusCheckbox
+						task={task()}
+						allTasks={app.state().tasks}
+						onStatusChange={(status) =>
+							app.apply((state, ctx) =>
+								setTaskStatus(state, { taskId: props.taskId, status }, ctx.now),
+							)
+						}
 					/>
-				</label>
+				</div>
 				<label class="block text-sm">
 					Notes
 					<textarea

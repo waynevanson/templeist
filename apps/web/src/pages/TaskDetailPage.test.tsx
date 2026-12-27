@@ -65,7 +65,10 @@ describe("TaskDetailPage", () => {
 			state: detailState(),
 		});
 
-		expect(getByRole("heading", { name: "Full task" })).toBeInTheDocument();
+		expect(queryByRole("heading")).not.toBeInTheDocument();
+		expect(
+			queryByRole("link", { name: "Back to tasks" }),
+		).not.toBeInTheDocument();
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
 		expect(getByLabelText("Task notes")).toHaveValue("Task notes");
 		for (const label of [
@@ -119,10 +122,6 @@ describe("TaskDetailPage", () => {
 		const doneCheckbox = getByRole("checkbox", { name: "Done" });
 		expect(doneCheckbox).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox).toBeEnabled();
-		expect(getByRole("link", { name: "Back to tasks" })).toHaveAttribute(
-			"href",
-			"/tasks",
-		);
 	});
 
 	test("shows locked state for blocked tasks", () => {
@@ -181,7 +180,7 @@ describe("TaskDetailPage", () => {
 		check(blockedDependency, false);
 		submit(form);
 		expect(queryByRole("alert")).not.toBeInTheDocument();
-		expect(getByRole("heading", { name: "Edited task" })).toBeInTheDocument();
+		expect(getByLabelText("Task title")).toHaveValue("Edited task");
 
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
