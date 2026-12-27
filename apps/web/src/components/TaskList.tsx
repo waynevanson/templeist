@@ -97,9 +97,10 @@ function TaskRow(props: TaskRowProps) {
 			ref={(element) => {
 				rowEl = element;
 			}}
+			class="-mt-px first:mt-0"
 		>
 			<div
-				class={`bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 ${
+				class={`border border-slate-200 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 ${
 					props.animated ? "transition-transform duration-150" : ""
 				} ${props.hidden ? "invisible" : ""} ${
 					isJoinSource() ? "ring-2 ring-indigo-500" : ""
@@ -328,7 +329,7 @@ export default function TaskList(props: TaskListProps) {
 			ref={(element) => {
 				listEl = element;
 			}}
-			class="flex flex-col divide-y divide-slate-200 dark:divide-slate-700"
+			class="flex flex-col"
 		>
 			<For each={props.tasks}>
 				{(task, index) => (
