@@ -41,10 +41,8 @@ interface TaskRowProps {
 	animated: boolean;
 }
 
-const JOIN_BUTTON_ACTIVE_CLASS =
-	"rounded-md border border-indigo-600 bg-indigo-600 px-2 py-1 text-xs text-white";
-const JOIN_BUTTON_CLASS =
-	"rounded-md border border-slate-300 px-2 py-1 text-xs dark:border-slate-600";
+const JOIN_BUTTON_ACTIVE_CLASS = "bg-indigo-600 px-2 py-1 text-xs text-white";
+const JOIN_BUTTON_CLASS = "px-2 py-1 text-xs";
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -144,32 +142,38 @@ function TaskRow(props: TaskRowProps) {
 						</Show>
 					</div>
 					<div class="flex flex-wrap items-center gap-2">
-						<button
-							type="button"
-							class={
-								isLeftJoinSource()
-									? JOIN_BUTTON_ACTIVE_CLASS
-									: JOIN_BUTTON_CLASS
-							}
-							aria-label={`Left join ${props.task.title}`}
-							aria-pressed={isLeftJoinSource() ? "true" : "false"}
-							onClick={() => props.onToggleJoin("left", props.task.id)}
+						<div
+							role="group"
+							aria-label="Join mode"
+							class="inline-flex divide-x divide-slate-300 overflow-hidden rounded-md border border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							Left join
-						</button>
-						<button
-							type="button"
-							class={
-								isRightJoinSource()
-									? JOIN_BUTTON_ACTIVE_CLASS
-									: JOIN_BUTTON_CLASS
-							}
-							aria-label={`Right join ${props.task.title}`}
-							aria-pressed={isRightJoinSource() ? "true" : "false"}
-							onClick={() => props.onToggleJoin("right", props.task.id)}
-						>
-							Right join
-						</button>
+							<button
+								type="button"
+								class={
+									isLeftJoinSource()
+										? JOIN_BUTTON_ACTIVE_CLASS
+										: JOIN_BUTTON_CLASS
+								}
+								aria-label={`Left join ${props.task.title}`}
+								aria-pressed={isLeftJoinSource() ? "true" : "false"}
+								onClick={() => props.onToggleJoin("left", props.task.id)}
+							>
+								Left join
+							</button>
+							<button
+								type="button"
+								class={
+									isRightJoinSource()
+										? JOIN_BUTTON_ACTIVE_CLASS
+										: JOIN_BUTTON_CLASS
+								}
+								aria-label={`Right join ${props.task.title}`}
+								aria-pressed={isRightJoinSource() ? "true" : "false"}
+								onClick={() => props.onToggleJoin("right", props.task.id)}
+							>
+								Right join
+							</button>
+						</div>
 						<StatusButtonGroup
 							task={props.task}
 							allTasks={props.allTasks}
