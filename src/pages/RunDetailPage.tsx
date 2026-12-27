@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createSignal, For, Show } from "solid-js";
+import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import ChecklistView from "../components/ChecklistView";
 import ConfirmDialog from "../components/ConfirmDialog";
 import type { ItemAction } from "../domain/checklists";
@@ -18,14 +18,17 @@ import { useAppState } from "../state/app-state";
 const inputClass =
 	"rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900";
 
-function RunDetail(props: { run: ChecklistRun; runId: string }) {
+function RunDetail(props: { run: Accessor<ChecklistRun>; runId: string }) {
 	const app = useAppState();
 	const navigate = useNavigate();
+	const run = () => props.run();
 
-	const [name, setName] = createSignal(props.run.name);
-	const [projectId, setProjectId] = createSignal(props.run.projectId ?? "");
-	const [tagsText, setTagsText] = createSignal(props.run.tags.join(", "));
-	const [dueDate, setDueDate] = createSignal(props.run.dueDate ?? "");
+	// The form edits a local draft seeded once from the run.
+	const initial = untrack(() => props.run());
+	const [name, setName] = createSignal(initial.name);
+	const [projectId, setProjectId] = createSignal(initial.projectId ?? "");
+	const [tagsText, setTagsText] = createSignal(initial.tags.join(", "));
+	const [dueDate, setDueDate] = createSignal(initial.dueDate ?? "");
 	const [metaError, setMetaError] = createSignal("");
 	const [confirmDelete, setConfirmDelete] = createSignal(false);
 
@@ -60,9 +63,9 @@ function RunDetail(props: { run: ChecklistRun; runId: string }) {
 		<section class="space-y-5">
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<div>
-					<h1 class="text-2xl font-semibold">{props.run.name}</h1>
+					<h1 class="text-2xl font-semibold">{run().name}</h1>
 					<p class="text-sm text-slate-500 dark:text-slate-400">
-						From template “{props.run.checklist.templateName}”
+						From template “{run().checklist.templateName}”
 					</p>
 				</div>
 				<a class="text-sm underline" href={appPaths.runs()}>
@@ -71,13 +74,13 @@ function RunDetail(props: { run: ChecklistRun; runId: string }) {
 			</div>
 
 			<p class="rounded-lg bg-slate-100 px-3 py-2 text-sm dark:bg-slate-900">
-				{props.run.checklist.frozen
+				{run().checklist.frozen
 					? "Frozen snapshot — template edits no longer affect this run."
 					: "Live — this run follows template edits until the first item starts."}
 			</p>
 
 			<div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-				<ChecklistView checklist={props.run.checklist} onAction={itemAction} />
+				<ChecklistView checklist={run().checklist} onAction={itemAction} />
 			</div>
 
 			<form
@@ -183,7 +186,7 @@ export default function RunDetailPage(props: { runId: string }) {
 				</section>
 			}
 		>
-			{(current) => <RunDetail run={current()} runId={props.runId} />}
+			{(current) => <RunDetail run={current} runId={props.runId} />}
 		</Show>
 	);
 }

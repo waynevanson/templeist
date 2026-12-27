@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { createSignal, For, Show } from "solid-js";
+import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import ChecklistView from "../components/ChecklistView";
 import ConfirmDialog from "../components/ConfirmDialog";
 import type { ItemAction } from "../domain/checklists";
@@ -28,20 +28,23 @@ const STATUS_LABEL: Record<TaskStatus, string> = {
 const inputClass =
 	"w-full rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900";
 
-function TaskDetail(props: { task: Task; taskId: string }) {
+function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const app = useAppState();
 	const navigate = useNavigate();
+	const task = () => props.task();
 
-	const [title, setTitle] = createSignal(props.task.title);
-	const [description, setDescription] = createSignal(props.task.description);
-	const [notes, setNotes] = createSignal(props.task.notes);
-	const [projectId, setProjectId] = createSignal(props.task.projectId ?? "");
-	const [tagsText, setTagsText] = createSignal(props.task.tags.join(", "));
-	const [dueDate, setDueDate] = createSignal(props.task.dueDate ?? "");
+	// The form edits a local draft seeded once from the task.
+	const initial = untrack(() => props.task());
+	const [title, setTitle] = createSignal(initial.title);
+	const [description, setDescription] = createSignal(initial.description);
+	const [notes, setNotes] = createSignal(initial.notes);
+	const [projectId, setProjectId] = createSignal(initial.projectId ?? "");
+	const [tagsText, setTagsText] = createSignal(initial.tags.join(", "));
+	const [dueDate, setDueDate] = createSignal(initial.dueDate ?? "");
 	const [estimateText, setEstimateText] = createSignal(
-		props.task.estimateMinutes === undefined
+		initial.estimateMinutes === undefined
 			? ""
-			: String(props.task.estimateMinutes),
+			: String(initial.estimateMinutes),
 	);
 	const [formError, setFormError] = createSignal("");
 	const [templateId, setTemplateId] = createSignal("");
@@ -49,7 +52,7 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 
 	const save = (event: Event) => {
 		event.preventDefault();
-		const candidate = withTaskFields(props.task, {
+		const candidate = withTaskFields(task(), {
 			title: title(),
 			description: description(),
 			notes: notes(),
@@ -98,18 +101,18 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 	return (
 		<section class="space-y-5">
 			<div class="flex flex-wrap items-center justify-between gap-2">
-				<h1 class="text-2xl font-semibold">{props.task.title}</h1>
+				<h1 class="text-2xl font-semibold">{task().title}</h1>
 				<a class="text-sm underline" href={appPaths.tasks()}>
 					Back to tasks
 				</a>
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-				<span class="text-sm">Status: {STATUS_LABEL[props.task.status]}</span>
+				<span class="text-sm">Status: {STATUS_LABEL[task().status]}</span>
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={props.task.status !== "todo"}
+					disabled={task().status !== "todo"}
 					onClick={() => changeStatus("in_progress")}
 				>
 					Start
@@ -117,7 +120,7 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={props.task.status !== "in_progress"}
+					disabled={task().status !== "in_progress"}
 					onClick={() => changeStatus("todo")}
 				>
 					Pause
@@ -125,7 +128,7 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={props.task.status === "done"}
+					disabled={task().status === "done"}
 					onClick={() => changeStatus("done")}
 				>
 					Mark done
@@ -133,7 +136,7 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 				<button
 					type="button"
 					class="rounded-md border border-slate-300 px-2 py-1 text-xs disabled:opacity-40 dark:border-slate-600"
-					disabled={props.task.status !== "done"}
+					disabled={task().status !== "done"}
 					onClick={() => changeStatus("todo")}
 				>
 					Reopen
@@ -236,15 +239,14 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 			<div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
 				<h2 class="font-semibold">Checklist</h2>
 				<Show
-					when={props.task.checklist}
+					when={task().checklist}
 					fallback={
 						<p class="text-sm text-slate-500">No checklist attached.</p>
 					}
 				>
-					<ChecklistView
-						checklist={props.task.checklist!}
-						onAction={itemAction}
-					/>
+					{(checklist) => (
+						<ChecklistView checklist={checklist()} onAction={itemAction} />
+					)}
 				</Show>
 				<div class="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
 					<label class="text-sm">
@@ -271,7 +273,7 @@ function TaskDetail(props: { task: Task; taskId: string }) {
 					>
 						Attach checklist
 					</button>
-					<Show when={props.task.checklist}>
+					<Show when={task().checklist}>
 						<button
 							type="button"
 							class="rounded-md border border-slate-300 px-3 py-1 text-sm dark:border-slate-600"
@@ -321,7 +323,7 @@ export default function TaskDetailPage(props: { taskId: string }) {
 				</section>
 			}
 		>
-			{(current) => <TaskDetail task={current()} taskId={props.taskId} />}
+			{(current) => <TaskDetail task={current} taskId={props.taskId} />}
 		</Show>
 	);
 }

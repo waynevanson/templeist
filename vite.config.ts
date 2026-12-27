@@ -61,6 +61,38 @@ export default defineConfig({
 		],
 		coverage: {
 			provider: "v8",
+			// Solid 2 compiles reactive `value={...}` bindings into grouped effects
+			// with compiler-generated guards: `setStatefulProperty(el, "value",
+			// v ?? "")` and `(v !== prev || !heldRead())`. Those propagation
+			// details are not application branches; our own `??` expressions use
+			// member/call expressions (not bare identifiers), so they stay counted.
+			ignoreNode: (node, type) => {
+				if (type !== "branch" || node.type !== "LogicalExpression") {
+					return false;
+				}
+				if (
+					node.operator === "??" &&
+					node.left.type === "Identifier" &&
+					node.right.type === "Literal" &&
+					node.right.value === ""
+				) {
+					return true;
+				}
+				return (
+					node.operator === "&&" &&
+					node.left.type === "LogicalExpression" &&
+					node.left.operator === "||" &&
+					node.left.left.type === "BinaryExpression" &&
+					node.left.left.operator === "!==" &&
+					node.left.left.right.type === "ChainExpression" &&
+					node.left.left.right.expression.type === "MemberExpression" &&
+					node.left.left.right.expression.object.type === "Identifier" &&
+					node.left.left.right.expression.object.name === "_p$" &&
+					node.left.right.type === "UnaryExpression" &&
+					node.left.right.operator === "!" &&
+					node.left.right.argument.type === "Identifier"
+				);
+			},
 			include: ["src/**/*.{ts,tsx}"],
 			exclude: [
 				"src/index.tsx",

@@ -18,9 +18,12 @@ export function seedState(state: AppData, savedAt = TEST_NOW): void {
 	localStorage.setItem(STORAGE_KEY, serializePersistedState(state, savedAt));
 }
 
-export function renderApp(options: { state?: AppData; path?: string } = {}) {
+export function renderApp(
+	options: { state?: AppData; path?: string; raw?: string } = {},
+) {
 	localStorage.clear();
-	if (options.state) seedState(options.state);
+	if (options.raw !== undefined) localStorage.setItem(STORAGE_KEY, options.raw);
+	else if (options.state) seedState(options.state);
 	const Router = createAppRouter(memoryHistory(options.path ?? "/"));
 	return render(() => (
 		<AppStateProvider>
@@ -62,7 +65,11 @@ export async function chooseFile(
 	dataTransfer.items.add(file);
 	inputElement.files = dataTransfer.files;
 	fireEvent.change(inputElement);
-	await new Promise((resolve) => setTimeout(resolve, 0));
+	// Import handlers await file.text() before resetting the input value.
+	for (let attempt = 0; attempt < 100 && inputElement.value !== ""; attempt++) {
+		await new Promise((resolve) => setTimeout(resolve, 1));
+		flush();
+	}
 	flush();
 }
 

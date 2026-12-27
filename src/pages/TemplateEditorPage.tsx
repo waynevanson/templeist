@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router";
-import { type Accessor, createSignal, For, Show } from "solid-js";
+import { type Accessor, createSignal, For, Show, untrack } from "solid-js";
 import { createId } from "../domain/ids";
 import { parseTags } from "../domain/tags";
 import {
@@ -160,7 +160,8 @@ export default function TemplateEditorPage(props: { templateId: string }) {
 	const initial = () => (isNew() ? undefined : existing());
 	const initialTemplate = (): ChecklistTemplate =>
 		initial() ?? createEmptyTemplate(new Date().toISOString(), createId);
-	const startingTemplate = initialTemplate();
+	// The editor edits a local draft seeded once from the matching template.
+	const startingTemplate = untrack(() => initialTemplate());
 	const [draft, setDraft] = createSignal<ChecklistTemplate>(startingTemplate);
 	const [tagsText, setTagsText] = createSignal(
 		startingTemplate.tags.join(", "),
