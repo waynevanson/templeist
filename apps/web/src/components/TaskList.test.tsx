@@ -720,4 +720,29 @@ describe("TaskList", () => {
 			["right", "a"],
 		]);
 	});
+
+	test("toggles selection when clicking the checkbox cell", () => {
+		const tasks = [makeTask({ id: "a", title: "First task" })];
+		const onSelectedChange = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				selectedIds={[]}
+				onSelectedChange={onSelectedChange}
+				onToggleJoinSelection={() => {}}
+			/>
+		));
+		const cell = within(rowFor(container, "First task"))
+			.getByLabelText("Select First task")
+			.closest("label");
+		expect(cell).not.toBeNull();
+		fireEvent.click(cell!);
+		expect(onSelectedChange.mock.calls).toEqual([["a", true]]);
+	});
 });

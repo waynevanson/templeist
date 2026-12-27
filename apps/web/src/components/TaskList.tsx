@@ -127,7 +127,15 @@ function TaskRow(props: TaskRowProps) {
 				}
 			>
 				<div class="flex min-h-9 flex-wrap items-stretch justify-between">
-					<div class="flex items-center justify-center border-r border-slate-300 px-3 dark:border-slate-600">
+					<label
+						class={[
+							"flex items-center justify-center border-r border-slate-300 px-3 dark:border-slate-600",
+							{
+								"cursor-pointer": !joinModeActive(),
+								"cursor-not-allowed": joinModeActive(),
+							},
+						]}
+					>
 						<input
 							type="checkbox"
 							class="h-4 w-4 cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
@@ -141,7 +149,7 @@ function TaskRow(props: TaskRowProps) {
 								)
 							}
 						/>
-					</div>
+					</label>
 					<div class="flex flex-1 items-stretch">
 						<button
 							type="button"
