@@ -459,7 +459,7 @@ describe("TaskList", () => {
 			name: "Left join Third task",
 		});
 		expect(thirdLeftToggle).toHaveAttribute("aria-pressed", "true");
-		expect(thirdLeftToggle).toHaveClass("bg-indigo-600", "text-white");
+		expect(thirdLeftToggle).toHaveClass("bg-sky-600", "text-white");
 		expect(
 			within(thirdRow).getByRole("button", { name: "Right join Third task" }),
 		).toBeDisabled();
@@ -469,11 +469,11 @@ describe("TaskList", () => {
 		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(secondLeftToggle).toBeEnabled();
 
-		expect(
-			within(firstRow).getByRole("button", {
-				name: "Right join First task",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
+		const firstRightJoin = within(firstRow).getByRole("button", {
+			name: "Right join First task",
+		});
+		expect(firstRightJoin).toHaveAttribute("aria-pressed", "true");
+		expect(firstRightJoin).toHaveClass("bg-indigo-600", "text-white");
 		expect(
 			within(firstRow).getByRole("button", {
 				name: "Left join First task",
@@ -590,11 +590,11 @@ describe("TaskList", () => {
 				name: "Right join First task",
 			}),
 		).toHaveTextContent("1");
-		expect(
-			within(firstRow).getByRole("button", {
-				name: "Left join First task",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
+		const firstLeftJoin = within(firstRow).getByRole("button", {
+			name: "Left join First task",
+		});
+		expect(firstLeftJoin).toHaveAttribute("aria-pressed", "true");
+		expect(firstLeftJoin).toHaveClass("bg-indigo-600", "text-white");
 		expect(
 			within(firstRow).getByRole("button", {
 				name: "Right join First task",
@@ -616,7 +616,7 @@ describe("TaskList", () => {
 			name: "Right join Second task",
 		});
 		expect(secondRightToggle).toHaveAttribute("aria-pressed", "true");
-		expect(secondRightToggle).toHaveClass("bg-indigo-600", "text-white");
+		expect(secondRightToggle).toHaveClass("bg-sky-600", "text-white");
 		expect(secondRightToggle).toBeEnabled();
 		const thirdRightToggle = within(thirdRow).getByRole("button", {
 			name: "Right join Third task",
