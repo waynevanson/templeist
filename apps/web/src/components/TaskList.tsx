@@ -1,6 +1,6 @@
 import { type DragOperation, Modifier } from "@dnd-kit/abstract";
 import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
-import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { createSignal, For, onCleanup, onSettled } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
@@ -65,16 +65,32 @@ interface TaskRowProps {
 	animated: boolean;
 }
 
+const JOIN_HOLD_MS = 500;
 const JOIN_BUTTON_CLASS =
-	"inline-flex aspect-square h-9 w-9 items-center justify-center transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex aspect-square h-9 w-9 items-center justify-center gap-0.5 transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const JOIN_BUTTON_ACTIVE_CLASS =
 	"bg-indigo-600 text-white enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_BUTTON_IDLE_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
-const COUNT_CELL_CLASS =
-	"inline-flex w-10 shrink-0 items-center justify-center whitespace-nowrap px-1 py-1.5 text-xs tabular-nums";
-const COUNT_BUTTON_CLASS =
-	"transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300";
+
+function JoinArrowIcon() {
+	return (
+		<svg
+			class="h-3 w-4 shrink-0"
+			viewBox="0 0 16 12"
+			fill="none"
+			aria-hidden="true"
+		>
+			<path
+				d="M1 6h13M10 2.5 14 6l-4 3.5"
+				stroke="currentColor"
+				stroke-width="1.5"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+			/>
+		</svg>
+	);
+}
 
 function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
@@ -103,6 +119,40 @@ function TaskRow(props: TaskRowProps) {
 		const source = props.allTasks.find((task) => task.id === selection.taskId);
 		return Boolean(source?.dependsOn.includes(props.task.id));
 	};
+	const isLeftJoinActive = () =>
+		isLeftJoinSource() || (canToggleLeftJoin() && isJoinSelected());
+	const isRightJoinActive = () =>
+		isRightJoinSource() || (canToggleRightJoin() && isJoinSelected());
+
+	let holdTimer: ReturnType<typeof setTimeout> | undefined;
+	let holdTriggered = false;
+	const startHold = (mode: JoinMode) => {
+		holdTriggered = false;
+		if (joinModeActive()) return;
+		holdTimer = setTimeout(() => {
+			holdTimer = undefined;
+			holdTriggered = true;
+			props.onToggleJoinSelection(mode, props.task.id);
+		}, JOIN_HOLD_MS);
+	};
+	const clearHold = () => {
+		if (holdTimer !== undefined) {
+			clearTimeout(holdTimer);
+			holdTimer = undefined;
+		}
+	};
+	const handleJoinClick = (mode: JoinMode) => {
+		if (holdTriggered) {
+			holdTriggered = false;
+			return;
+		}
+		if (mode === "left" ? canToggleLeftJoin() : canToggleRightJoin()) {
+			props.onJoinClick(props.task.id);
+			return;
+		}
+		props.onToggleJoin(mode, props.task.id);
+	};
+	onCleanup(clearHold);
 
 	onSettled(() => {
 		const draggable = new Draggable(
@@ -201,179 +251,65 @@ function TaskRow(props: TaskRowProps) {
 							aria-label="Join mode"
 							class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 						>
-							<Show
-								when={canToggleLeftJoin()}
-								fallback={
-									<Show
-										when={joinModeActive()}
-										fallback={
-											<button
-												type="button"
-												class={[
-													COUNT_CELL_CLASS,
-													COUNT_BUTTON_CLASS,
-													"text-slate-500",
-												]}
-												title="Left joins"
-												aria-label={`Select left joined tasks for ${props.task.title}`}
-												onClick={() =>
-													props.onToggleJoinSelection("left", props.task.id)
-												}
-											>
-												{leftJoinCount()}
-											</button>
-										}
-									>
-										<span
-											class={[COUNT_CELL_CLASS, "text-slate-500"]}
-											title="Left joins"
-										>
-											{leftJoinCount()}
-										</span>
-									</Show>
-								}
-							>
-								<button
-									type="button"
-									class={[
-										COUNT_CELL_CLASS,
-										{
-											[JOIN_BUTTON_ACTIVE_CLASS]: isJoinSelected(),
-											[COUNT_BUTTON_CLASS]: !isJoinSelected(),
-											"text-slate-500": !isJoinSelected(),
-										},
-									]}
-									title="Left joins"
-									aria-label={`Toggle left join for ${props.task.title}`}
-									aria-pressed={isJoinSelected() ? "true" : "false"}
-									onClick={() => props.onJoinClick(props.task.id)}
-								>
-									{leftJoinCount()}
-								</button>
-							</Show>
 							<button
 								type="button"
 								class={[
 									JOIN_BUTTON_CLASS,
 									{
-										[JOIN_BUTTON_ACTIVE_CLASS]: isLeftJoinSource(),
-										[JOIN_BUTTON_IDLE_CLASS]: !isLeftJoinSource(),
+										[JOIN_BUTTON_ACTIVE_CLASS]: isLeftJoinActive(),
+										[JOIN_BUTTON_IDLE_CLASS]: !isLeftJoinActive(),
 									},
 								]}
 								aria-label={`Left join ${props.task.title}`}
-								aria-pressed={isLeftJoinSource() ? "true" : "false"}
-								disabled={canJoin()}
+								aria-pressed={isLeftJoinActive() ? "true" : "false"}
+								disabled={canJoin() && !canToggleLeftJoin()}
 								title="Left join"
-								onClick={() => props.onToggleJoin("left", props.task.id)}
+								onPointerDown={() => startHold("left")}
+								onPointerUp={clearHold}
+								onPointerLeave={clearHold}
+								onPointerCancel={clearHold}
+								onClick={() => handleJoinClick("left")}
 							>
-								<svg
-									class="h-3 w-5"
-									viewBox="0 0 20 12"
-									fill="none"
-									aria-hidden="true"
-								>
-									<circle cx="2" cy="6" r="1.5" fill="currentColor" />
-									<path
-										d="M9.5 6h9M15 3l3.5 3-3.5 3"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/>
-								</svg>
+								<span class="text-xs leading-none tabular-nums">
+									{leftJoinCount()}
+								</span>
+								<JoinArrowIcon />
 							</button>
 							<button
 								type="button"
 								class={[
 									JOIN_BUTTON_CLASS,
 									{
-										[JOIN_BUTTON_ACTIVE_CLASS]: isRightJoinSource(),
-										[JOIN_BUTTON_IDLE_CLASS]: !isRightJoinSource(),
+										[JOIN_BUTTON_ACTIVE_CLASS]: isRightJoinActive(),
+										[JOIN_BUTTON_IDLE_CLASS]: !isRightJoinActive(),
 									},
 								]}
 								aria-label={`Right join ${props.task.title}`}
-								aria-pressed={isRightJoinSource() ? "true" : "false"}
-								disabled={canJoin()}
+								aria-pressed={isRightJoinActive() ? "true" : "false"}
+								disabled={canJoin() && !canToggleRightJoin()}
 								title="Right join"
-								onClick={() => props.onToggleJoin("right", props.task.id)}
+								onPointerDown={() => startHold("right")}
+								onPointerUp={clearHold}
+								onPointerLeave={clearHold}
+								onPointerCancel={clearHold}
+								onClick={() => handleJoinClick("right")}
 							>
-								<svg
-									class="h-3 w-5"
-									viewBox="0 0 20 12"
-									fill="none"
-									aria-hidden="true"
-								>
-									<path
-										d="M1.5 6h9M7 3l3.5 3-3.5 3"
-										stroke="currentColor"
-										stroke-width="1.5"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/>
-									<circle cx="18" cy="6" r="1.5" fill="currentColor" />
-								</svg>
-							</button>
-							<Show
-								when={canToggleRightJoin()}
-								fallback={
-									<Show
-										when={joinModeActive()}
-										fallback={
-											<button
-												type="button"
-												class={[
-													COUNT_CELL_CLASS,
-													COUNT_BUTTON_CLASS,
-													"text-slate-500",
-												]}
-												title="Right joins"
-												aria-label={`Select right joined tasks for ${props.task.title}`}
-												onClick={() =>
-													props.onToggleJoinSelection("right", props.task.id)
-												}
-											>
-												{rightJoinCount()}
-											</button>
-										}
-									>
-										<span
-											class={[COUNT_CELL_CLASS, "text-slate-500"]}
-											title="Right joins"
-										>
-											{rightJoinCount()}
-										</span>
-									</Show>
-								}
-							>
-								<button
-									type="button"
-									class={[
-										COUNT_CELL_CLASS,
-										{
-											[JOIN_BUTTON_ACTIVE_CLASS]: isJoinSelected(),
-											[COUNT_BUTTON_CLASS]: !isJoinSelected(),
-											"text-slate-500": !isJoinSelected(),
-										},
-									]}
-									title="Right joins"
-									aria-label={`Toggle right join for ${props.task.title}`}
-									aria-pressed={isJoinSelected() ? "true" : "false"}
-									onClick={() => props.onJoinClick(props.task.id)}
-								>
+								<JoinArrowIcon />
+								<span class="text-xs leading-none tabular-nums">
 									{rightJoinCount()}
-								</button>
-							</Show>
+								</span>
+							</button>
 						</div>
-						<div class="flex border-l border-slate-300 dark:border-slate-600">
-							<StatusCheckbox
-								task={props.task}
-								allTasks={props.allTasks}
-								disabled={joinModeActive()}
-								onStatusChange={(status) =>
-									props.onStatusChange(props.task.id, status)
-								}
-							/>
-						</div>
+					</div>
+					<div class="flex border-l border-slate-300 dark:border-slate-600">
+						<StatusCheckbox
+							task={props.task}
+							allTasks={props.allTasks}
+							disabled={joinModeActive()}
+							onStatusChange={(status) =>
+								props.onStatusChange(props.task.id, status)
+							}
+						/>
 					</div>
 				</div>
 			</div>

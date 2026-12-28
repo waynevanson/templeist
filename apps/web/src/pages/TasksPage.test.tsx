@@ -1,6 +1,6 @@
-import { within } from "@solidjs/testing-library";
+import { fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
 	change,
 	check,
@@ -160,28 +160,28 @@ describe("TasksPage", () => {
 		expect(toggle).toHaveAttribute("aria-pressed", "true");
 
 		const otherToggle = within(otherRow).getByRole("button", {
-			name: "Toggle right join for Another task",
+			name: "Right join Another task",
 		});
 		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
 		click(otherToggle);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle right join for Another task",
+				name: "Right join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
 		click(
 			within(secondRow).getByRole("button", {
-				name: "Toggle right join for Active task",
+				name: "Right join Active task",
 			}),
 		);
 		const blockedToggle = within(blockedRow).getByRole("button", {
-			name: "Toggle right join for Blocked task",
+			name: "Right join Blocked task",
 		});
 		expect(blockedToggle).toHaveAttribute("aria-pressed", "true");
 		click(blockedToggle);
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Toggle right join for Blocked task",
+				name: "Right join Blocked task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 
@@ -198,17 +198,17 @@ describe("TasksPage", () => {
 
 		click(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle right join for Another task",
+				name: "Right join Another task",
 			}),
 		);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle right join for Another task",
+				name: "Right join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		click(
 			within(rowFor(container, "Active task")).getByRole("button", {
-				name: "Toggle right join for Active task",
+				name: "Right join Active task",
 			}),
 		);
 		window.dispatchEvent(new Event("pagehide"));
@@ -220,10 +220,10 @@ describe("TasksPage", () => {
 		click(toggle);
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(
-			within(rowFor(container, "Another task")).queryByRole("button", {
-				name: "Toggle right join for Another task",
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Right join Another task",
 			}),
-		).not.toBeInTheDocument();
+		).toHaveAttribute("aria-pressed", "false");
 	});
 
 	test("switches between right and left join modes", () => {
@@ -274,13 +274,13 @@ describe("TasksPage", () => {
 		);
 		const otherToggle = within(rowFor(container, "Another task")).getByRole(
 			"button",
-			{ name: "Toggle left join for Another task" },
+			{ name: "Left join Another task" },
 		);
 		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
 		click(otherToggle);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle left join for Another task",
+				name: "Left join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
 
@@ -293,12 +293,12 @@ describe("TasksPage", () => {
 
 		click(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle left join for Another task",
+				name: "Left join Another task",
 			}),
 		);
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
-				name: "Toggle left join for Another task",
+				name: "Left join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		window.dispatchEvent(new Event("pagehide"));
@@ -319,7 +319,7 @@ describe("TasksPage", () => {
 		);
 		click(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
-				name: "Toggle left join for Blocked task",
+				name: "Left join Blocked task",
 			}),
 		);
 		expect(getByRole("alert")).toHaveTextContent(
@@ -339,7 +339,7 @@ describe("TasksPage", () => {
 		);
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
-				name: "Toggle right join for First task",
+				name: "Right join First task",
 			}),
 		);
 		expect(getByRole("alert")).toHaveTextContent(
@@ -521,7 +521,8 @@ describe("TasksPage", () => {
 		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
 	});
 
-	test("toggles joined rows selected from join counts outside join mode", () => {
+	test("toggles joined rows selected by holding join buttons outside join mode", () => {
+		vi.useFakeTimers();
 		const { container, queryByRole } = renderApp({
 			path: "/tasks",
 			state: makeState({
@@ -535,22 +536,30 @@ describe("TasksPage", () => {
 		});
 		const checkbox = (title: string) =>
 			within(rowFor(container, title)).getByLabelText(`Select ${title}`);
-		const alphaLeftCount = () =>
+		const alphaLeft = () =>
 			within(rowFor(container, "Alpha")).getByRole("button", {
-				name: "Select left joined tasks for Alpha",
+				name: "Left join Alpha",
 			});
-		const alphaRightCount = () =>
+		const alphaRight = () =>
 			within(rowFor(container, "Alpha")).getByRole("button", {
-				name: "Select right joined tasks for Alpha",
+				name: "Right join Alpha",
 			});
+		const hold = (button: HTMLElement) => {
+			fireEvent.pointerDown(button);
+			vi.advanceTimersByTime(500);
+			fireEvent.pointerUp(button);
+			fireEvent.click(button);
+			flush();
+		};
 
-		click(alphaLeftCount());
+		hold(alphaLeft());
+		expect(alphaLeft()).toHaveAttribute("aria-pressed", "false");
 		expect(checkbox("Beta")).toBeChecked();
 		expect(checkbox("Gamma")).toBeChecked();
 		expect(checkbox("Alpha")).not.toBeChecked();
 		expect(checkbox("Delta")).not.toBeChecked();
 
-		click(alphaLeftCount());
+		hold(alphaLeft());
 		expect(checkbox("Beta")).not.toBeChecked();
 		expect(checkbox("Gamma")).not.toBeChecked();
 		expect(
@@ -558,31 +567,31 @@ describe("TasksPage", () => {
 		).not.toBeInTheDocument();
 
 		check(checkbox("Beta"), true);
-		click(alphaLeftCount());
+		hold(alphaLeft());
 		expect(checkbox("Beta")).toBeChecked();
 		expect(checkbox("Gamma")).toBeChecked();
 		expect(
 			within(container).getByRole("group", { name: "Bulk actions" }),
 		).toHaveTextContent("2 selected");
 
-		click(alphaLeftCount());
+		hold(alphaLeft());
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 
-		click(alphaRightCount());
+		hold(alphaRight());
 		expect(checkbox("Delta")).toBeChecked();
 		check(checkbox("Alpha"), true);
-		click(alphaRightCount());
+		hold(alphaRight());
 		expect(checkbox("Delta")).not.toBeChecked();
 		expect(checkbox("Alpha")).toBeChecked();
 		expect(
 			within(container).getByRole("group", { name: "Bulk actions" }),
 		).toHaveTextContent("1 selected");
 
-		click(
+		hold(
 			within(rowFor(container, "Beta")).getByRole("button", {
-				name: "Select left joined tasks for Beta",
+				name: "Left join Beta",
 			}),
 		);
 		expect(checkbox("Alpha")).toBeChecked();

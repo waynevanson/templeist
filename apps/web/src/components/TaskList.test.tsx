@@ -396,6 +396,7 @@ describe("TaskList", () => {
 		];
 		const onToggleJoin = vi.fn();
 		const onJoinClick = vi.fn();
+		const onToggleJoinSelection = vi.fn();
 		const onStatusChange = vi.fn();
 		const { container } = render(() => (
 			<TaskList
@@ -408,7 +409,7 @@ describe("TaskList", () => {
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
-				onToggleJoinSelection={() => {}}
+				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
 
@@ -450,30 +451,20 @@ describe("TaskList", () => {
 		).toBeDisabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Right join Second task" }),
-		).toBeDisabled();
+		).toBeEnabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Left join Second task" }),
 		).toBeDisabled();
-		expect(
-			within(thirdRow).getByRole("button", {
-				name: "Toggle right join for Third task",
-			}),
-		).toHaveAttribute("aria-pressed", "true");
-		expect(
-			within(thirdRow).getByRole("button", {
-				name: "Toggle right join for Third task",
-			}),
-		).toHaveClass("bg-indigo-600", "text-white");
+		const thirdRightToggle = within(thirdRow).getByRole("button", {
+			name: "Right join Third task",
+		});
+		expect(thirdRightToggle).toHaveAttribute("aria-pressed", "true");
+		expect(thirdRightToggle).toHaveClass("bg-indigo-600", "text-white");
 		const secondRightToggle = within(secondRow).getByRole("button", {
-			name: "Toggle right join for Second task",
+			name: "Right join Second task",
 		});
 		expect(secondRightToggle).toHaveAttribute("aria-pressed", "false");
 		expect(secondRightToggle).toBeEnabled();
-		expect(
-			within(secondRow).queryByRole("button", {
-				name: "Toggle left join for Second task",
-			}),
-		).not.toBeInTheDocument();
 
 		expect(
 			within(firstRow).getByRole("button", {
@@ -493,41 +484,55 @@ describe("TaskList", () => {
 		const firstJoinGroup = within(firstRow).getByRole("group", {
 			name: "Join mode",
 		});
-		expect(within(firstJoinGroup).getByTitle("Left joins")).toHaveTextContent(
-			"0",
-		);
-		expect(within(firstJoinGroup).getByTitle("Right joins")).toHaveTextContent(
-			"1",
-		);
+		expect(
+			within(firstJoinGroup).getByRole("button", {
+				name: "Left join First task",
+			}),
+		).toHaveTextContent("0");
+		expect(
+			within(firstJoinGroup).getByRole("button", {
+				name: "Right join First task",
+			}),
+		).toHaveTextContent("1");
 		const secondJoinGroup = within(secondRow).getByRole("group", {
 			name: "Join mode",
 		});
-		expect(within(secondJoinGroup).getByTitle("Left joins")).toHaveTextContent(
-			"0",
-		);
-		expect(within(secondJoinGroup).getByTitle("Right joins")).toHaveTextContent(
-			"0",
-		);
+		expect(
+			within(secondJoinGroup).getByRole("button", {
+				name: "Left join Second task",
+			}),
+		).toHaveTextContent("0");
+		expect(
+			within(secondJoinGroup).getByRole("button", {
+				name: "Right join Second task",
+			}),
+		).toHaveTextContent("0");
 		const thirdJoinGroup = within(thirdRow).getByRole("group", {
 			name: "Join mode",
 		});
-		expect(within(thirdJoinGroup).getByTitle("Left joins")).toHaveTextContent(
-			"1",
-		);
-		expect(within(thirdJoinGroup).getByTitle("Right joins")).toHaveTextContent(
-			"0",
-		);
+		expect(
+			within(thirdJoinGroup).getByRole("button", {
+				name: "Left join Third task",
+			}),
+		).toHaveTextContent("1");
+		expect(
+			within(thirdJoinGroup).getByRole("button", {
+				name: "Right join Third task",
+			}),
+		).toHaveTextContent("0");
 		expect(
 			within(firstRow).getByRole("link", { name: "First task" }),
 		).toHaveAttribute("href", "/tasks/a");
 		expect(
 			within(secondRow).getByRole("link", { name: "Second task" }),
 		).toHaveAttribute("href", "/tasks/b");
-		expect(
-			within(firstJoinGroup).queryByRole("button", {
-				name: "Toggle right join for First task",
-			}),
-		).not.toBeInTheDocument();
+		expect(within(firstJoinGroup).getAllByRole("button")).toHaveLength(2);
+
+		vi.useFakeTimers();
+		fireEvent.pointerDown(secondRightToggle);
+		vi.advanceTimersByTime(500);
+		fireEvent.pointerUp(secondRightToggle);
+		expect(onToggleJoinSelection).not.toHaveBeenCalled();
 
 		fireEvent.click(secondRightToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"]]);
@@ -572,12 +577,16 @@ describe("TaskList", () => {
 		const firstJoinGroup = within(firstRow).getByRole("group", {
 			name: "Join mode",
 		});
-		expect(within(firstJoinGroup).getByTitle("Left joins")).toHaveTextContent(
-			"1",
-		);
-		expect(within(firstJoinGroup).getByTitle("Right joins")).toHaveTextContent(
-			"1",
-		);
+		expect(
+			within(firstJoinGroup).getByRole("button", {
+				name: "Left join First task",
+			}),
+		).toHaveTextContent("1");
+		expect(
+			within(firstJoinGroup).getByRole("button", {
+				name: "Right join First task",
+			}),
+		).toHaveTextContent("1");
 		expect(
 			within(firstRow).getByRole("button", {
 				name: "Left join First task",
@@ -595,24 +604,21 @@ describe("TaskList", () => {
 		expect(
 			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
-		expect(
-			within(secondRow).getByRole("button", { name: "Left join Second task" }),
-		).toBeDisabled();
 		const secondLeftToggle = within(secondRow).getByRole("button", {
-			name: "Toggle left join for Second task",
+			name: "Left join Second task",
 		});
 		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "true");
 		expect(secondLeftToggle).toHaveClass("bg-indigo-600", "text-white");
 		expect(secondLeftToggle).toBeEnabled();
 		const thirdLeftToggle = within(thirdRow).getByRole("button", {
-			name: "Toggle left join for Third task",
+			name: "Left join Third task",
 		});
 		expect(thirdLeftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(
-			within(secondRow).queryByRole("button", {
-				name: "Toggle right join for Second task",
+			within(secondRow).getByRole("button", {
+				name: "Right join Second task",
 			}),
-		).not.toBeInTheDocument();
+		).toBeDisabled();
 		fireEvent.click(secondLeftToggle);
 		fireEvent.click(thirdLeftToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
@@ -641,14 +647,14 @@ describe("TaskList", () => {
 		expect(cardFor(row)).not.toHaveClass("ring-sky-400");
 		expect(within(row).getByLabelText("Drag First task")).toBeDisabled();
 		expect(within(row).getByRole("checkbox", { name: "Done" })).toBeDisabled();
-		expect(
-			within(row).getByRole("button", { name: "Left join First task" }),
-		).toBeDisabled();
 		const toggle = within(row).getByRole("button", {
-			name: "Toggle left join for First task",
+			name: "Left join First task",
 		});
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(toggle).toBeEnabled();
+		expect(
+			within(row).getByRole("button", { name: "Right join First task" }),
+		).toBeDisabled();
 		const link = within(row).getByRole("link", { name: "First task" });
 		expect(link).toHaveAttribute("href", "/tasks/a");
 		expect(link).toHaveAttribute("aria-disabled", "true");
@@ -692,11 +698,12 @@ describe("TaskList", () => {
 		]);
 	});
 
-	test("toggles joined task selection from join counts outside join mode", () => {
+	test("toggles joined task selection by holding join buttons outside join mode", () => {
 		const tasks = [
 			makeTask({ id: "a", title: "First task", dependsOn: ["b"] }),
 			makeTask({ id: "b", title: "Second task" }),
 		];
+		const onToggleJoin = vi.fn();
 		const onToggleJoinSelection = vi.fn();
 		const { container } = render(() => (
 			<TaskList
@@ -705,28 +712,48 @@ describe("TaskList", () => {
 				onStatusChange={() => {}}
 				onReorder={() => {}}
 				joinSelection={null}
-				onToggleJoin={() => {}}
+				onToggleJoin={onToggleJoin}
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onSelectedChange={() => {}}
 				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
+		vi.useFakeTimers();
 		const firstRow = rowFor(container, "First task");
-		fireEvent.click(
-			within(firstRow).getByRole("button", {
-				name: "Select left joined tasks for First task",
-			}),
-		);
-		fireEvent.click(
-			within(firstRow).getByRole("button", {
-				name: "Select right joined tasks for First task",
-			}),
-		);
+		const left = within(firstRow).getByRole("button", {
+			name: "Left join First task",
+		});
+		const right = within(firstRow).getByRole("button", {
+			name: "Right join First task",
+		});
+		expect(left).toHaveTextContent("1");
+		expect(right).toHaveTextContent("0");
+
+		fireEvent.pointerDown(left);
+		vi.advanceTimersByTime(499);
+		fireEvent.pointerUp(left);
+		fireEvent.click(left);
+		expect(onToggleJoinSelection).not.toHaveBeenCalled();
+		expect(onToggleJoin).toHaveBeenCalledWith("left", "a");
+		onToggleJoin.mockClear();
+
+		fireEvent.pointerDown(left);
+		vi.advanceTimersByTime(500);
+		fireEvent.pointerUp(left);
+		fireEvent.click(left);
+		expect(onToggleJoinSelection.mock.calls).toEqual([["left", "a"]]);
+		expect(onToggleJoin).not.toHaveBeenCalled();
+
+		fireEvent.pointerDown(right);
+		vi.advanceTimersByTime(500);
+		fireEvent.pointerUp(right);
+		fireEvent.click(right);
 		expect(onToggleJoinSelection.mock.calls).toEqual([
 			["left", "a"],
 			["right", "a"],
 		]);
+		expect(onToggleJoin).not.toHaveBeenCalled();
 	});
 
 	test("toggles selection when clicking the checkbox cell", () => {
