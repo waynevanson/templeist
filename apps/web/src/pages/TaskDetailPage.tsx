@@ -16,6 +16,7 @@ import { useAppState } from "../state/app-state";
 
 const inputClass =
 	"w-full rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500";
+const fieldClass = "flex flex-col gap-1 text-sm";
 
 function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 	const app = useAppState();
@@ -75,8 +76,8 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 				onSubmit={save}
 			>
 				<div class="flex items-end gap-3">
-					<label class="block flex-1 text-sm">
-						Title
+					<label class={[fieldClass, "flex-1"]}>
+						<span>Title</span>
 						<input
 							class={inputClass}
 							aria-label="Task title"
@@ -94,8 +95,8 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						}
 					/>
 				</div>
-				<label class="block text-sm">
-					Notes
+				<label class={fieldClass}>
+					<span>Notes</span>
 					<textarea
 						class={inputClass}
 						aria-label="Task notes"
@@ -103,8 +104,8 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						onInput={(event) => setNotes(event.currentTarget.value)}
 					/>
 				</label>
-				<fieldset class="space-y-2 text-xs">
-					<legend class="text-sm">Depends on</legend>
+				<fieldset class={fieldClass}>
+					<legend class="mb-1">Depends on</legend>
 					<input
 						class={inputClass}
 						aria-label="Search dependencies"
@@ -116,12 +117,13 @@ function TaskDetail(props: { task: Accessor<Task>; taskId: string }) {
 						when={dependencyOptions().length > 0}
 						fallback={<p class="text-slate-500">No tasks match.</p>}
 					>
-						<div class="flex flex-col gap-2">
+						<div class="flex flex-col gap-1">
 							<For each={dependencyOptions()}>
 								{(other) => (
 									<label class="flex items-center gap-2">
 										<input
 											type="checkbox"
+											class="h-4 w-4 cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
 											checked={dependsOn().includes(other.id)}
 											onChange={(event) =>
 												toggleDependency(other.id, event.currentTarget.checked)

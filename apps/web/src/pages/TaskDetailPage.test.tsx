@@ -71,6 +71,25 @@ describe("TaskDetailPage", () => {
 		).not.toBeInTheDocument();
 		expect(getByLabelText("Task title")).toHaveValue("Full task");
 		expect(getByLabelText("Task notes")).toHaveValue("Task notes");
+		expect(getByLabelText("Task title").closest("label")).toHaveClass(
+			"flex",
+			"flex-col",
+			"gap-1",
+			"text-sm",
+		);
+		expect(getByLabelText("Task notes").closest("label")).toHaveClass(
+			"flex",
+			"flex-col",
+			"gap-1",
+			"text-sm",
+		);
+		expect(getByText("Depends on")).toHaveClass("mb-1");
+		expect(getByText("Depends on").closest("fieldset")).toHaveClass(
+			"flex",
+			"flex-col",
+			"gap-1",
+			"text-sm",
+		);
 		for (const label of [
 			"Task description",
 			"Task tags",
