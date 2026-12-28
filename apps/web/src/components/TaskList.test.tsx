@@ -451,20 +451,23 @@ describe("TaskList", () => {
 		).toBeDisabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Right join Second task" }),
-		).toBeEnabled();
+		).toBeDisabled();
 		expect(
 			within(secondRow).getByRole("button", { name: "Left join Second task" }),
+		).toBeEnabled();
+		const thirdLeftToggle = within(thirdRow).getByRole("button", {
+			name: "Left join Third task",
+		});
+		expect(thirdLeftToggle).toHaveAttribute("aria-pressed", "true");
+		expect(thirdLeftToggle).toHaveClass("bg-indigo-600", "text-white");
+		expect(
+			within(thirdRow).getByRole("button", { name: "Right join Third task" }),
 		).toBeDisabled();
-		const thirdRightToggle = within(thirdRow).getByRole("button", {
-			name: "Right join Third task",
+		const secondLeftToggle = within(secondRow).getByRole("button", {
+			name: "Left join Second task",
 		});
-		expect(thirdRightToggle).toHaveAttribute("aria-pressed", "true");
-		expect(thirdRightToggle).toHaveClass("bg-indigo-600", "text-white");
-		const secondRightToggle = within(secondRow).getByRole("button", {
-			name: "Right join Second task",
-		});
-		expect(secondRightToggle).toHaveAttribute("aria-pressed", "false");
-		expect(secondRightToggle).toBeEnabled();
+		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "false");
+		expect(secondLeftToggle).toBeEnabled();
 
 		expect(
 			within(firstRow).getByRole("button", {
@@ -478,7 +481,7 @@ describe("TaskList", () => {
 		).toHaveAttribute("aria-pressed", "false");
 		expect(
 			within(secondRow).getByRole("button", {
-				name: "Right join Second task",
+				name: "Left join Second task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		const firstJoinGroup = within(firstRow).getByRole("group", {
@@ -529,12 +532,12 @@ describe("TaskList", () => {
 		expect(within(firstJoinGroup).getAllByRole("button")).toHaveLength(2);
 
 		vi.useFakeTimers();
-		fireEvent.pointerDown(secondRightToggle);
+		fireEvent.pointerDown(secondLeftToggle);
 		vi.advanceTimersByTime(500);
-		fireEvent.pointerUp(secondRightToggle);
+		fireEvent.pointerUp(secondLeftToggle);
 		expect(onToggleJoinSelection).not.toHaveBeenCalled();
 
-		fireEvent.click(secondRightToggle);
+		fireEvent.click(secondLeftToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"]]);
 
 		fireEvent.click(secondCard);
@@ -604,23 +607,28 @@ describe("TaskList", () => {
 		expect(
 			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
-		const secondLeftToggle = within(secondRow).getByRole("button", {
-			name: "Left join Second task",
-		});
-		expect(secondLeftToggle).toHaveAttribute("aria-pressed", "true");
-		expect(secondLeftToggle).toHaveClass("bg-indigo-600", "text-white");
-		expect(secondLeftToggle).toBeEnabled();
-		const thirdLeftToggle = within(thirdRow).getByRole("button", {
-			name: "Left join Third task",
-		});
-		expect(thirdLeftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(
 			within(secondRow).getByRole("button", {
-				name: "Right join Second task",
+				name: "Left join Second task",
 			}),
 		).toBeDisabled();
-		fireEvent.click(secondLeftToggle);
-		fireEvent.click(thirdLeftToggle);
+		const secondRightToggle = within(secondRow).getByRole("button", {
+			name: "Right join Second task",
+		});
+		expect(secondRightToggle).toHaveAttribute("aria-pressed", "true");
+		expect(secondRightToggle).toHaveClass("bg-indigo-600", "text-white");
+		expect(secondRightToggle).toBeEnabled();
+		const thirdRightToggle = within(thirdRow).getByRole("button", {
+			name: "Right join Third task",
+		});
+		expect(thirdRightToggle).toHaveAttribute("aria-pressed", "false");
+		expect(
+			within(thirdRow).getByRole("button", {
+				name: "Left join Third task",
+			}),
+		).toBeDisabled();
+		fireEvent.click(secondRightToggle);
+		fireEvent.click(thirdRightToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
 		expect(
 			within(firstRow).getByRole("link", { name: "First task" }),
@@ -647,14 +655,14 @@ describe("TaskList", () => {
 		expect(cardFor(row)).not.toHaveClass("ring-sky-400");
 		expect(within(row).getByLabelText("Drag First task")).toBeDisabled();
 		expect(within(row).getByRole("checkbox", { name: "Done" })).toBeDisabled();
+		expect(
+			within(row).getByRole("button", { name: "Left join First task" }),
+		).toBeDisabled();
 		const toggle = within(row).getByRole("button", {
-			name: "Left join First task",
+			name: "Right join First task",
 		});
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(toggle).toBeEnabled();
-		expect(
-			within(row).getByRole("button", { name: "Right join First task" }),
-		).toBeDisabled();
 		const link = within(row).getByRole("link", { name: "First task" });
 		expect(link).toHaveAttribute("href", "/tasks/a");
 		expect(link).toHaveAttribute("aria-disabled", "true");

@@ -103,10 +103,12 @@ function TaskRow(props: TaskRowProps) {
 		isJoinSource() && props.joinSelection!.mode === "right";
 	const joinModeActive = () => props.joinSelection !== null;
 	const canJoin = () => joinModeActive() && !isJoinSource();
+	// Targets toggle through the opposite join button: left in right join mode,
+	// and right in left join mode.
 	const canToggleLeftJoin = () =>
-		canJoin() && props.joinSelection!.mode === "left";
-	const canToggleRightJoin = () =>
 		canJoin() && props.joinSelection!.mode === "right";
+	const canToggleRightJoin = () =>
+		canJoin() && props.joinSelection!.mode === "left";
 	const leftJoinCount = () => props.task.dependsOn.length;
 	const rightJoinCount = () =>
 		props.allTasks.filter((task) => task.dependsOn.includes(props.task.id))
