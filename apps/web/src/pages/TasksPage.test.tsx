@@ -680,6 +680,48 @@ describe("TasksPage", () => {
 		).toBe("done");
 	});
 
+	test("reorders tasks from graph view using the shared list order", async () => {
+		const { container, getByRole } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: tasksState().tasks,
+				preferences: { theme: "system", graphView: true },
+			}),
+		});
+		const graph = getByRole("region", { name: "Task graph" });
+		const nodeFor = (title: string) =>
+			within(graph).getByRole("link", { name: title }).parentElement!;
+		expect(nodeFor("First task").style.top).toBe("32px");
+		expect(nodeFor("Done task").style.top).toBe("126px");
+
+		const handle = within(graph).getByLabelText("Drag First task");
+		await dragElement(handle, nodeFor("Done task"));
+		expect(nodeFor("Done task").style.top).toBe("79px");
+		expect(nodeFor("First task").style.top).toBe("126px");
+
+		click(getByRole("button", { name: "Graph view" }));
+		const linkNames = () =>
+			Array.from(
+				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
+			).map((link) => link.textContent);
+		expect(linkNames()).toEqual([
+			"Active task",
+			"Done task",
+			"First task",
+			"Blocked task",
+			"Another task",
+		]);
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.tasks.map((task) => task.id)).toEqual([
+			"task-2",
+			"task-3",
+			"task-1",
+			"task-4",
+			"task-5",
+		]);
+	});
+
 	test("reorders tasks by dragging the handle and persists the order", async () => {
 		const { container } = renderApp({
 			path: "/tasks",

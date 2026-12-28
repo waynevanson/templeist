@@ -1,5 +1,6 @@
 import { fireEvent, render, within } from "@solidjs/testing-library";
 import { describe, expect, test, vi } from "vitest";
+import { dragElement } from "../test/app-test-utils";
 import { makeTask } from "../test/fixtures";
 import TaskGraph from "./TaskGraph";
 
@@ -17,7 +18,11 @@ describe("TaskGraph", () => {
 		];
 		const onStatusChange = vi.fn();
 		const { container, getByRole } = render(() => (
-			<TaskGraph tasks={tasks} onStatusChange={onStatusChange} />
+			<TaskGraph
+				tasks={tasks}
+				onStatusChange={onStatusChange}
+				onReorder={() => {}}
+			/>
 		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
@@ -34,6 +39,17 @@ describe("TaskGraph", () => {
 		expect(rootNode).not.toHaveClass("rounded-lg");
 		expect(rootNode).toHaveClass("hover:z-10");
 		expect(rootNode).not.toHaveClass("hover:bg-sky-50");
+		const rootHandle = within(rootNode).getByLabelText("Drag Root task");
+		expect(rootNode.firstElementChild).toBe(rootHandle);
+		expect(rootHandle).toHaveClass(
+			"aspect-square",
+			"h-full",
+			"cursor-grab",
+			"transition-colors",
+			"hover:bg-slate-100",
+			"active:bg-slate-200",
+			"focus-visible:ring-2",
+		);
 		expect(rootLink).toHaveClass(
 			"transition-colors",
 			"hover:bg-slate-100",
@@ -61,9 +77,32 @@ describe("TaskGraph", () => {
 		expect(container.querySelector('[data-edge="root->child"]')).not.toBeNull();
 	});
 
+	test("reorders tasks via drag handles", async () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+			makeTask({ id: "c", title: "Third task" }),
+		];
+		const onReorder = vi.fn();
+		const { getByRole } = render(() => (
+			<TaskGraph
+				tasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={onReorder}
+			/>
+		));
+		const firstNode = getByRole("link", { name: "First task" }).parentElement!;
+		const secondNode = getByRole("link", { name: "Second task" })
+			.parentElement!;
+		const handle = within(firstNode).getByLabelText("Drag First task");
+
+		await dragElement(handle, secondNode);
+		expect(onReorder).toHaveBeenCalledWith("a", "b");
+	});
+
 	test("shows an empty state when there are no tasks", () => {
 		const { getByRole, queryByRole } = render(() => (
-			<TaskGraph tasks={[]} onStatusChange={() => {}} />
+			<TaskGraph tasks={[]} onStatusChange={() => {}} onReorder={() => {}} />
 		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();

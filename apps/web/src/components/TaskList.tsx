@@ -1,31 +1,10 @@
-import {
-	type CollisionDetector,
-	CollisionPriority,
-	CollisionType,
-	type DragOperation,
-	Modifier,
-} from "@dnd-kit/abstract";
+import { type DragOperation, Modifier } from "@dnd-kit/abstract";
 import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
+import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import StatusCheckbox from "./StatusCheckbox";
-
-const pointerCollisionDetection: CollisionDetector = ({
-	dragOperation,
-	droppable,
-}) => {
-	const shape = droppable.shape;
-	if (!shape || !shape.containsPoint(dragOperation.position.current)) {
-		return null;
-	}
-	return {
-		id: droppable.id,
-		priority: CollisionPriority.High,
-		type: CollisionType.PointerIntersection,
-		value: 1,
-	};
-};
 
 interface BoundsModifierOptions {
 	getContainer: () => HTMLElement;
@@ -479,11 +458,7 @@ export default function TaskList(props: TaskListProps) {
 	});
 	const stopDragEnd = manager.monitor.addEventListener("dragend", (event) => {
 		setDragPreview(null);
-		if (event.canceled) return;
-		const { source, target } = event.operation;
-		if (target && source!.id !== target.id) {
-			props.onReorder(String(source!.id), String(target.id));
-		}
+		reorderOnDragEnd(event, props.onReorder);
 	});
 	onCleanup(() => {
 		stopDragStart();

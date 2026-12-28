@@ -342,6 +342,7 @@ export default function TasksPage() {
 					<TaskGraph
 						tasks={app.state().tasks}
 						onStatusChange={handleStatusChange}
+						onReorder={handleReorder}
 					/>
 				}
 			>

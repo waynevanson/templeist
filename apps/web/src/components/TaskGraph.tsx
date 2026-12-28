@@ -1,11 +1,13 @@
-import { createMemo, For, Show } from "solid-js";
-import { layoutTaskGraph } from "../domain/graph";
+import { DragDropManager, Draggable, Droppable } from "@dnd-kit/dom";
+import { createMemo, For, onCleanup, onSettled, Show } from "solid-js";
+import { type GraphNode, layoutTaskGraph } from "../domain/graph";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
+import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import StatusCheckbox from "./StatusCheckbox";
 
 const GRID_SIZE = 16;
-const NODE_WIDTH = 192;
+const NODE_WIDTH = 224;
 const NODE_HEIGHT = 48;
 const COLUMN_GAP = 64;
 const PADDING = 32;
@@ -13,9 +15,101 @@ const PADDING = 32;
 export interface TaskGraphProps {
 	tasks: Task[];
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
+	onReorder: (taskId: string, targetId: string) => void;
+}
+
+interface GraphNodeProps {
+	node: GraphNode;
+	allTasks: Task[];
+	manager: DragDropManager;
+	left: number;
+	top: number;
+	onStatusChange: (taskId: string, status: TaskStatus) => void;
+}
+
+function GraphNode(props: GraphNodeProps) {
+	let nodeEl: HTMLDivElement | undefined;
+	let handleEl: HTMLButtonElement | undefined;
+
+	onSettled(() => {
+		const draggable = new Draggable(
+			{ id: props.node.task.id, element: nodeEl!, handle: handleEl! },
+			props.manager,
+		);
+		const droppable = new Droppable(
+			{
+				id: props.node.task.id,
+				element: nodeEl!,
+				collisionDetector: pointerCollisionDetection,
+			},
+			props.manager,
+		);
+		return () => {
+			draggable.destroy();
+			droppable.destroy();
+		};
+	});
+
+	return (
+		<div
+			ref={(element) => {
+				nodeEl = element;
+			}}
+			class={[
+				"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
+				{
+					"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
+						props.node.task.status === "todo",
+					"border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-950/40":
+						props.node.task.status === "done",
+				},
+			]}
+			style={{
+				left: `${props.left}px`,
+				top: `${props.top}px`,
+				width: `${NODE_WIDTH}px`,
+				height: `${NODE_HEIGHT}px`,
+			}}
+		>
+			<button
+				type="button"
+				ref={(element) => {
+					handleEl = element;
+				}}
+				class="inline-flex aspect-square h-full shrink-0 cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+				aria-label={`Drag ${props.node.task.title}`}
+				title="Drag to reorder"
+			>
+				⠿
+			</button>
+			<a
+				href={appPaths.task(props.node.task.id)}
+				class="flex min-w-0 flex-1 items-center px-3 transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+			>
+				<span class="min-w-0 flex-1 truncate">{props.node.task.title}</span>
+			</a>
+			<StatusCheckbox
+				stretch
+				task={props.node.task}
+				allTasks={props.allTasks}
+				onStatusChange={(status) =>
+					props.onStatusChange(props.node.task.id, status)
+				}
+			/>
+		</div>
+	);
 }
 
 export default function TaskGraph(props: TaskGraphProps) {
+	const manager = new DragDropManager();
+	const stopDragEnd = manager.monitor.addEventListener("dragend", (event) => {
+		reorderOnDragEnd(event, props.onReorder);
+	});
+	onCleanup(() => {
+		stopDragEnd();
+		manager.destroy();
+	});
+
 	const layout = createMemo(() => layoutTaskGraph(props.tasks));
 	const nodesById = createMemo(
 		() => new Map(layout().nodes.map((node) => [node.task.id, node])),
@@ -110,40 +204,14 @@ export default function TaskGraph(props: TaskGraphProps) {
 						</svg>
 						<For each={layout().nodes}>
 							{(node) => (
-								<div
-									class={[
-										"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
-										{
-											"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
-												node.task.status === "todo",
-											"border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-950/40":
-												node.task.status === "done",
-										},
-									]}
-									style={{
-										left: `${nodeLeft(node.column)}px`,
-										top: `${nodeTop(node.row)}px`,
-										width: `${NODE_WIDTH}px`,
-										height: `${NODE_HEIGHT}px`,
-									}}
-								>
-									<a
-										href={appPaths.task(node.task.id)}
-										class="flex min-w-0 flex-1 items-center px-3 transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-									>
-										<span class="min-w-0 flex-1 truncate">
-											{node.task.title}
-										</span>
-									</a>
-									<StatusCheckbox
-										stretch
-										task={node.task}
-										allTasks={props.tasks}
-										onStatusChange={(status) =>
-											props.onStatusChange(node.task.id, status)
-										}
-									/>
-								</div>
+								<GraphNode
+									node={node}
+									allTasks={props.tasks}
+									manager={manager}
+									left={nodeLeft(node.column)}
+									top={nodeTop(node.row)}
+									onStatusChange={props.onStatusChange}
+								/>
 							)}
 						</For>
 					</div>
