@@ -65,7 +65,7 @@ function GraphNode(props: GraphNodeProps) {
 				{
 					"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 						props.node.task.status === "todo",
-					"border-sky-500 bg-sky-50 dark:border-sky-400 dark:bg-sky-950/40":
+					"border-sky-500 bg-sky-50 duration-0 dark:border-sky-400 dark:bg-sky-950/40":
 						props.node.task.status === "done",
 				},
 			]}

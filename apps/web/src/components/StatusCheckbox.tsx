@@ -5,7 +5,7 @@ import type { Task, TaskStatus } from "../domain/types";
 const STATUS_CHECKBOX_CLASS =
 	"inline-flex items-center justify-center transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
 const STATUS_CHECKED_CLASS =
-	"bg-sky-600 text-white enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
+	"bg-sky-600 text-white duration-0 enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
 const STATUS_UNCHECKED_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
 

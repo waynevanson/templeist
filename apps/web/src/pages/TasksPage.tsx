@@ -26,7 +26,7 @@ const BULK_ACTION_CLASS =
 const BULK_ACTION_IDLE_CLASS =
 	"text-slate-600 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700";
 const BULK_ACTION_DONE_CLASS =
-	"bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800";
+	"bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
 
 export default function TasksPage() {
 	const app = useAppState();
@@ -287,7 +287,7 @@ export default function TasksPage() {
 					class={[
 						"ml-auto inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950",
 						{
-							"border-sky-600 bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800":
+							"border-sky-600 bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800":
 								showGraph(),
 							"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700":
 								!showGraph(),

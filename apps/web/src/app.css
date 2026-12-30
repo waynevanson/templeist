@@ -4,8 +4,10 @@
 	display: none;
 }
 
-/* Apply hover colors instantly; fade them back out when the pointer leaves. */
-.transition-colors:hover {
+/* Apply state colors instantly; fade them back out when the state is removed. */
+.transition-colors:hover,
+.transition-colors:active,
+.transition-colors:focus {
 	transition-duration: 0s;
 }
 

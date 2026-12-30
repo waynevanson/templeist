@@ -16,3 +16,18 @@ test("hover colors apply instantly and fade out when the pointer leaves", async 
 
 	button.remove();
 });
+
+test("focus colors apply instantly and fade out when focus is removed", () => {
+	const input = document.createElement("input");
+	input.className =
+		"transition-colors border border-slate-300 focus:border-sky-500";
+	document.body.append(input);
+
+	expect(getComputedStyle(input).transitionDuration).not.toBe("0s");
+	input.focus();
+	expect(getComputedStyle(input).transitionDuration).toBe("0s");
+	input.blur();
+	expect(getComputedStyle(input).transitionDuration).not.toBe("0s");
+
+	input.remove();
+});
