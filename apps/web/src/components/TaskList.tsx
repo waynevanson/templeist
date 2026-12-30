@@ -11,15 +11,14 @@ import {
 	PointerSensor,
 } from "@dnd-kit/dom";
 import { createMemo, createSignal, For, onCleanup, onSettled } from "solid-js";
-import { sortRanks, type TaskSort } from "../domain/sorting";
+import { sortRanks } from "../domain/sorting";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import StatusCheckbox from "./StatusCheckbox";
 
 interface BoundsModifierOptions {
-	getContainer: () => HTMLElement;
-	getBounds: (sourceId: string) => { top: number; bottom: number } | null;
+	getBounds: (sourceId: string) => { top: number; bottom: number };
 }
 
 class VerticalAxisModifier extends Modifier<
@@ -31,12 +30,9 @@ class VerticalAxisModifier extends Modifier<
 		const source = operation.source as Draggable | null;
 		if (!source?.element) return { x: 0, y };
 		const sourceRect = source.element.getBoundingClientRect();
-		const containerRect = this.options!.getContainer().getBoundingClientRect();
 		const bounds = this.options!.getBounds(String(source.id));
-		const top = bounds === null ? containerRect.top : bounds.top;
-		const bottom = bounds === null ? containerRect.bottom : bounds.bottom;
-		const minY = top - sourceRect.top;
-		const maxY = bottom - sourceRect.bottom;
+		const minY = bounds.top - sourceRect.top;
+		const maxY = bounds.bottom - sourceRect.bottom;
 		return {
 			x: 0,
 			y: Math.max(minY, Math.min(y, maxY)),
@@ -61,7 +57,6 @@ export interface TaskListProps {
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selectedIds: string[];
-	sort?: TaskSort;
 }
 
 interface TaskRowProps {
@@ -323,14 +318,9 @@ interface DragPreview {
 
 export default function TaskList(props: TaskListProps) {
 	let listEl: HTMLUListElement | undefined;
-	const sortMode = () => props.sort ?? "manual";
-	const groupRanks = createMemo(() => {
-		const mode = sortMode();
-		return mode === "manual" ? null : sortRanks(props.allTasks, mode);
-	});
+	const groupRanks = createMemo(() => sortRanks(props.allTasks));
 	const sameSortGroup = (sourceId: string, targetId: string) => {
 		const ranks = groupRanks();
-		if (!ranks) return true;
 		return ranks.get(sourceId) === ranks.get(targetId);
 	};
 	const rowCollisionDetection: CollisionDetector = (args) => {
@@ -341,7 +331,6 @@ export default function TaskList(props: TaskListProps) {
 	};
 	const sortGroupBounds = (sourceId: string) => {
 		const ranks = groupRanks();
-		if (!ranks) return null;
 		const sourceRank = ranks.get(sourceId)!;
 		let first = -1;
 		let last = -1;
@@ -362,10 +351,7 @@ export default function TaskList(props: TaskListProps) {
 		modifiers: [
 			{
 				plugin: VerticalAxisModifier,
-				options: {
-					getContainer: () => listEl!,
-					getBounds: sortGroupBounds,
-				},
+				options: { getBounds: sortGroupBounds },
 			},
 		],
 		sensors: [

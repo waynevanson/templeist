@@ -149,7 +149,7 @@ describe("TasksPage", () => {
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 	});
 
-	test("sorts tasks by ready now and next readiness from the DAG", () => {
+	test("sorts tasks by next readiness from the DAG", () => {
 		const { container, getByLabelText } = renderApp({
 			path: "/tasks",
 			state: makeState({
@@ -172,46 +172,25 @@ describe("TasksPage", () => {
 				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
 			).map((link) => link.textContent);
 		expect(linkNames()).toEqual([
-			"Later",
-			"Blocked",
 			"Ready",
 			"After done",
 			"Other",
+			"Blocked",
+			"Later",
 			"Done task",
 		]);
 
 		const sort = getByLabelText("Sort tasks");
-		change(sort, "ready");
-		expect(linkNames()).toEqual([
-			"Ready",
-			"After done",
-			"Other",
-			"Later",
-			"Blocked",
-			"Done task",
-		]);
-		change(sort, "next");
-		expect(linkNames()).toEqual([
-			"Ready",
-			"After done",
-			"Other",
-			"Blocked",
-			"Later",
-			"Done task",
-		]);
-		change(sort, "manual");
-		expect(linkNames()).toEqual([
-			"Later",
-			"Blocked",
-			"Ready",
-			"After done",
-			"Other",
-			"Done task",
-		]);
+		expect(sort).toHaveValue("next");
+		expect(
+			Array.from((sort as HTMLSelectElement).options).map(
+				(option) => option.value,
+			),
+		).toEqual(["next"]);
 	});
 
 	test("bounds drag reordering to the active sort group", async () => {
-		const { container, getByLabelText } = renderApp({
+		const { container } = renderApp({
 			path: "/tasks",
 			state: makeState({
 				tasks: [
@@ -227,7 +206,6 @@ describe("TasksPage", () => {
 			Array.from(
 				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
 			).map((link) => link.textContent);
-		change(getByLabelText("Sort tasks"), "next");
 		expect(linkNames()).toEqual([
 			"Ready",
 			"Other",
@@ -839,10 +817,10 @@ describe("TasksPage", () => {
 			).map((link) => link.textContent);
 		expect(linkNames()).toEqual([
 			"Active task",
-			"Done task",
 			"First task",
-			"Blocked task",
 			"Another task",
+			"Blocked task",
+			"Done task",
 		]);
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
@@ -867,29 +845,29 @@ describe("TasksPage", () => {
 		expect(linkNames()).toEqual([
 			"First task",
 			"Active task",
-			"Done task",
-			"Blocked task",
 			"Another task",
+			"Blocked task",
+			"Done task",
 		]);
 
 		const handle = within(rowFor(container, "First task")).getByLabelText(
 			"Drag First task",
 		);
-		await dragElement(handle, rowFor(container, "Done task"));
+		await dragElement(handle, rowFor(container, "Active task"));
 		expect(linkNames()).toEqual([
 			"Active task",
-			"Done task",
 			"First task",
-			"Blocked task",
 			"Another task",
+			"Blocked task",
+			"Done task",
 		]);
 
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(storedState()!.tasks.map((task) => task.id)).toEqual([
 			"task-2",
-			"task-3",
 			"task-1",
+			"task-3",
 			"task-4",
 			"task-5",
 		]);

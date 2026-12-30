@@ -754,7 +754,6 @@ describe("TaskList", () => {
 				onJoinClick={() => {}}
 				selectedIds={[]}
 				onToggleJoinSelection={() => {}}
-				sort="next"
 			/>
 		));
 		const firstRow = rowFor(container, "Ready one");

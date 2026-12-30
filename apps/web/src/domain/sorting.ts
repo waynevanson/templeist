@@ -1,7 +1,5 @@
 import type { Id, Task } from "./types";
 
-export type TaskSort = "manual" | "ready" | "next";
-
 function readinessWave(
 	task: Task,
 	byId: Map<Id, Task>,
@@ -23,34 +21,21 @@ function rankTask(
 	task: Task,
 	byId: Map<Id, Task>,
 	waves: Map<Id, number>,
-	sort: Exclude<TaskSort, "manual">,
 ): number {
-	if (task.status === "done") {
-		return sort === "next" ? Number.MAX_SAFE_INTEGER : 2;
-	}
-	const wave = readinessWave(task, byId, waves);
-	if (sort === "next") return wave;
-	return wave === 0 ? 0 : 1;
+	if (task.status === "done") return Number.MAX_SAFE_INTEGER;
+	return readinessWave(task, byId, waves);
 }
 
-export function sortRanks(
-	allTasks: Task[],
-	sort: Exclude<TaskSort, "manual">,
-): Map<Id, number> {
+export function sortRanks(allTasks: Task[]): Map<Id, number> {
 	const byId = new Map(allTasks.map((task) => [task.id, task]));
 	const waves = new Map<Id, number>();
 	return new Map(
-		allTasks.map((task) => [task.id, rankTask(task, byId, waves, sort)]),
+		allTasks.map((task) => [task.id, rankTask(task, byId, waves)]),
 	);
 }
 
-export function sortTasks(
-	tasks: Task[],
-	allTasks: Task[],
-	sort: TaskSort,
-): Task[] {
-	if (sort === "manual") return tasks;
-	const ranks = sortRanks(allTasks, sort);
+export function sortTasks(tasks: Task[], allTasks: Task[]): Task[] {
+	const ranks = sortRanks(allTasks);
 	return tasks
 		.map((task, index) => ({
 			task,
