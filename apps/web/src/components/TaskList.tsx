@@ -88,7 +88,7 @@ interface TaskRowProps {
 
 const JOIN_HOLD_MS = 500;
 const JOIN_BUTTON_CLASS =
-	"inline-flex aspect-square h-9 w-9 items-center justify-center gap-0.5 transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex aspect-square h-9 w-9 items-center justify-center gap-0.5 border-l border-slate-300 transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:focus-visible:outline-sky-300";
 const JOIN_SOURCE_CLASS =
 	"bg-indigo-600 text-white duration-0 enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_TARGET_CLASS =
@@ -228,7 +228,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex aspect-square h-9 w-9 touch-none cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-9 w-9 touch-none cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
 							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
@@ -249,7 +249,7 @@ function TaskRow(props: TaskRowProps) {
 							<div
 								role="group"
 								aria-label="Join mode"
-								class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
+								class="inline-flex"
 							>
 								<button
 									type="button"
@@ -304,8 +304,9 @@ function TaskRow(props: TaskRowProps) {
 							</div>
 						</div>
 					</Show>
-					<div class="flex border-l border-slate-300 dark:border-slate-600">
+					<div class="flex">
 						<StatusCheckbox
+							class="border-l border-slate-300 dark:border-slate-600"
 							task={props.task}
 							allTasks={props.allTasks}
 							disabled={joinModeActive()}

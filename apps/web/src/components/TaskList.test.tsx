@@ -134,7 +134,7 @@ describe("TaskList", () => {
 			"px-3",
 			"py-1.5",
 			"font-medium",
-			"focus-visible:ring-2",
+			"focus-visible:outline-2",
 		);
 		const height = row.getBoundingClientRect().height;
 

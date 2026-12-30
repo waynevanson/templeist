@@ -83,7 +83,7 @@ function GraphNode(props: GraphNodeProps) {
 				ref={(element) => {
 					handleEl = element;
 				}}
-				class="inline-flex aspect-square h-full shrink-0 touch-none cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+				class="inline-flex aspect-square h-full shrink-0 touch-none cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
 				aria-label={`Drag ${props.node.task.title}`}
 				title="Drag to reorder"
 			>

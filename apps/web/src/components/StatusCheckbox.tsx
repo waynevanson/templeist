@@ -3,7 +3,7 @@ import { dependenciesDone } from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
 
 const STATUS_CHECKBOX_CLASS =
-	"inline-flex items-center justify-center transition-colors focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:ring-sky-300";
+	"inline-flex items-center justify-center transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:outline-sky-300";
 const STATUS_CHECKED_CLASS =
 	"bg-sky-600 text-white duration-0 enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
 const STATUS_UNCHECKED_CLASS =
@@ -41,6 +41,7 @@ export interface StatusCheckboxProps {
 	allTasks: Task[];
 	disabled?: boolean;
 	stretch?: boolean;
+	class?: string;
 	onStatusChange: (status: TaskStatus) => void;
 }
 
@@ -57,6 +58,7 @@ export default function StatusCheckbox(props: StatusCheckboxProps) {
 			class={[
 				STATUS_CHECKBOX_CLASS,
 				props.stretch ? "aspect-square h-full" : "aspect-square h-9 w-9",
+				props.class,
 				{
 					[STATUS_CHECKED_CLASS]: done(),
 					[STATUS_UNCHECKED_CLASS]: !done(),

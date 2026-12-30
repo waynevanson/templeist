@@ -50,7 +50,7 @@ describe("TaskGraph", () => {
 			"transition-colors",
 			"hover:bg-slate-100",
 			"active:bg-slate-200",
-			"focus-visible:ring-2",
+			"focus-visible:outline-2",
 		);
 		const rootTitleContainer = rootTitle.parentElement!;
 		expect(rootTitleContainer).toHaveClass(
@@ -70,7 +70,7 @@ describe("TaskGraph", () => {
 		expect(rootDone).toHaveClass(
 			"enabled:hover:bg-slate-100",
 			"enabled:active:bg-slate-200",
-			"focus-visible:ring-2",
+			"focus-visible:outline-2",
 		);
 		expect(rootDone).toHaveAttribute("aria-checked", "false");
 		fireEvent.click(rootDone);
