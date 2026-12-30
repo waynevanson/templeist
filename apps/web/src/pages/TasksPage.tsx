@@ -90,13 +90,6 @@ export default function TasksPage() {
 		setBulkError("");
 	};
 
-	const toggleSelected = (taskId: string, selected: boolean) => {
-		setSelectedIds((previous) =>
-			selected ? [...previous, taskId] : previous.filter((id) => id !== taskId),
-		);
-		setBulkError("");
-	};
-
 	const toggleSelectedStatus = () => {
 		const nextStatus: TaskStatus =
 			selectedStatus() === "done" ? "todo" : "done";
@@ -362,7 +355,6 @@ export default function TasksPage() {
 						onJoinClick={handleJoinClick}
 						onToggleJoinSelection={toggleJoinSelection}
 						selectedIds={selectedIds()}
-						onSelectedChange={toggleSelected}
 					/>
 				</Show>
 			</Show>

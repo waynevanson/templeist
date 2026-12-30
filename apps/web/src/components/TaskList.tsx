@@ -46,7 +46,6 @@ export interface TaskListProps {
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selectedIds: string[];
-	onSelectedChange: (taskId: string, selected: boolean) => void;
 }
 
 interface TaskRowProps {
@@ -59,7 +58,6 @@ interface TaskRowProps {
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selected: boolean;
-	onSelectedChange: (taskId: string, selected: boolean) => void;
 	offset: number;
 	hidden: boolean;
 	animated: boolean;
@@ -201,29 +199,6 @@ function TaskRow(props: TaskRowProps) {
 				}
 			>
 				<div class="flex min-h-9 flex-wrap items-stretch justify-between">
-					<label
-						class={[
-							"flex items-center justify-center border-r border-slate-300 px-3 dark:border-slate-600",
-							{
-								"cursor-pointer": !joinModeActive(),
-								"cursor-not-allowed": joinModeActive(),
-							},
-						]}
-					>
-						<input
-							type="checkbox"
-							class="h-4 w-4 cursor-pointer accent-sky-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
-							aria-label={`Select ${props.task.title}`}
-							checked={props.selected}
-							disabled={joinModeActive()}
-							onChange={(event) =>
-								props.onSelectedChange(
-									props.task.id,
-									event.currentTarget.checked,
-								)
-							}
-						/>
-					</label>
 					<div class="flex flex-1 items-stretch">
 						<button
 							type="button"
@@ -429,7 +404,6 @@ export default function TaskList(props: TaskListProps) {
 						onJoinClick={props.onJoinClick}
 						onToggleJoinSelection={props.onToggleJoinSelection}
 						selected={props.selectedIds.includes(task.id)}
-						onSelectedChange={props.onSelectedChange}
 						offset={rowOffset(index())}
 						hidden={dragPreview()?.sourceId === task.id}
 						animated={dragPreview() !== null}

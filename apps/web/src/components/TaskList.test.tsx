@@ -52,7 +52,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -113,7 +112,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -140,7 +138,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -190,7 +187,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -236,7 +232,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -298,7 +293,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -351,7 +345,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -408,7 +401,6 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
@@ -418,10 +410,6 @@ describe("TaskList", () => {
 		const thirdRow = rowFor(container, "Third task");
 		const firstCard = cardFor(firstRow);
 		const secondCard = cardFor(secondRow);
-		expect(within(firstRow).getByLabelText("Select First task")).toBeDisabled();
-		expect(
-			within(secondRow).getByLabelText("Select Second task"),
-		).toBeDisabled();
 		expect(firstCard).not.toHaveClass("ring-indigo-500");
 		expect(secondCard).not.toHaveClass("cursor-pointer");
 		expect(secondCard).not.toHaveClass("ring-sky-400");
@@ -566,7 +554,6 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -647,7 +634,6 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -668,13 +654,12 @@ describe("TaskList", () => {
 		expect(link).toHaveAttribute("aria-disabled", "true");
 	});
 
-	test("renders selectable tasks and dispatches selection changes", () => {
+	test("highlights selected tasks without a selection checkbox", () => {
 		const tasks = [
 			makeTask({ id: "a", title: "First task" }),
 			makeTask({ id: "b", title: "Second task" }),
 		];
-		const onSelectedChange = vi.fn();
-		const { container } = render(() => (
+		const { container, queryByLabelText } = render(() => (
 			<TaskList
 				tasks={tasks}
 				allTasks={tasks}
@@ -684,26 +669,14 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={["a"]}
-				onSelectedChange={onSelectedChange}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
 		const firstRow = rowFor(container, "First task");
 		const secondRow = rowFor(container, "Second task");
-		const firstCheckbox = within(firstRow).getByLabelText("Select First task");
-		const secondCheckbox =
-			within(secondRow).getByLabelText("Select Second task");
-		expect(firstCheckbox).toBeChecked();
-		expect(firstCheckbox).toBeEnabled();
-		expect(secondCheckbox).not.toBeChecked();
 		expect(cardFor(firstRow)).toHaveClass("bg-sky-50");
 		expect(cardFor(secondRow)).toHaveClass("bg-white");
-		fireEvent.change(secondCheckbox, { target: { checked: true } });
-		fireEvent.change(firstCheckbox, { target: { checked: false } });
-		expect(onSelectedChange.mock.calls).toEqual([
-			["b", true],
-			["a", false],
-		]);
+		expect(queryByLabelText("Select First task")).not.toBeInTheDocument();
 	});
 
 	test("toggles joined task selection by holding join buttons outside join mode", () => {
@@ -723,7 +696,6 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={() => {}}
 				selectedIds={[]}
-				onSelectedChange={() => {}}
 				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
@@ -762,30 +734,5 @@ describe("TaskList", () => {
 			["right", "a"],
 		]);
 		expect(onToggleJoin).not.toHaveBeenCalled();
-	});
-
-	test("toggles selection when clicking the checkbox cell", () => {
-		const tasks = [makeTask({ id: "a", title: "First task" })];
-		const onSelectedChange = vi.fn();
-		const { container } = render(() => (
-			<TaskList
-				tasks={tasks}
-				allTasks={tasks}
-				onStatusChange={() => {}}
-				onReorder={() => {}}
-				joinSelection={null}
-				onToggleJoin={() => {}}
-				onJoinClick={() => {}}
-				selectedIds={[]}
-				onSelectedChange={onSelectedChange}
-				onToggleJoinSelection={() => {}}
-			/>
-		));
-		const cell = within(rowFor(container, "First task"))
-			.getByLabelText("Select First task")
-			.closest("label");
-		expect(cell).not.toBeNull();
-		fireEvent.click(cell!);
-		expect(onSelectedChange.mock.calls).toEqual([["a", true]]);
 	});
 });

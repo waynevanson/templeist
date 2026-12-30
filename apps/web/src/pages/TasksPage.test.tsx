@@ -3,7 +3,6 @@ import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import {
 	change,
-	check,
 	click,
 	dragElement,
 	input,
@@ -53,6 +52,14 @@ function rowFor(container: HTMLElement, title: string): HTMLElement {
 		.find((item) => item.textContent?.includes(title));
 	if (!row) throw new Error(`No row for ${title}`);
 	return row;
+}
+
+function hold(button: Element): void {
+	fireEvent.pointerDown(button);
+	vi.advanceTimersByTime(500);
+	fireEvent.pointerUp(button);
+	fireEvent.click(button);
+	flush();
 }
 
 describe("TasksPage", () => {
@@ -363,6 +370,7 @@ describe("TasksPage", () => {
 	});
 
 	test("applies bulk status changes to selected tasks", () => {
+		vi.useFakeTimers();
 		const { container, getByText, queryByText, getByRole, queryByRole } =
 			renderApp({
 				path: "/tasks",
@@ -371,17 +379,15 @@ describe("TasksPage", () => {
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
-		check(
-			within(rowFor(container, "First task")).getByLabelText(
-				"Select First task",
-			),
-			true,
+		hold(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Left join Blocked task",
+			}),
 		);
-		check(
-			within(rowFor(container, "Another task")).getByLabelText(
-				"Select Another task",
-			),
-			true,
+		hold(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Right join First task",
+			}),
 		);
 		expect(getByText("2 selected")).toBeInTheDocument();
 		const bulkGroup = getByRole("group", { name: "Bulk actions" });
@@ -401,16 +407,15 @@ describe("TasksPage", () => {
 		click(bulkToggle());
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
-		expect(doneCheckbox("Another task")).toHaveAttribute(
+		expect(doneCheckbox("Blocked task")).toHaveAttribute(
 			"aria-checked",
 			"true",
 		);
-		expect(doneCheckbox("Blocked task")).toBeEnabled();
 
 		click(bulkToggle());
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "false");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "false");
-		expect(doneCheckbox("Another task")).toHaveAttribute(
+		expect(doneCheckbox("Blocked task")).toHaveAttribute(
 			"aria-checked",
 			"false",
 		);
@@ -423,16 +428,15 @@ describe("TasksPage", () => {
 		click(bulkToggle());
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
-		expect(doneCheckbox("Another task")).toHaveAttribute(
+		expect(doneCheckbox("Blocked task")).toHaveAttribute(
 			"aria-checked",
 			"true",
 		);
 
-		check(
-			within(rowFor(container, "First task")).getByLabelText(
-				"Select First task",
-			),
-			false,
+		hold(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Left join Blocked task",
+			}),
 		);
 		expect(getByText("1 selected")).toBeInTheDocument();
 
@@ -442,7 +446,7 @@ describe("TasksPage", () => {
 		expect(saved.find((task) => task.id === "task-1")).toMatchObject({
 			status: "done",
 		});
-		expect(saved.find((task) => task.id === "task-5")).toMatchObject({
+		expect(saved.find((task) => task.id === "task-4")).toMatchObject({
 			status: "done",
 		});
 
@@ -454,15 +458,15 @@ describe("TasksPage", () => {
 	});
 
 	test("surfaces bulk status errors and clears selection when entering join mode", () => {
+		vi.useFakeTimers();
 		const { container, getByRole, queryByRole } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
-		check(
-			within(rowFor(container, "Blocked task")).getByLabelText(
-				"Select Blocked task",
-			),
-			true,
+		hold(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Right join First task",
+			}),
 		);
 		const bulkGroup = getByRole("group", { name: "Bulk actions" });
 		click(within(bulkGroup).getByRole("checkbox", { name: "Done" }));
@@ -485,21 +489,20 @@ describe("TasksPage", () => {
 	});
 
 	test("deletes selected tasks after confirmation", () => {
+		vi.useFakeTimers();
 		const { container, getByRole, getByText, queryByRole } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
-		check(
-			within(rowFor(container, "First task")).getByLabelText(
-				"Select First task",
-			),
-			true,
+		hold(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Left join Blocked task",
+			}),
 		);
-		check(
-			within(rowFor(container, "Another task")).getByLabelText(
-				"Select Another task",
-			),
-			true,
+		hold(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Right join First task",
+			}),
 		);
 		click(getByRole("button", { name: "Delete" }));
 		const dialog = getByRole("dialog", { name: "Delete selected tasks" });
@@ -513,8 +516,9 @@ describe("TasksPage", () => {
 		click(getByRole("button", { name: "Delete selected tasks" }));
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 		expect(
-			queryByRole("link", { name: "Another task" }),
+			queryByRole("link", { name: "Blocked task" }),
 		).not.toBeInTheDocument();
+		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
@@ -525,9 +529,8 @@ describe("TasksPage", () => {
 		expect(saved.map((task) => task.id)).toEqual([
 			"task-2",
 			"task-3",
-			"task-4",
+			"task-5",
 		]);
-		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
 	});
 
 	test("toggles joined rows selected by holding join buttons outside join mode", () => {
@@ -540,11 +543,12 @@ describe("TasksPage", () => {
 					makeTask({ id: "b", title: "Beta" }),
 					makeTask({ id: "c", title: "Gamma" }),
 					makeTask({ id: "d", title: "Delta", dependsOn: ["a"] }),
+					makeTask({ id: "e", title: "Epsilon", dependsOn: ["b"] }),
 				],
 			}),
 		});
-		const checkbox = (title: string) =>
-			within(rowFor(container, title)).getByLabelText(`Select ${title}`);
+		const cardForTitle = (title: string) =>
+			rowFor(container, title).firstElementChild as HTMLElement;
 		const alphaLeft = () =>
 			within(rowFor(container, "Alpha")).getByRole("button", {
 				name: "Left join Alpha",
@@ -553,32 +557,32 @@ describe("TasksPage", () => {
 			within(rowFor(container, "Alpha")).getByRole("button", {
 				name: "Right join Alpha",
 			});
-		const hold = (button: HTMLElement) => {
-			fireEvent.pointerDown(button);
-			vi.advanceTimersByTime(500);
-			fireEvent.pointerUp(button);
-			fireEvent.click(button);
-			flush();
-		};
+		const holdButton = (title: string, name: string) =>
+			hold(
+				within(rowFor(container, title)).getByRole("button", {
+					name,
+				}),
+			);
 
 		hold(alphaLeft());
 		expect(alphaLeft()).toHaveAttribute("aria-pressed", "false");
-		expect(checkbox("Beta")).toBeChecked();
-		expect(checkbox("Gamma")).toBeChecked();
-		expect(checkbox("Alpha")).not.toBeChecked();
-		expect(checkbox("Delta")).not.toBeChecked();
+		expect(cardForTitle("Beta")).toHaveClass("bg-sky-50");
+		expect(cardForTitle("Gamma")).toHaveClass("bg-sky-50");
+		expect(cardForTitle("Alpha")).toHaveClass("bg-white");
+		expect(cardForTitle("Delta")).toHaveClass("bg-white");
 
 		hold(alphaLeft());
-		expect(checkbox("Beta")).not.toBeChecked();
-		expect(checkbox("Gamma")).not.toBeChecked();
+		expect(cardForTitle("Beta")).toHaveClass("bg-white");
+		expect(cardForTitle("Gamma")).toHaveClass("bg-white");
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
 
-		check(checkbox("Beta"), true);
+		holdButton("Epsilon", "Left join Epsilon");
+		expect(cardForTitle("Beta")).toHaveClass("bg-sky-50");
 		hold(alphaLeft());
-		expect(checkbox("Beta")).toBeChecked();
-		expect(checkbox("Gamma")).toBeChecked();
+		expect(cardForTitle("Beta")).toHaveClass("bg-sky-50");
+		expect(cardForTitle("Gamma")).toHaveClass("bg-sky-50");
 		expect(
 			within(container).getByRole("group", { name: "Bulk actions" }),
 		).toHaveTextContent("2 selected");
@@ -589,23 +593,23 @@ describe("TasksPage", () => {
 		).not.toBeInTheDocument();
 
 		hold(alphaRight());
-		expect(checkbox("Delta")).toBeChecked();
-		check(checkbox("Alpha"), true);
+		expect(cardForTitle("Delta")).toHaveClass("bg-sky-50");
+		holdButton("Delta", "Left join Delta");
+		expect(cardForTitle("Alpha")).toHaveClass("bg-sky-50");
 		hold(alphaRight());
-		expect(checkbox("Delta")).not.toBeChecked();
-		expect(checkbox("Alpha")).toBeChecked();
+		expect(cardForTitle("Delta")).toHaveClass("bg-white");
+		expect(cardForTitle("Alpha")).toHaveClass("bg-sky-50");
 		expect(
 			within(container).getByRole("group", { name: "Bulk actions" }),
 		).toHaveTextContent("1 selected");
 
-		hold(
-			within(rowFor(container, "Beta")).getByRole("button", {
-				name: "Left join Beta",
-			}),
-		);
-		expect(checkbox("Alpha")).toBeChecked();
-		expect(checkbox("Beta")).not.toBeChecked();
-		expect(checkbox("Gamma")).not.toBeChecked();
+		holdButton("Beta", "Left join Beta");
+		expect(cardForTitle("Alpha")).toHaveClass("bg-sky-50");
+		expect(cardForTitle("Beta")).toHaveClass("bg-white");
+		expect(cardForTitle("Gamma")).toHaveClass("bg-white");
+		expect(
+			within(rowFor(container, "Alpha")).queryByLabelText("Select Alpha"),
+		).not.toBeInTheDocument();
 	});
 
 	test("toggles graph view of tasks and dependencies", () => {
@@ -647,9 +651,8 @@ describe("TasksPage", () => {
 			queryByRole("region", { name: "Task graph" }),
 		).not.toBeInTheDocument();
 		expect(getByLabelText("Search tasks")).toBeInTheDocument();
-		expect(
-			getByRole("checkbox", { name: "Select First task" }),
-		).toBeInTheDocument();
+		expect(queryByLabelText("Select First task")).not.toBeInTheDocument();
+		expect(getByRole("link", { name: "First task" })).toBeInTheDocument();
 	});
 
 	test("restores graph view from saved preferences", () => {
