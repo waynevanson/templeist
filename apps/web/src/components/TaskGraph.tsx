@@ -8,6 +8,7 @@ import { createMemo, For, onCleanup, onSettled, Show } from "solid-js";
 import { type GraphNode, layoutTaskGraph } from "../domain/graph";
 import type { Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
+import EditableTaskTitle from "./EditableTaskTitle";
 import StatusCheckbox from "./StatusCheckbox";
 
 const GRID_SIZE = 16;
@@ -20,6 +21,7 @@ export interface TaskGraphProps {
 	tasks: Task[];
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
+	onTitleChange: (taskId: string, title: string) => void;
 }
 
 interface GraphNodeProps {
@@ -29,6 +31,7 @@ interface GraphNodeProps {
 	left: number;
 	top: number;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
+	onTitleChange: (taskId: string, title: string) => void;
 }
 
 function GraphNode(props: GraphNodeProps) {
@@ -86,9 +89,14 @@ function GraphNode(props: GraphNodeProps) {
 			>
 				⠿
 			</button>
-			<span class="flex min-w-0 flex-1 items-center px-3">
-				<span class="min-w-0 flex-1 truncate">{props.node.task.title}</span>
-			</span>
+			<EditableTaskTitle
+				title={props.node.task.title}
+				onTitleChange={(title) =>
+					props.onTitleChange(props.node.task.id, title)
+				}
+				truncate
+				class="flex min-w-0 flex-1 items-center px-3"
+			/>
 			<StatusCheckbox
 				stretch
 				task={props.node.task}
@@ -216,6 +224,7 @@ export default function TaskGraph(props: TaskGraphProps) {
 									left={nodeLeft(node.column)}
 									top={nodeTop(node.row)}
 									onStatusChange={props.onStatusChange}
+									onTitleChange={props.onTitleChange}
 								/>
 							)}
 						</For>

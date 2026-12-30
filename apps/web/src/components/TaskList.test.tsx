@@ -1,4 +1,5 @@
 import { fireEvent, render, within } from "@solidjs/testing-library";
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import type { Task } from "../domain/types";
@@ -51,6 +52,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={onJoinClick}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -101,6 +103,118 @@ describe("TaskList", () => {
 		expect(onStatusChange.mock.calls.slice(2)).toEqual([["done", "todo"]]);
 	});
 
+	test("edits task titles inline without changing row styling", () => {
+		const tasks = [
+			makeTask({ id: "a", title: "First task" }),
+			makeTask({ id: "b", title: "Second task" }),
+		];
+		const onTitleChange = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				onTitleChange={onTitleChange}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				selectedIds={[]}
+				joinMode={false}
+				onToggleJoinSelection={() => {}}
+			/>
+		));
+		const row = rowFor(container, "First task");
+		const title = within(row).getByRole("button", { name: "First task" });
+		expect(title).toHaveClass(
+			"flex",
+			"flex-1",
+			"items-center",
+			"border-l",
+			"px-3",
+			"py-1.5",
+			"font-medium",
+			"focus-visible:ring-2",
+		);
+		const height = row.getBoundingClientRect().height;
+
+		title.focus();
+		expect(title).toHaveFocus();
+		fireEvent.keyDown(title, { key: "a" });
+		fireEvent.keyDown(title, { key: "Enter" });
+		flush();
+		const titleInput = within(row).getByRole("textbox", {
+			name: "Task title",
+		});
+		expect(titleInput).toHaveValue("First task");
+		expect(titleInput).toHaveFocus();
+		expect(titleInput).toHaveClass(
+			"flex",
+			"flex-1",
+			"items-center",
+			"border-l",
+			"border-slate-300",
+			"px-3",
+			"py-1.5",
+			"bg-transparent",
+			"font-medium",
+			"outline-none",
+		);
+		expect(row.getBoundingClientRect().height).toBe(height);
+
+		fireEvent.input(titleInput, { target: { value: "  Renamed task  " } });
+		flush();
+		fireEvent.keyDown(titleInput, { key: "a" });
+		fireEvent.keyDown(titleInput, { key: "Enter" });
+		flush();
+		expect(onTitleChange.mock.calls).toEqual([["a", "Renamed task"]]);
+		expect(
+			within(row).queryByRole("textbox", { name: "Task title" }),
+		).not.toBeInTheDocument();
+		const restoredTitle = within(row).getByRole("button", {
+			name: "First task",
+		});
+		expect(restoredTitle).toBeInTheDocument();
+		expect(restoredTitle).toHaveFocus();
+
+		fireEvent.click(restoredTitle);
+		flush();
+		const unchangedInput = within(row).getByRole("textbox", {
+			name: "Task title",
+		});
+		fireEvent.keyDown(unchangedInput, { key: "Enter" });
+		flush();
+		expect(onTitleChange).toHaveBeenCalledTimes(1);
+
+		fireEvent.click(within(row).getByRole("button", { name: "First task" }));
+		flush();
+		const emptyInput = within(row).getByRole("textbox", {
+			name: "Task title",
+		});
+		fireEvent.input(emptyInput, { target: { value: "   " } });
+		flush();
+		fireEvent.blur(emptyInput);
+		flush();
+		expect(onTitleChange).toHaveBeenCalledTimes(1);
+
+		fireEvent.click(within(row).getByRole("button", { name: "First task" }));
+		flush();
+		const escapeInput = within(row).getByRole("textbox", {
+			name: "Task title",
+		});
+		fireEvent.input(escapeInput, { target: { value: "Cancelled" } });
+		flush();
+		fireEvent.keyDown(escapeInput, { key: "Escape" });
+		flush();
+		expect(onTitleChange).toHaveBeenCalledTimes(1);
+		expect(
+			within(row).queryByRole("textbox", { name: "Task title" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(row).getByRole("button", { name: "First task" }),
+		).toHaveFocus();
+	});
+
 	test("reorders tasks via drag handles", async () => {
 		const tasks = [
 			makeTask({ id: "a", title: "First task" }),
@@ -117,6 +231,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -145,6 +260,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -195,6 +311,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -241,6 +358,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -303,6 +421,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -356,6 +475,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -413,6 +533,7 @@ describe("TaskList", () => {
 				joinSelection={{ mode: "right", taskId: "a" }}
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={true}
 				onToggleJoinSelection={onToggleJoinSelection}
@@ -429,7 +550,9 @@ describe("TaskList", () => {
 		expect(secondCard).not.toHaveClass("ring-sky-400");
 		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
 		expect(within(firstRow).getByLabelText("Drag First task")).toBeDisabled();
-		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
+		expect(within(firstRow).getByText("First task").parentElement).toHaveClass(
+			"opacity-40",
+		);
 		expect(within(firstRow).getByText("First task")).not.toHaveAttribute(
 			"tabindex",
 		);
@@ -440,7 +563,7 @@ describe("TaskList", () => {
 			within(firstRow).getByRole("button", { name: "Right join First task" }),
 		).toBeEnabled();
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(within(secondRow).getByText("Second task")).toHaveClass(
+		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
 			"opacity-40",
 		);
 		expect(within(secondRow).getByText("Second task")).not.toHaveAttribute(
@@ -523,8 +646,10 @@ describe("TaskList", () => {
 				name: "Right join Third task",
 			}),
 		).toHaveTextContent("0");
-		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
-		expect(within(secondRow).getByText("Second task")).toHaveClass(
+		expect(within(firstRow).getByText("First task").parentElement).toHaveClass(
+			"opacity-40",
+		);
+		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
 			"opacity-40",
 		);
 		expect(within(firstJoinGroup).getAllByRole("button")).toHaveLength(2);
@@ -563,6 +688,7 @@ describe("TaskList", () => {
 				joinSelection={{ mode: "left", taskId: "a" }}
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={true}
 				onToggleJoinSelection={() => {}}
@@ -599,7 +725,7 @@ describe("TaskList", () => {
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(within(secondRow).getByText("Second task")).toHaveClass(
+		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
 			"opacity-40",
 		);
 		expect(
@@ -628,7 +754,9 @@ describe("TaskList", () => {
 		fireEvent.click(secondRightToggle);
 		fireEvent.click(thirdRightToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
-		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
+		expect(within(firstRow).getByText("First task").parentElement).toHaveClass(
+			"opacity-40",
+		);
 	});
 
 	test("does not mark tasks selected when the join source is missing", () => {
@@ -642,6 +770,7 @@ describe("TaskList", () => {
 				joinSelection={{ mode: "left", taskId: "missing" }}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={true}
 				onToggleJoinSelection={() => {}}
@@ -660,7 +789,7 @@ describe("TaskList", () => {
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(toggle).toBeEnabled();
 		const title = within(row).getByText("First task");
-		expect(title).toHaveClass("opacity-40");
+		expect(title.parentElement).toHaveClass("opacity-40");
 		expect(title).not.toHaveAttribute("aria-disabled");
 	});
 
@@ -678,6 +807,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={["a"]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}
@@ -706,6 +836,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={onToggleJoin}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={true}
 				onToggleJoinSelection={onToggleJoinSelection}
@@ -763,6 +894,7 @@ describe("TaskList", () => {
 				joinSelection={null}
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
+				onTitleChange={() => {}}
 				selectedIds={[]}
 				joinMode={false}
 				onToggleJoinSelection={() => {}}

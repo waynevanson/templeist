@@ -1,4 +1,5 @@
 import { fireEvent, render, within } from "@solidjs/testing-library";
+import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { dragElement } from "../test/app-test-utils";
 import { makeTask } from "../test/fixtures";
@@ -22,6 +23,7 @@ describe("TaskGraph", () => {
 				tasks={tasks}
 				onStatusChange={onStatusChange}
 				onReorder={() => {}}
+				onTitleChange={() => {}}
 			/>
 		));
 
@@ -80,6 +82,30 @@ describe("TaskGraph", () => {
 		expect(container.querySelector('[data-edge="root->child"]')).not.toBeNull();
 	});
 
+	test("edits task titles inline", () => {
+		const tasks = [makeTask({ id: "a", title: "First task" })];
+		const onTitleChange = vi.fn();
+		const { getByRole, getByText } = render(() => (
+			<TaskGraph
+				tasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				onTitleChange={onTitleChange}
+			/>
+		));
+		const title = getByText("First task");
+		expect(title).toHaveClass("truncate");
+		fireEvent.click(title);
+		flush();
+		const input = getByRole("textbox", { name: "Task title" });
+		expect(input).toHaveValue("First task");
+		fireEvent.input(input, { target: { value: "Renamed" } });
+		flush();
+		fireEvent.blur(input);
+		flush();
+		expect(onTitleChange).toHaveBeenCalledWith("a", "Renamed");
+	});
+
 	test("reorders tasks via drag handles", async () => {
 		const tasks = [
 			makeTask({ id: "a", title: "First task" }),
@@ -92,6 +118,7 @@ describe("TaskGraph", () => {
 				tasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
+				onTitleChange={() => {}}
 			/>
 		));
 		const firstNode = getByText("First task").parentElement!.parentElement!;
@@ -104,7 +131,12 @@ describe("TaskGraph", () => {
 
 	test("shows an empty state when there are no tasks", () => {
 		const { getByRole, queryByRole } = render(() => (
-			<TaskGraph tasks={[]} onStatusChange={() => {}} onReorder={() => {}} />
+			<TaskGraph
+				tasks={[]}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				onTitleChange={() => {}}
+			/>
 		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();

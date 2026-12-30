@@ -17,6 +17,7 @@ import {
 	setTaskStatus,
 	setTasksStatus,
 	toggleTaskDependency,
+	updateTask,
 } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
 import { useAppState } from "../state/app-state";
@@ -87,6 +88,13 @@ export default function TasksPage() {
 		app.apply((state, ctx) =>
 			setTaskStatus(state, { taskId, status: nextStatus }, ctx.now),
 		);
+	};
+
+	const handleTitleChange = (taskId: string, title: string) => {
+		app.apply((state, ctx) => {
+			const task = state.tasks.find((candidate) => candidate.id === taskId)!;
+			return updateTask(state, { ...task, title }, ctx.now);
+		});
 	};
 
 	const handleReorder = (taskId: string, targetId: string) => {
@@ -379,6 +387,7 @@ export default function TasksPage() {
 						tasks={app.state().tasks}
 						onStatusChange={handleStatusChange}
 						onReorder={handleReorder}
+						onTitleChange={handleTitleChange}
 					/>
 				}
 			>
@@ -393,6 +402,7 @@ export default function TasksPage() {
 						allTasks={app.state().tasks}
 						onStatusChange={handleStatusChange}
 						onReorder={handleReorder}
+						onTitleChange={handleTitleChange}
 						joinMode={joinMode()}
 						joinSelection={joinSelection()}
 						onToggleJoin={toggleJoin}

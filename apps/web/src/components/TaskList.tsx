@@ -21,6 +21,7 @@ import {
 import { sortRanks } from "../domain/sorting";
 import type { Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
+import EditableTaskTitle from "./EditableTaskTitle";
 import StatusCheckbox from "./StatusCheckbox";
 
 interface BoundsModifierOptions {
@@ -62,6 +63,7 @@ export interface TaskListProps {
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
+	onTitleChange: (taskId: string, title: string) => void;
 	selectedIds: string[];
 	joinMode: boolean;
 }
@@ -76,6 +78,7 @@ interface TaskRowProps {
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
+	onTitleChange: (taskId: string, title: string) => void;
 	selected: boolean;
 	offset: number;
 	hidden: boolean;
@@ -232,14 +235,14 @@ function TaskRow(props: TaskRowProps) {
 						>
 							⠿
 						</button>
-						<span
-							class={[
-								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium dark:border-slate-600",
-								{ "opacity-40": joinModeActive() },
-							]}
-						>
-							{props.task.title}
-						</span>
+						<EditableTaskTitle
+							title={props.task.title}
+							onTitleChange={(title) =>
+								props.onTitleChange(props.task.id, title)
+							}
+							disabled={joinModeActive()}
+							class="flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium dark:border-slate-600"
+						/>
 					</div>
 					<Show when={props.joinMode}>
 						<div class="flex flex-wrap items-stretch">
@@ -443,10 +446,10 @@ export default function TaskList(props: TaskListProps) {
 			}}
 			class="flex flex-col"
 		>
-			<For each={props.tasks}>
+			<For each={props.tasks} keyed={(task) => task.id}>
 				{(task, index) => (
 					<TaskRow
-						task={task}
+						task={task()}
 						allTasks={props.allTasks}
 						manager={manager}
 						collisionDetector={rowCollisionDetection}
@@ -455,9 +458,10 @@ export default function TaskList(props: TaskListProps) {
 						onToggleJoin={props.onToggleJoin}
 						onJoinClick={props.onJoinClick}
 						onToggleJoinSelection={props.onToggleJoinSelection}
-						selected={props.selectedIds.includes(task.id)}
+						onTitleChange={props.onTitleChange}
+						selected={props.selectedIds.includes(task().id)}
 						offset={rowOffset(index())}
-						hidden={dragPreview()?.sourceId === task.id}
+						hidden={dragPreview()?.sourceId === task().id}
 						animated={dragPreview() !== null}
 						joinMode={props.joinMode}
 					/>

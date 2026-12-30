@@ -92,6 +92,30 @@ describe("TasksPage", () => {
 		expect(getByText("Write tests")).toBeInTheDocument();
 	});
 
+	test("edits task titles inline", () => {
+		const { container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		const row = rowFor(container, "First task");
+		click(within(row).getByRole("button", { name: "First task" }));
+		const titleInput = within(row).getByRole("textbox", {
+			name: "Task title",
+		});
+		input(titleInput, "Renamed task");
+		fireEvent.keyDown(titleInput, { key: "Enter" });
+		flush();
+		expect(within(container).getByText("Renamed task")).toBeInTheDocument();
+		expect(
+			within(container).getByRole("button", { name: "Renamed task" }),
+		).toHaveFocus();
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.tasks.find((task) => task.id === "task-1")!.title).toBe(
+			"Renamed task",
+		);
+	});
+
 	test("renders tasks and filters by query and status", () => {
 		const { getByLabelText, getByText, queryByText, container } = renderApp({
 			path: "/tasks",
