@@ -8,6 +8,7 @@ import TaskList, {
 } from "../components/TaskList";
 import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
+import { sortTasks, type TaskSort } from "../domain/sorting";
 import {
 	addTask,
 	buildTask,
@@ -33,6 +34,7 @@ export default function TasksPage() {
 	const [createError, setCreateError] = createSignal("");
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
+	const [sort, setSort] = createSignal<TaskSort>("manual");
 	const [selectedIds, setSelectedIds] = createSignal<string[]>([]);
 	const showGraph = () => app.state().preferences.graphView;
 	const [bulkError, setBulkError] = createSignal("");
@@ -43,10 +45,14 @@ export default function TasksPage() {
 	const [dependencyError, setDependencyError] = createSignal("");
 
 	const filtered = createMemo(() =>
-		filterTasks(app.state(), {
-			query: query(),
-			status: status(),
-		}),
+		sortTasks(
+			filterTasks(app.state(), {
+				query: query(),
+				status: status(),
+			}),
+			app.state().tasks,
+			sort(),
+		),
 	);
 	const selectedTasks = createMemo(() =>
 		app.state().tasks.filter((task) => selectedIds().includes(task.id)),
@@ -197,6 +203,16 @@ export default function TasksPage() {
 						<option value="all">All statuses</option>
 						<option value="todo">Ready</option>
 						<option value="done">Completed</option>
+					</select>
+					<select
+						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+						aria-label="Sort tasks"
+						value={sort()}
+						onChange={(event) => setSort(event.currentTarget.value as TaskSort)}
+					>
+						<option value="manual">Manual order</option>
+						<option value="ready">Ready now</option>
+						<option value="next">Next ready</option>
 					</select>
 					<Show when={selectedIds().length > 0}>
 						<div

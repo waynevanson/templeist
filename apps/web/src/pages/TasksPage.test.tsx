@@ -149,6 +149,67 @@ describe("TasksPage", () => {
 		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
 	});
 
+	test("sorts tasks by ready now and next readiness from the DAG", () => {
+		const { container, getByLabelText } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: [
+					makeTask({ id: "later", title: "Later", dependsOn: ["blocked"] }),
+					makeTask({ id: "blocked", title: "Blocked", dependsOn: ["ready"] }),
+					makeTask({ id: "ready", title: "Ready" }),
+					makeTask({
+						id: "after-done",
+						title: "After done",
+						dependsOn: ["done"],
+					}),
+					makeTask({ id: "other", title: "Other" }),
+					makeTask({ id: "done", title: "Done task", status: "done" }),
+				],
+			}),
+		});
+		const linkNames = () =>
+			Array.from(
+				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
+			).map((link) => link.textContent);
+		expect(linkNames()).toEqual([
+			"Later",
+			"Blocked",
+			"Ready",
+			"After done",
+			"Other",
+			"Done task",
+		]);
+
+		const sort = getByLabelText("Sort tasks");
+		change(sort, "ready");
+		expect(linkNames()).toEqual([
+			"Ready",
+			"After done",
+			"Other",
+			"Later",
+			"Blocked",
+			"Done task",
+		]);
+		change(sort, "next");
+		expect(linkNames()).toEqual([
+			"Ready",
+			"After done",
+			"Other",
+			"Blocked",
+			"Later",
+			"Done task",
+		]);
+		change(sort, "manual");
+		expect(linkNames()).toEqual([
+			"Later",
+			"Blocked",
+			"Ready",
+			"After done",
+			"Other",
+			"Done task",
+		]);
+	});
+
 	test("toggles right join mode and toggles selected task dependencies", () => {
 		const { container } = renderApp({
 			path: "/tasks",
