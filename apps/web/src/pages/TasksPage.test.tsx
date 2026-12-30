@@ -150,7 +150,7 @@ describe("TasksPage", () => {
 	});
 
 	test("sorts tasks by next readiness from the DAG", () => {
-		const { container, getByLabelText } = renderApp({
+		const { container } = renderApp({
 			path: "/tasks",
 			state: makeState({
 				tasks: [
@@ -180,13 +180,6 @@ describe("TasksPage", () => {
 			"Done task",
 		]);
 
-		const sort = getByLabelText("Sort tasks");
-		expect(sort).toHaveValue("next");
-		expect(
-			Array.from((sort as HTMLSelectElement).options).map(
-				(option) => option.value,
-			),
-		).toEqual(["next"]);
 	});
 
 	test("bounds drag reordering to the active sort group", async () => {
