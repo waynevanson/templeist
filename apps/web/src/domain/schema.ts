@@ -18,7 +18,6 @@ const taskStatusSchema = v.pipe(
 const taskSchema = v.object({
 	id: v.string(),
 	title: v.string(),
-	notes: v.string(),
 	status: taskStatusSchema,
 	dependsOn: v.optional(v.array(v.string()), []),
 	completedAt: v.optional(v.string()),

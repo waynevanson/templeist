@@ -17,14 +17,12 @@ describe("filterTasks", () => {
 			makeTask({
 				id: "t1",
 				title: "Write report",
-				notes: "Include charts",
 				status: "todo",
 				createdAt: "2026-01-02T00:00:00.000Z",
 			}),
 			makeTask({
 				id: "t2",
 				title: "Buy milk",
-				notes: "Quarterly shopping",
 				status: "todo",
 				createdAt: "2026-01-03T00:00:00.000Z",
 			}),
@@ -52,12 +50,12 @@ describe("filterTasks", () => {
 		]);
 	});
 
-	test("filters by query across title and notes and by status", () => {
+	test("filters by title query and by status", () => {
 		expect(
-			filterTasks(state, { ...all, query: "charts" }).map((t) => t.id),
+			filterTasks(state, { ...all, query: "write" }).map((t) => t.id),
 		).toEqual(["t1"]);
 		expect(
-			filterTasks(state, { ...all, query: "quarterly" }).map((t) => t.id),
+			filterTasks(state, { ...all, query: "milk" }).map((t) => t.id),
 		).toEqual(["t2"]);
 		expect(
 			filterTasks(state, { ...all, query: "extra" }).map((t) => t.id),

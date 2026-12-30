@@ -13,42 +13,20 @@ import {
 	toggleTaskDependency,
 	updateTask,
 	validateTask,
-	withTaskFields,
 } from "./tasks";
 
 const LATER = "2026-12-28T00:00:00.000Z";
 
-describe("buildTask and withTaskFields", () => {
+describe("buildTask", () => {
 	test("builds a trimmed task", () => {
-		expect(
-			buildTask({ title: "  Do it ", notes: "Notes" }, NOW, "task-1"),
-		).toEqual({
+		expect(buildTask({ title: "  Do it " }, NOW, "task-1")).toEqual({
 			id: "task-1",
 			title: "Do it",
-			notes: "Notes",
 			status: "todo",
 			dependsOn: [],
 			createdAt: NOW,
 			updatedAt: NOW,
 		});
-	});
-
-	test("withTaskFields updates title, notes, and dependencies", () => {
-		const task = makeTask({ notes: "Old", dependsOn: ["a"] });
-		const next = withTaskFields(task, {
-			title: "New title",
-			notes: "New notes",
-			dependsOn: ["b"],
-		});
-		expect(next).toMatchObject({
-			id: "task-1",
-			title: "New title",
-			notes: "New notes",
-			dependsOn: ["b"],
-			createdAt: NOW,
-		});
-		next.dependsOn.push("c");
-		expect(task.dependsOn).toEqual(["a"]);
 	});
 });
 
@@ -145,14 +123,13 @@ describe("addTask and updateTask", () => {
 		});
 		const result = updateTask(
 			state,
-			makeTask({ title: " New ", notes: "N", dependsOn: ["task-2"] }),
+			makeTask({ title: " New ", dependsOn: ["task-2"] }),
 			LATER,
 		);
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 		expect(result.value.tasks[0]).toMatchObject({
 			title: "New",
-			notes: "N",
 			dependsOn: ["task-2"],
 			updatedAt: LATER,
 		});

@@ -57,9 +57,8 @@ describe("TaskList", () => {
 		));
 
 		const readyRow = rowFor(container, "Ready task");
-		expect(
-			within(readyRow).getByRole("link", { name: "Ready task" }),
-		).toHaveAttribute("href", "/tasks/ready");
+		expect(within(readyRow).getByText("Ready task")).toHaveClass("font-medium");
+		expect(within(readyRow).queryByRole("link")).not.toBeInTheDocument();
 		fireEvent.click(cardFor(readyRow));
 		expect(onJoinClick).not.toHaveBeenCalled();
 		const readyCheckbox = within(readyRow).getByRole("checkbox", {
@@ -416,12 +415,10 @@ describe("TaskList", () => {
 		expect(secondCard).not.toHaveClass("ring-sky-400");
 		expect(cardFor(thirdRow)).not.toHaveClass("ring-sky-400");
 		expect(within(firstRow).getByLabelText("Drag First task")).toBeDisabled();
-		expect(
-			within(firstRow).getByRole("link", { name: "First task" }),
-		).toHaveAttribute("aria-disabled", "true");
-		expect(
-			within(firstRow).getByRole("link", { name: "First task" }),
-		).toHaveAttribute("tabindex", "-1");
+		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
+		expect(within(firstRow).getByText("First task")).not.toHaveAttribute(
+			"tabindex",
+		);
 		expect(
 			within(firstRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
@@ -429,12 +426,12 @@ describe("TaskList", () => {
 			within(firstRow).getByRole("button", { name: "Right join First task" }),
 		).toBeEnabled();
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(
-			within(secondRow).getByRole("link", { name: "Second task" }),
-		).toHaveAttribute("aria-disabled", "true");
-		expect(
-			within(secondRow).getByRole("link", { name: "Second task" }),
-		).toHaveAttribute("tabindex", "-1");
+		expect(within(secondRow).getByText("Second task")).toHaveClass(
+			"opacity-40",
+		);
+		expect(within(secondRow).getByText("Second task")).not.toHaveAttribute(
+			"tabindex",
+		);
 		expect(
 			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
@@ -512,12 +509,10 @@ describe("TaskList", () => {
 				name: "Right join Third task",
 			}),
 		).toHaveTextContent("0");
-		expect(
-			within(firstRow).getByRole("link", { name: "First task" }),
-		).toHaveAttribute("href", "/tasks/a");
-		expect(
-			within(secondRow).getByRole("link", { name: "Second task" }),
-		).toHaveAttribute("href", "/tasks/b");
+		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
+		expect(within(secondRow).getByText("Second task")).toHaveClass(
+			"opacity-40",
+		);
 		expect(within(firstJoinGroup).getAllByRole("button")).toHaveLength(2);
 
 		vi.useFakeTimers();
@@ -589,9 +584,9 @@ describe("TaskList", () => {
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(
-			within(secondRow).getByRole("link", { name: "Second task" }),
-		).toHaveAttribute("aria-disabled", "true");
+		expect(within(secondRow).getByText("Second task")).toHaveClass(
+			"opacity-40",
+		);
 		expect(
 			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();
@@ -618,9 +613,7 @@ describe("TaskList", () => {
 		fireEvent.click(secondRightToggle);
 		fireEvent.click(thirdRightToggle);
 		expect(onJoinClick.mock.calls).toEqual([["b"], ["c"]]);
-		expect(
-			within(firstRow).getByRole("link", { name: "First task" }),
-		).toHaveAttribute("href", "/tasks/a");
+		expect(within(firstRow).getByText("First task")).toHaveClass("opacity-40");
 	});
 
 	test("does not mark tasks selected when the join source is missing", () => {
@@ -650,9 +643,9 @@ describe("TaskList", () => {
 		});
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(toggle).toBeEnabled();
-		const link = within(row).getByRole("link", { name: "First task" });
-		expect(link).toHaveAttribute("href", "/tasks/a");
-		expect(link).toHaveAttribute("aria-disabled", "true");
+		const title = within(row).getByText("First task");
+		expect(title).toHaveClass("opacity-40");
+		expect(title).not.toHaveAttribute("aria-disabled");
 	});
 
 	test("highlights selected tasks without a selection checkbox", () => {
@@ -784,5 +777,4 @@ describe("TaskList", () => {
 		);
 		expect(onReorder).toHaveBeenCalledWith("r1", "r2");
 	});
-
 });

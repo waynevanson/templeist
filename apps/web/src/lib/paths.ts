@@ -10,5 +10,4 @@ function baseUrl(): string {
 
 export const appPaths = {
 	tasks: () => withBase(baseUrl(), "/tasks"),
-	task: (id: string) => withBase(baseUrl(), `/tasks/${encodeURIComponent(id)}`),
 };

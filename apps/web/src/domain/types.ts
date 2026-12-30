@@ -7,7 +7,6 @@ export type ThemePreference = "light" | "dark" | "system";
 export interface Task {
 	id: Id;
 	title: string;
-	notes: string;
 	status: TaskStatus;
 	dependsOn: Id[];
 	completedAt?: IsoDateTime;

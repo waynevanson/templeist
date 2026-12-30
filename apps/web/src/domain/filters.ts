@@ -14,7 +14,7 @@ export function matchesQuery(query: string, fields: string[]): boolean {
 export function filterTasks(state: AppData, filters: TaskFilters): Task[] {
 	return state.tasks.filter(
 		(task) =>
-			matchesQuery(filters.query, [task.title, task.notes]) &&
+			matchesQuery(filters.query, [task.title]) &&
 			(filters.status === "all" || task.status === filters.status),
 	);
 }

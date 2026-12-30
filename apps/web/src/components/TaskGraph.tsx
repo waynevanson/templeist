@@ -7,7 +7,6 @@ import {
 import { createMemo, For, onCleanup, onSettled, Show } from "solid-js";
 import { type GraphNode, layoutTaskGraph } from "../domain/graph";
 import type { Task, TaskStatus } from "../domain/types";
-import { appPaths } from "../lib/paths";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import StatusCheckbox from "./StatusCheckbox";
 
@@ -87,12 +86,9 @@ function GraphNode(props: GraphNodeProps) {
 			>
 				⠿
 			</button>
-			<a
-				href={appPaths.task(props.node.task.id)}
-				class="flex min-w-0 flex-1 items-center px-3 transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
-			>
+			<span class="flex min-w-0 flex-1 items-center px-3">
 				<span class="min-w-0 flex-1 truncate">{props.node.task.title}</span>
-			</a>
+			</span>
 			<StatusCheckbox
 				stretch
 				task={props.node.task}

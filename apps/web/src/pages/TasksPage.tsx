@@ -53,7 +53,8 @@ export default function TasksPage() {
 		),
 	);
 	const groupKeys = createMemo(() => groups().map((group) => group.key));
-	const groupFor = (key: string) => groups().find((group) => group.key === key)!;
+	const groupFor = (key: string) =>
+		groups().find((group) => group.key === key)!;
 	const selectedTasks = createMemo(() =>
 		app.state().tasks.filter((task) => selectedIds().includes(task.id)),
 	);
@@ -68,10 +69,7 @@ export default function TasksPage() {
 	const createTask = (event: Event) => {
 		event.preventDefault();
 		const result = app.apply((state, ctx) =>
-			addTask(
-				state,
-				buildTask({ title: newTitle(), notes: "" }, ctx.now, ctx.nextId()),
-			),
+			addTask(state, buildTask({ title: newTitle() }, ctx.now, ctx.nextId())),
 		);
 		if (result.ok) {
 			setNewTitle("");

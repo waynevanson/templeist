@@ -9,33 +9,16 @@ export interface TaskStatusUpdate {
 
 export interface TaskInput {
 	title: string;
-	notes: string;
 }
 
 export function buildTask(input: TaskInput, now: string, id: string): Task {
 	return {
 		id,
 		title: input.title.trim(),
-		notes: input.notes,
 		status: "todo",
 		dependsOn: [],
 		createdAt: now,
 		updatedAt: now,
-	};
-}
-
-export interface TaskFieldsInput {
-	title: string;
-	notes: string;
-	dependsOn: Id[];
-}
-
-export function withTaskFields(task: Task, input: TaskFieldsInput): Task {
-	return {
-		...task,
-		title: input.title,
-		notes: input.notes,
-		dependsOn: [...input.dependsOn],
 	};
 }
 

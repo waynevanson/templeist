@@ -18,14 +18,12 @@ function tasksState() {
 			makeTask({
 				id: "task-1",
 				title: "First task",
-				notes: "Pay the bills",
 				status: "todo",
 				createdAt: "2026-12-27T10:00:00.000Z",
 			}),
 			makeTask({
 				id: "task-2",
 				title: "Active task",
-				notes: "Call supplier",
 			}),
 			makeTask({
 				id: "task-3",
@@ -52,6 +50,15 @@ function rowFor(container: HTMLElement, title: string): HTMLElement {
 		.find((item) => item.textContent?.includes(title));
 	if (!row) throw new Error(`No row for ${title}`);
 	return row;
+}
+
+function taskTitles(root: HTMLElement): string[] {
+	return Array.from(root.querySelectorAll<HTMLElement>("li")).map((row) => {
+		const handle = row.querySelector<HTMLElement>(
+			'button[aria-label^="Drag "]',
+		);
+		return handle!.getAttribute("aria-label")!.slice("Drag ".length);
+	});
 }
 
 function hold(button: Element): void {
@@ -82,16 +89,12 @@ describe("TasksPage", () => {
 	});
 
 	test("renders tasks and filters by query and status", () => {
-		const { getByRole, getByLabelText, getByText, queryByRole, container } =
-			renderApp({
-				path: "/tasks",
-				state: tasksState(),
-			});
+		const { getByLabelText, getByText, queryByText, container } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
 
-		expect(getByRole("link", { name: "Another task" })).toHaveAttribute(
-			"href",
-			"/tasks/task-5",
-		);
+		expect(getByText("Another task")).toBeInTheDocument();
 		const doneCheckbox = (title: string) =>
 			within(rowFor(container, title)).getByRole("checkbox", {
 				name: "Done",
@@ -117,36 +120,29 @@ describe("TasksPage", () => {
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toBeEnabled();
 
-		const linkNames = () =>
-			Array.from(
-				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
-			).map((link) => link.textContent);
+		const titles = () => taskTitles(container);
 
 		const search = getByLabelText("Search tasks");
-		input(search, "supplier");
-		expect(linkNames()).toEqual(["Active task"]);
+		input(search, "Active");
+		expect(titles()).toEqual(["Active task"]);
 		input(search, "First");
-		expect(linkNames()).toEqual(["First task"]);
+		expect(titles()).toEqual(["First task"]);
 		input(search, "another");
-		expect(linkNames()).toEqual(["Another task"]);
+		expect(titles()).toEqual(["Another task"]);
 		input(search, "");
-		expect(linkNames()).toHaveLength(5);
+		expect(titles()).toHaveLength(5);
 
 		const statusFilter = getByLabelText("Filter tasks by status");
 		change(statusFilter, "done");
-		expect(linkNames()).toEqual(["First task", "Done task"]);
+		expect(titles()).toEqual(["First task", "Done task"]);
 		change(statusFilter, "todo");
-		expect(linkNames()).toEqual([
-			"Active task",
-			"Blocked task",
-			"Another task",
-		]);
+		expect(titles()).toEqual(["Active task", "Blocked task", "Another task"]);
 		change(statusFilter, "all");
-		expect(linkNames()).toHaveLength(5);
+		expect(titles()).toHaveLength(5);
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
-		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
+		expect(queryByText("First task")).not.toBeInTheDocument();
 	});
 
 	test("groups tasks into lists by readiness wave and completion status", () => {
@@ -167,11 +163,7 @@ describe("TasksPage", () => {
 				],
 			}),
 		});
-		const linkNames = () =>
-			Array.from(
-				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
-			).map((link) => link.textContent);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Ready",
 			"After done",
 			"Other",
@@ -181,17 +173,9 @@ describe("TasksPage", () => {
 		]);
 
 		const groupTitles = (label: string) =>
-			within(
-				getByRole("heading", { name: label }).closest("section")!,
-			)
-				.getAllByRole("link")
-				.map((link) => link.textContent);
+			taskTitles(getByRole("heading", { name: label }).closest("section")!);
 		expect(Array.from(container.querySelectorAll("h2"))).toHaveLength(4);
-		expect(groupTitles("Ready now")).toEqual([
-			"Ready",
-			"After done",
-			"Other",
-		]);
+		expect(groupTitles("Ready now")).toEqual(["Ready", "After done", "Other"]);
 		expect(groupTitles("Ready after 1 step")).toEqual(["Blocked"]);
 		expect(groupTitles("Ready after 2 steps")).toEqual(["Later"]);
 		expect(groupTitles("Completed")).toEqual(["Done task"]);
@@ -210,11 +194,7 @@ describe("TasksPage", () => {
 				],
 			}),
 		});
-		const linkNames = () =>
-			Array.from(
-				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
-			).map((link) => link.textContent);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Ready",
 			"Other",
 			"Blocked",
@@ -226,7 +206,7 @@ describe("TasksPage", () => {
 			within(rowFor(container, "Ready")).getByLabelText("Drag Ready"),
 			rowFor(container, "Blocked"),
 		);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Ready",
 			"Other",
 			"Blocked",
@@ -238,7 +218,7 @@ describe("TasksPage", () => {
 			within(rowFor(container, "Ready")).getByLabelText("Drag Ready"),
 			rowFor(container, "Other"),
 		);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Other",
 			"Ready",
 			"Blocked",
@@ -350,10 +330,9 @@ describe("TasksPage", () => {
 			"button",
 			{ name: "Left join Another task" },
 		);
-		const otherRightToggle = within(rowFor(container, "Another task")).getByRole(
-			"button",
-			{ name: "Right join Another task" },
-		);
+		const otherRightToggle = within(
+			rowFor(container, "Another task"),
+		).getByRole("button", { name: "Right join Another task" });
 		expect(otherLeftToggle).toBeEnabled();
 		expect(otherRightToggle).toBeDisabled();
 
@@ -588,10 +567,11 @@ describe("TasksPage", () => {
 
 	test("deletes selected tasks after confirmation", () => {
 		vi.useFakeTimers();
-		const { container, getByRole, getByText, queryByRole } = renderApp({
-			path: "/tasks",
-			state: tasksState(),
-		});
+		const { container, getByRole, getByText, queryByRole, queryByText } =
+			renderApp({
+				path: "/tasks",
+				state: tasksState(),
+			});
 		hold(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Left join Blocked task",
@@ -612,11 +592,9 @@ describe("TasksPage", () => {
 
 		click(getByRole("button", { name: "Delete" }));
 		click(getByRole("button", { name: "Delete selected tasks" }));
-		expect(queryByRole("link", { name: "First task" })).not.toBeInTheDocument();
-		expect(
-			queryByRole("link", { name: "Blocked task" }),
-		).not.toBeInTheDocument();
-		expect(getByRole("link", { name: "Another task" })).toBeInTheDocument();
+		expect(queryByText("First task")).not.toBeInTheDocument();
+		expect(queryByText("Blocked task")).not.toBeInTheDocument();
+		expect(getByText("Another task")).toBeInTheDocument();
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
@@ -711,11 +689,16 @@ describe("TasksPage", () => {
 	});
 
 	test("toggles graph view of tasks and dependencies", () => {
-		const { getByRole, getByLabelText, queryByRole, queryByLabelText } =
-			renderApp({
-				path: "/tasks",
-				state: tasksState(),
-			});
+		const {
+			getByRole,
+			getByLabelText,
+			getByText,
+			queryByRole,
+			queryByLabelText,
+		} = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
 		const graphButton = getByRole("button", { name: "Graph view" });
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
 		expect(
@@ -732,12 +715,9 @@ describe("TasksPage", () => {
 		expect(storedState()!.preferences.graphView).toBe(true);
 		expect(queryByLabelText("Search tasks")).not.toBeInTheDocument();
 		const graph = getByRole("region", { name: "Task graph" });
-		expect(
-			within(graph).getByRole("link", { name: "First task" }),
-		).toHaveAttribute("href", "/tasks/task-1");
-		expect(
-			within(graph).getByRole("link", { name: "Blocked task" }),
-		).toHaveAttribute("href", "/tasks/task-4");
+		expect(within(graph).getByText("First task")).toBeInTheDocument();
+		expect(within(graph).getByText("Blocked task")).toBeInTheDocument();
+		expect(within(graph).queryByRole("link")).not.toBeInTheDocument();
 		expect(graph.querySelector('[data-edge="task-1->task-4"]')).not.toBeNull();
 
 		click(graphButton);
@@ -750,7 +730,7 @@ describe("TasksPage", () => {
 		).not.toBeInTheDocument();
 		expect(getByLabelText("Search tasks")).toBeInTheDocument();
 		expect(queryByLabelText("Select First task")).not.toBeInTheDocument();
-		expect(getByRole("link", { name: "First task" })).toBeInTheDocument();
+		expect(getByText("First task")).toBeInTheDocument();
 	});
 
 	test("restores graph view from saved preferences", () => {
@@ -780,8 +760,8 @@ describe("TasksPage", () => {
 		});
 		const graph = getByRole("region", { name: "Task graph" });
 		const doneToggle = (title: string) => {
-			const link = within(graph).getByRole("link", { name: title });
-			return within(link.parentElement!).getByRole("checkbox", {
+			const handle = within(graph).getByLabelText(`Drag ${title}`);
+			return within(handle.parentElement!).getByRole("checkbox", {
 				name: "Done",
 			});
 		};
@@ -809,7 +789,7 @@ describe("TasksPage", () => {
 		});
 		const graph = getByRole("region", { name: "Task graph" });
 		const nodeFor = (title: string) =>
-			within(graph).getByRole("link", { name: title }).parentElement!;
+			within(graph).getByLabelText(`Drag ${title}`).parentElement!;
 		expect(nodeFor("First task").style.top).toBe("32px");
 		expect(nodeFor("Done task").style.top).toBe("126px");
 
@@ -819,11 +799,7 @@ describe("TasksPage", () => {
 		expect(nodeFor("First task").style.top).toBe("126px");
 
 		click(getByRole("button", { name: "Graph view" }));
-		const linkNames = () =>
-			Array.from(
-				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
-			).map((link) => link.textContent);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Active task",
 			"First task",
 			"Another task",
@@ -846,11 +822,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
-		const linkNames = () =>
-			Array.from(
-				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
-			).map((link) => link.textContent);
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"First task",
 			"Active task",
 			"Another task",
@@ -862,7 +834,7 @@ describe("TasksPage", () => {
 			"Drag First task",
 		);
 		await dragElement(handle, rowFor(container, "Active task"));
-		expect(linkNames()).toEqual([
+		expect(taskTitles(container)).toEqual([
 			"Active task",
 			"First task",
 			"Another task",

@@ -2,21 +2,13 @@ import {
 	createRouter,
 	defineRoutes,
 	type RouterHistory,
-	useParams,
 } from "@solidjs/router";
 import NotFoundPage from "./pages/NotFoundPage";
-import TaskDetailPage from "./pages/TaskDetailPage";
 import TasksPage from "./pages/TasksPage";
-
-function TaskRoute() {
-	const params = useParams();
-	return <TaskDetailPage taskId={params.id as string} />;
-}
 
 const routes = defineRoutes([
 	{ path: "/", component: TasksPage },
 	{ path: "/tasks", component: TasksPage },
-	{ path: "/tasks/:id", component: TaskRoute },
 	{ path: "*", component: NotFoundPage },
 ]);
 

@@ -4,13 +4,13 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 
 ## Features
 
-- **Flat tasks**: every work item is a task with a title, notes, status, and optional dependencies.
+- **Flat tasks**: every work item is a task with a title, status, and optional dependencies.
 - **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done`, and cycles are rejected.
 - **No concurrency or WIP limits** anywhere.
 - **Manual statuses**: each task has a three-state button group — `Ready` (`todo`), `Started` (`in_progress`), and `Completed` (`done`). A task with unfinished dependencies cannot be started or completed from `Ready`; a `Started` task can still be completed.
 - **Join modes**: select a join mode on a task, then click the matching join count on other tasks to toggle dependencies: in right-join mode the right count toggles the selected task in their dependencies; in left-join mode the left count toggles clicked tasks in the selected task's dependencies. Each row's join group shows the left-join count on the left and the right-join count on the right of the icon buttons (`. →` and `→ .`). Cycles are rejected and shown as an error.
 - **Ordering**: tasks are shown in separate lists per readiness wave (`Ready now`, `Ready after 1 step`, etc.), with `Completed` tasks in their own list. Drag tasks by their handle (powered by dnd-kit) within their list to reorder; the order is stored with the workspace.
-- **Organization**: notes on tasks, text search, and status filters across all tasks.
+- **Organization**: text search and status filters across all tasks.
 - **Workspace extras**: Light/Dark/System theme and multi-tab sync via the `storage` event.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
 
@@ -119,7 +119,7 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 ## Data model and persistence behavior
 
 - All data lives in one browser's `localStorage` under `templeist:state:v1`. Nothing leaves the device; clearing site data wipes the workspace.
-- The workspace stores `tasks` (each with `id`, `title`, `notes`, `status`, `dependsOn`, timestamps) and `preferences` (theme).
+- The workspace stores `tasks` (each with `id`, `title`, `status`, `dependsOn`, timestamps) and `preferences` (theme).
 - **Corrupt saved data**: the app starts with an empty workspace, backs up the original value under `templeist:state:v1:corrupt:<timestamp>`, and shows a dismissible warning.
 - **Newer schema version**: the app shows a warning and runs read-only without overwriting stored data. Explicitly importing a workspace, resetting all data, or receiving compatible data from another tab re-enables saving.
 - **Multi-tab sync**: other tabs receive `storage` events and replace their in-memory state. Saves are debounced; concurrent edits are last-write-wins.
@@ -133,8 +133,8 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
   - `apps/web/src/storage/` — `localStorage` load/save with corrupt backup and safe download helper.
   - `apps/web/src/state/` — `AppStateProvider` (debounced persistence, multi-tab sync, downloads, imports) and theme application.
   - `apps/web/src/components/` — shared UI (`AppShell`, `TaskList`, `StatusButtonGroup`, `ConfirmDialog`).
-  - `apps/web/src/pages/` — routed pages: tasks, task detail, not found.
-  - `apps/web/src/router.tsx` — Solid Router route table and parameter wrappers.
+  - `apps/web/src/pages/` — routed pages: tasks, not found.
+  - `apps/web/src/router.tsx` — Solid Router route table.
   - `apps/web/src/lib/paths.ts` — base-path-aware links.
   - `apps/web/src/test/` — fixtures and browser test helpers.
   - `apps/web/vite.config.ts` — Vite/Solid/Tailwind setup, SPA `404.html` plugin, Vitest projects and coverage thresholds.
@@ -149,6 +149,6 @@ nix develop -c bash -c 'BASE_PATH=/templeist/ pnpm build && pnpm preview'
 - Storage is per browser profile and origin; there is no account or cloud sync.
 - Multi-tab writes are last-write-wins (no CRDT/merge).
 - Stored schema version is fixed at 1; forward-compatible data is protected from overwrite but not migrated.
-- There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, notes, status, and dependencies only.
+- There are no templates, runs, projects, tags, due dates, or time estimates. Tasks carry a title, status, dependencies, and stored order only.
 - There are no nested steps or subtasks; tasks form a flat list with dependencies allowed between any tasks.
 - Browser tests currently target Chromium only, matching the flake's Playwright browser selection.

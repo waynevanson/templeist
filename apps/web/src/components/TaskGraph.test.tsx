@@ -17,7 +17,7 @@ describe("TaskGraph", () => {
 			}),
 		];
 		const onStatusChange = vi.fn();
-		const { container, getByRole } = render(() => (
+		const { container, getByRole, getByText, queryByRole } = render(() => (
 			<TaskGraph
 				tasks={tasks}
 				onStatusChange={onStatusChange}
@@ -26,14 +26,13 @@ describe("TaskGraph", () => {
 		));
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
-		const rootLink = getByRole("link", { name: "Root task" });
-		const parallelLink = getByRole("link", { name: "Parallel task" });
-		const childLink = getByRole("link", { name: "Child task" });
-		expect(rootLink).toHaveAttribute("href", "/tasks/root");
-		expect(childLink).toHaveAttribute("href", "/tasks/child");
-		const rootNode = rootLink.parentElement!;
-		const parallelNode = parallelLink.parentElement!;
-		const childNode = childLink.parentElement!;
+		const rootTitle = getByText("Root task");
+		const parallelTitle = getByText("Parallel task");
+		const childTitle = getByText("Child task");
+		expect(queryByRole("link")).not.toBeInTheDocument();
+		const rootNode = rootTitle.parentElement!.parentElement!;
+		const parallelNode = parallelTitle.parentElement!.parentElement!;
+		const childNode = childTitle.parentElement!.parentElement!;
 		expect(rootNode).toHaveClass("bg-white");
 		expect(childNode).toHaveClass("bg-sky-50");
 		expect(rootNode).not.toHaveClass("rounded-lg");
@@ -51,17 +50,20 @@ describe("TaskGraph", () => {
 			"active:bg-slate-200",
 			"focus-visible:ring-2",
 		);
-		expect(rootLink).toHaveClass(
-			"transition-colors",
-			"hover:bg-slate-100",
-			"active:bg-slate-200",
-			"focus-visible:ring-2",
+		const rootTitleContainer = rootTitle.parentElement!;
+		expect(rootTitleContainer).toHaveClass(
+			"flex",
+			"min-w-0",
+			"flex-1",
+			"items-center",
+			"px-3",
 		);
+		expect(rootTitle).toHaveClass("min-w-0", "flex-1", "truncate");
 		expect(rootNode.style.top).toBe("32px");
 		expect(parallelNode.style.top).toBe("79px");
 		expect(rootNode.style.height).toBe("48px");
 		const rootDone = within(rootNode).getByRole("checkbox", { name: "Done" });
-		expect(rootLink.nextElementSibling).toBe(rootDone);
+		expect(rootTitleContainer.nextElementSibling).toBe(rootDone);
 		expect(rootDone).toHaveClass("aspect-square", "h-full");
 		expect(rootDone).toHaveClass(
 			"enabled:hover:bg-slate-100",
@@ -85,16 +87,15 @@ describe("TaskGraph", () => {
 			makeTask({ id: "c", title: "Third task" }),
 		];
 		const onReorder = vi.fn();
-		const { getByRole } = render(() => (
+		const { getByText } = render(() => (
 			<TaskGraph
 				tasks={tasks}
 				onStatusChange={() => {}}
 				onReorder={onReorder}
 			/>
 		));
-		const firstNode = getByRole("link", { name: "First task" }).parentElement!;
-		const secondNode = getByRole("link", { name: "Second task" })
-			.parentElement!;
+		const firstNode = getByText("First task").parentElement!.parentElement!;
+		const secondNode = getByText("Second task").parentElement!.parentElement!;
 		const handle = within(firstNode).getByLabelText("Drag First task");
 
 		await dragElement(handle, secondNode);
@@ -108,6 +109,6 @@ describe("TaskGraph", () => {
 
 		expect(getByRole("region", { name: "Task graph" })).toBeInTheDocument();
 		expect(getByRole("paragraph")).toHaveTextContent("No tasks to graph.");
-		expect(queryByRole("link")).not.toBeInTheDocument();
+		expect(queryByRole("button")).not.toBeInTheDocument();
 	});
 });

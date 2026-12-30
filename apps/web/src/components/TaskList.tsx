@@ -13,7 +13,6 @@ import {
 import { createMemo, createSignal, For, onCleanup, onSettled } from "solid-js";
 import { sortRanks } from "../domain/sorting";
 import type { Task, TaskStatus } from "../domain/types";
-import { appPaths } from "../lib/paths";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import StatusCheckbox from "./StatusCheckbox";
 
@@ -224,17 +223,14 @@ function TaskRow(props: TaskRowProps) {
 						>
 							⠿
 						</button>
-						<a
+						<span
 							class={[
-								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium transition-colors hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white dark:active:bg-slate-700 dark:focus-visible:ring-sky-300",
-								{ "pointer-events-none opacity-40": joinModeActive() },
+								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium",
+								{ "opacity-40": joinModeActive() },
 							]}
-							aria-disabled={joinModeActive() ? "true" : "false"}
-							tabindex={joinModeActive() ? -1 : undefined}
-							href={appPaths.task(props.task.id)}
 						>
 							{props.task.title}
-						</a>
+						</span>
 					</div>
 					<div class="flex flex-wrap items-stretch">
 						<div
