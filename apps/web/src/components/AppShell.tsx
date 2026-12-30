@@ -27,7 +27,7 @@ export default function AppShell(props: ParentProps) {
 					<label class="ml-auto text-sm">
 						Theme
 						<select
-							class="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+							class="ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 							aria-label="Theme"
 							value={app.state().preferences.theme}
 							onChange={(event) =>

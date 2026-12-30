@@ -182,7 +182,7 @@ export default function TasksPage() {
 			<h1 class="text-2xl font-semibold">Tasks</h1>
 			<form class="flex flex-wrap gap-2" onSubmit={createTask}>
 				<input
-					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 					aria-label="New task title"
 					placeholder="What needs doing?"
 					value={newTitle()}
@@ -203,14 +203,14 @@ export default function TasksPage() {
 			<div class="flex flex-wrap items-center gap-2">
 				<Show when={!showGraph()}>
 					<input
-						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 						aria-label="Search tasks"
 						placeholder="Search tasks"
 						value={query()}
 						onInput={(event) => setQuery(event.currentTarget.value)}
 					/>
 					<select
-						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
+						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 						aria-label="Filter tasks by status"
 						value={status()}
 						onChange={(event) =>

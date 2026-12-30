@@ -158,7 +158,8 @@ describe("TaskList", () => {
 			"py-1.5",
 			"bg-transparent",
 			"font-medium",
-			"outline-none",
+			"focus:outline-2",
+			"focus:outline-solid",
 		);
 		expect(row.getBoundingClientRect().height).toBe(height);
 
