@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { StatusIcon } from "../components/StatusCheckbox";
 import TaskGraph from "../components/TaskGraph";
@@ -8,7 +8,7 @@ import TaskList, {
 } from "../components/TaskList";
 import { filterTasks } from "../domain/filters";
 import { ok } from "../domain/result";
-import { sortTasks } from "../domain/sorting";
+import { groupTasks } from "../domain/sorting";
 import {
 	addTask,
 	buildTask,
@@ -43,8 +43,8 @@ export default function TasksPage() {
 	);
 	const [dependencyError, setDependencyError] = createSignal("");
 
-	const filtered = createMemo(() =>
-		sortTasks(
+	const groups = createMemo(() =>
+		groupTasks(
 			filterTasks(app.state(), {
 				query: query(),
 				status: status(),
@@ -52,6 +52,8 @@ export default function TasksPage() {
 			app.state().tasks,
 		),
 	);
+	const groupKeys = createMemo(() => groups().map((group) => group.key));
+	const groupFor = (key: string) => groups().find((group) => group.key === key)!;
 	const selectedTasks = createMemo(() =>
 		app.state().tasks.filter((task) => selectedIds().includes(task.id)),
 	);
@@ -344,22 +346,39 @@ export default function TasksPage() {
 				}
 			>
 				<Show
-					when={filtered().length > 0}
+					when={groups().length > 0}
 					fallback={
 						<p class="text-sm text-slate-500">No tasks match your filters.</p>
 					}
 				>
-					<TaskList
-						tasks={filtered()}
-						allTasks={app.state().tasks}
-						onStatusChange={handleStatusChange}
-						onReorder={handleReorder}
-						joinSelection={joinSelection()}
-						onToggleJoin={toggleJoin}
-						onJoinClick={handleJoinClick}
-						onToggleJoinSelection={toggleJoinSelection}
-						selectedIds={selectedIds()}
-					/>
+					<div class="space-y-4">
+						<For each={groupKeys()}>
+							{(key) => (
+								<section
+									aria-labelledby={`task-group-${key}`}
+									class="space-y-1"
+								>
+									<h2
+										id={`task-group-${key}`}
+										class="text-sm font-semibold text-slate-600 dark:text-slate-300"
+									>
+										{groupFor(key).label}
+									</h2>
+									<TaskList
+										tasks={groupFor(key).tasks}
+										allTasks={app.state().tasks}
+										onStatusChange={handleStatusChange}
+										onReorder={handleReorder}
+										joinSelection={joinSelection()}
+										onToggleJoin={toggleJoin}
+										onJoinClick={handleJoinClick}
+										onToggleJoinSelection={toggleJoinSelection}
+										selectedIds={selectedIds()}
+									/>
+								</section>
+							)}
+						</For>
+					</div>
 				</Show>
 			</Show>
 		</section>

@@ -34,14 +34,35 @@ export function sortRanks(allTasks: Task[]): Map<Id, number> {
 	);
 }
 
-export function sortTasks(tasks: Task[], allTasks: Task[]): Task[] {
+export interface TaskGroup {
+	key: string;
+	label: string;
+	tasks: Task[];
+}
+
+function groupLabel(rank: number): string {
+	if (rank === Number.MAX_SAFE_INTEGER) return "Completed";
+	if (rank === 0) return "Ready now";
+	return rank === 1
+		? "Ready after 1 step"
+		: `Ready after ${rank} steps`;
+}
+
+export function groupTasks(tasks: Task[], allTasks: Task[]): TaskGroup[] {
 	const ranks = sortRanks(allTasks);
-	return tasks
-		.map((task, index) => ({
-			task,
-			index,
-			rank: ranks.get(task.id)!,
-		}))
-		.sort((a, b) => a.rank - b.rank || a.index - b.index)
-		.map((entry) => entry.task);
+	const groups = new Map<number, Task[]>();
+	for (const task of tasks) {
+		const rank = ranks.get(task.id)!;
+		const group = groups.get(rank);
+		if (group) group.push(task);
+		else groups.set(rank, [task]);
+	}
+	return [...groups.entries()]
+		.sort(([a], [b]) => a - b)
+		.map(([rank, groupedTasks]) => ({
+			key:
+				rank === Number.MAX_SAFE_INTEGER ? "completed" : `wave-${rank}`,
+			label: groupLabel(rank),
+			tasks: groupedTasks,
+		}));
 }

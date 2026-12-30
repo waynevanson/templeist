@@ -9,7 +9,7 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 - **No concurrency or WIP limits** anywhere.
 - **Manual statuses**: each task has a three-state button group — `Ready` (`todo`), `Started` (`in_progress`), and `Completed` (`done`). A task with unfinished dependencies cannot be started or completed from `Ready`; a `Started` task can still be completed.
 - **Join modes**: select a join mode on a task, then click the matching join count on other tasks to toggle dependencies: in right-join mode the right count toggles the selected task in their dependencies; in left-join mode the left count toggles clicked tasks in the selected task's dependencies. Each row's join group shows the left-join count on the left and the right-join count on the right of the icon buttons (`. →` and `→ .`). Cycles are rejected and shown as an error.
-- **Ordering**: tasks are ordered by the readiness step (dependency wave) at which they unlock, with done tasks last. Drag tasks by their handle (powered by dnd-kit) within their readiness group to reorder; the order is stored with the workspace.
+- **Ordering**: tasks are shown in separate lists per readiness wave (`Ready now`, `Ready after 1 step`, etc.), with `Completed` tasks in their own list. Drag tasks by their handle (powered by dnd-kit) within their list to reorder; the order is stored with the workspace.
 - **Organization**: notes on tasks, text search, and status filters across all tasks.
 - **Workspace extras**: Light/Dark/System theme and multi-tab sync via the `storage` event.
 - **Persistence**: `localStorage` under `templeist:state:v1`, debounced writes (200 ms) flushed on `pagehide`.
