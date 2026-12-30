@@ -1,4 +1,9 @@
-import { DragDropManager, Draggable, Droppable } from "@dnd-kit/dom";
+import {
+	DragDropManager,
+	Draggable,
+	Droppable,
+	PointerSensor,
+} from "@dnd-kit/dom";
 import { createMemo, For, onCleanup, onSettled, Show } from "solid-js";
 import { type GraphNode, layoutTaskGraph } from "../domain/graph";
 import type { Task, TaskStatus } from "../domain/types";
@@ -76,7 +81,7 @@ function GraphNode(props: GraphNodeProps) {
 				ref={(element) => {
 					handleEl = element;
 				}}
-				class="inline-flex aspect-square h-full shrink-0 cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+				class="inline-flex aspect-square h-full shrink-0 touch-none cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 				aria-label={`Drag ${props.node.task.title}`}
 				title="Drag to reorder"
 			>
@@ -101,7 +106,11 @@ function GraphNode(props: GraphNodeProps) {
 }
 
 export default function TaskGraph(props: TaskGraphProps) {
-	const manager = new DragDropManager();
+	const manager = new DragDropManager({
+		sensors: [
+			PointerSensor.configure({ activationConstraints: () => undefined }),
+		],
+	});
 	const stopDragEnd = manager.monitor.addEventListener("dragend", (event) => {
 		reorderOnDragEnd(event, props.onReorder);
 	});

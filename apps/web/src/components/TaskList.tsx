@@ -1,5 +1,11 @@
 import { type DragOperation, Modifier } from "@dnd-kit/abstract";
-import { DragDropManager, Draggable, Droppable, Feedback } from "@dnd-kit/dom";
+import {
+	DragDropManager,
+	Draggable,
+	Droppable,
+	Feedback,
+	PointerSensor,
+} from "@dnd-kit/dom";
 import { createSignal, For, onCleanup, onSettled } from "solid-js";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
@@ -205,7 +211,7 @@ function TaskRow(props: TaskRowProps) {
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex aspect-square h-9 w-9 cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
+							class="inline-flex aspect-square h-9 w-9 touch-none cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:ring-sky-300"
 							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
@@ -312,6 +318,9 @@ export default function TaskList(props: TaskListProps) {
 				plugin: VerticalAxisModifier,
 				options: { getContainer: () => listEl! },
 			},
+		],
+		sensors: [
+			PointerSensor.configure({ activationConstraints: () => undefined }),
 		],
 	});
 	const overlay = document.createElement("div");

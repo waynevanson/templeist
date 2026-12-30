@@ -118,6 +118,7 @@ describe("TaskList", () => {
 		const first = rowFor(container, "First task");
 		const second = rowFor(container, "Second task");
 		const handle = within(first).getByLabelText("Drag First task");
+		expect(handle).toHaveClass("touch-none");
 		await dragElement(handle, second);
 		expect(onReorder).toHaveBeenCalledWith("a", "b");
 	});

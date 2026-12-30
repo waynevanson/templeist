@@ -44,6 +44,7 @@ describe("TaskGraph", () => {
 		expect(rootHandle).toHaveClass(
 			"aspect-square",
 			"h-full",
+			"touch-none",
 			"cursor-grab",
 			"transition-colors",
 			"hover:bg-slate-100",
