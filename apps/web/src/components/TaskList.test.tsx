@@ -52,6 +52,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -59,6 +60,12 @@ describe("TaskList", () => {
 		const readyRow = rowFor(container, "Ready task");
 		expect(within(readyRow).getByText("Ready task")).toHaveClass("font-medium");
 		expect(within(readyRow).queryByRole("link")).not.toBeInTheDocument();
+		expect(
+			within(readyRow).queryByRole("group", { name: "Join mode" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(readyRow).queryByRole("button", { name: "Right join Ready task" }),
+		).not.toBeInTheDocument();
 		fireEvent.click(cardFor(readyRow));
 		expect(onJoinClick).not.toHaveBeenCalled();
 		const readyCheckbox = within(readyRow).getByRole("checkbox", {
@@ -111,6 +118,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -138,6 +146,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -187,6 +196,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -232,6 +242,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -293,6 +304,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -345,6 +357,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -401,6 +414,7 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
+				joinMode={true}
 				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
@@ -550,6 +564,7 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={onJoinClick}
 				selectedIds={[]}
+				joinMode={true}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -628,6 +643,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={true}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -663,6 +679,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={["a"]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));
@@ -673,7 +690,7 @@ describe("TaskList", () => {
 		expect(queryByLabelText("Select First task")).not.toBeInTheDocument();
 	});
 
-	test("toggles joined task selection by holding join buttons outside join mode", () => {
+	test("toggles joined task selection by holding join buttons without an active join selection", () => {
 		const tasks = [
 			makeTask({ id: "a", title: "First task", dependsOn: ["b"] }),
 			makeTask({ id: "b", title: "Second task" }),
@@ -690,6 +707,7 @@ describe("TaskList", () => {
 				onToggleJoin={onToggleJoin}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={true}
 				onToggleJoinSelection={onToggleJoinSelection}
 			/>
 		));
@@ -746,6 +764,7 @@ describe("TaskList", () => {
 				onToggleJoin={() => {}}
 				onJoinClick={() => {}}
 				selectedIds={[]}
+				joinMode={false}
 				onToggleJoinSelection={() => {}}
 			/>
 		));

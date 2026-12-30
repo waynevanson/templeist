@@ -69,6 +69,10 @@ function hold(button: Element): void {
 	flush();
 }
 
+function enterJoinMode(container: HTMLElement): void {
+	click(within(container).getByRole("button", { name: "Join mode" }));
+}
+
 describe("TasksPage", () => {
 	test("creates tasks and surfaces validation errors", () => {
 		const { getByRole, getByLabelText, queryByRole, getByText } = renderApp({
@@ -227,11 +231,58 @@ describe("TasksPage", () => {
 		]);
 	});
 
+	test("toggles join mode to show join icons and join tasks", () => {
+		const { container, getByRole, queryByRole } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		const joinModeButton = getByRole("button", { name: "Join mode" });
+		expect(joinModeButton).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("group", { name: "Join mode" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("button", { name: "Right join First task" }),
+		).not.toBeInTheDocument();
+
+		click(joinModeButton);
+		expect(joinModeButton).toHaveAttribute("aria-pressed", "true");
+		expect(
+			within(container).getAllByRole("group", { name: "Join mode" }),
+		).toHaveLength(5);
+
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Right join First task",
+			}),
+		);
+		click(
+			within(rowFor(container, "Another task")).getByRole("button", {
+				name: "Left join Another task",
+			}),
+		);
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(
+			storedState()!.tasks.find((task) => task.id === "task-5")!.dependsOn,
+		).toEqual(["task-1"]);
+
+		click(joinModeButton);
+		expect(joinModeButton).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("group", { name: "Join mode" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("button", { name: "Right join First task" }),
+		).not.toBeInTheDocument();
+	});
+
 	test("toggles right join mode and toggles selected task dependencies", () => {
 		const { container } = renderApp({
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		const firstRow = rowFor(container, "First task");
 		const otherRow = rowFor(container, "Another task");
 		const secondRow = rowFor(container, "Active task");
@@ -316,6 +367,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		const firstRow = rowFor(container, "First task");
 		const rightToggle = within(firstRow).getByRole("button", {
 			name: "Right join First task",
@@ -360,6 +412,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
 				name: "Left join First task",
@@ -405,6 +458,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		click(
 			within(rowFor(container, "First task")).getByRole("button", {
 				name: "Left join First task",
@@ -425,6 +479,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		click(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Right join Blocked task",
@@ -453,6 +508,7 @@ describe("TasksPage", () => {
 				path: "/tasks",
 				state: tasksState(),
 			});
+		enterJoinMode(container);
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
@@ -540,6 +596,7 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
+		enterJoinMode(container);
 		hold(
 			within(rowFor(container, "First task")).getByRole("button", {
 				name: "Right join First task",
@@ -572,6 +629,7 @@ describe("TasksPage", () => {
 				path: "/tasks",
 				state: tasksState(),
 			});
+		enterJoinMode(container);
 		hold(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Left join Blocked task",
@@ -609,7 +667,7 @@ describe("TasksPage", () => {
 		]);
 	});
 
-	test("toggles joined rows selected by holding join buttons outside join mode", () => {
+	test("toggles joined rows selected by holding join buttons without an active join selection", () => {
 		vi.useFakeTimers();
 		const { container, queryByRole } = renderApp({
 			path: "/tasks",
@@ -623,6 +681,7 @@ describe("TasksPage", () => {
 				],
 			}),
 		});
+		enterJoinMode(container);
 		const cardForTitle = (title: string) =>
 			rowFor(container, title).firstElementChild as HTMLElement;
 		const alphaLeft = () =>
@@ -700,16 +759,27 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		const graphButton = getByRole("button", { name: "Graph view" });
+		const joinModeButton = () =>
+			getByRole("button", { name: "Join mode" });
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
+		expect(joinModeButton()).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("group", { name: "Join mode" }),
+		).not.toBeInTheDocument();
 		expect(
 			queryByRole("region", { name: "Task graph" }),
 		).not.toBeInTheDocument();
 		const search = getByLabelText("Search tasks");
 		expect(search).toBeInTheDocument();
 		expect(graphButton.parentElement).toBe(search.parentElement);
+		click(joinModeButton());
+		expect(joinModeButton()).toHaveAttribute("aria-pressed", "true");
 
 		click(graphButton);
 		expect(graphButton).toHaveAttribute("aria-pressed", "true");
+		expect(
+			queryByRole("button", { name: "Join mode" }),
+		).not.toBeInTheDocument();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(storedState()!.preferences.graphView).toBe(true);
@@ -722,6 +792,10 @@ describe("TasksPage", () => {
 
 		click(graphButton);
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
+		expect(joinModeButton()).toHaveAttribute("aria-pressed", "false");
+		expect(
+			queryByRole("group", { name: "Join mode" }),
+		).not.toBeInTheDocument();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(storedState()!.preferences.graphView).toBe(false);

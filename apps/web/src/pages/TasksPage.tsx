@@ -27,6 +27,12 @@ const BULK_ACTION_IDLE_CLASS =
 	"text-slate-600 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 dark:active:bg-slate-700";
 const BULK_ACTION_DONE_CLASS =
 	"bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
+const TOOLBAR_BUTTON_CLASS =
+	"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950";
+const TOOLBAR_BUTTON_ACTIVE_CLASS =
+	"border-sky-600 bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
+const TOOLBAR_BUTTON_IDLE_CLASS =
+	"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
 
 export default function TasksPage() {
 	const app = useAppState();
@@ -38,6 +44,7 @@ export default function TasksPage() {
 	const showGraph = () => app.state().preferences.graphView;
 	const [bulkError, setBulkError] = createSignal("");
 	const [confirmBulkDelete, setConfirmBulkDelete] = createSignal(false);
+	const [joinMode, setJoinMode] = createSignal(false);
 	const [joinSelection, setJoinSelection] = createSignal<JoinSelection | null>(
 		null,
 	);
@@ -132,6 +139,12 @@ export default function TasksPage() {
 		setBulkError("");
 	};
 
+	const toggleJoinMode = () => {
+		setJoinMode(!joinMode());
+		setJoinSelection(null);
+		setDependencyError("");
+	};
+
 	const toggleJoin = (mode: JoinMode, taskId: string) => {
 		const current = joinSelection();
 		const next = current?.mode === mode ? null : { mode, taskId };
@@ -154,6 +167,7 @@ export default function TasksPage() {
 	const toggleGraphView = () => {
 		app.setGraphView(!showGraph());
 		clearSelection();
+		setJoinMode(false);
 		setJoinSelection(null);
 		setDependencyError("");
 	};
@@ -279,16 +293,44 @@ export default function TasksPage() {
 							</button>
 						</div>
 					</Show>
+					<button
+						type="button"
+						class={[
+							TOOLBAR_BUTTON_CLASS,
+							"ml-auto",
+							{
+								[TOOLBAR_BUTTON_ACTIVE_CLASS]: joinMode(),
+								[TOOLBAR_BUTTON_IDLE_CLASS]: !joinMode(),
+							},
+						]}
+						aria-pressed={joinMode() ? "true" : "false"}
+						onClick={toggleJoinMode}
+					>
+						<svg
+							class="h-4 w-4"
+							viewBox="0 0 16 16"
+							fill="none"
+							aria-hidden="true"
+						>
+							<path
+								d="M2 5h9M8.5 2.5 11 5 8.5 7.5M14 11H5M7.5 8.5 5 11l2.5 2.5"
+								stroke="currentColor"
+								stroke-width="1.5"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							/>
+						</svg>
+						Join mode
+					</button>
 				</Show>
 				<button
 					type="button"
 					class={[
-						"ml-auto inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-slate-950",
+						TOOLBAR_BUTTON_CLASS,
+						{ "ml-auto": showGraph() },
 						{
-							"border-sky-600 bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800":
-								showGraph(),
-							"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700":
-								!showGraph(),
+							[TOOLBAR_BUTTON_ACTIVE_CLASS]: showGraph(),
+							[TOOLBAR_BUTTON_IDLE_CLASS]: !showGraph(),
 						},
 					]}
 					aria-pressed={showGraph() ? "true" : "false"}
@@ -367,6 +409,7 @@ export default function TasksPage() {
 										allTasks={app.state().tasks}
 										onStatusChange={handleStatusChange}
 										onReorder={handleReorder}
+										joinMode={joinMode()}
 										joinSelection={joinSelection()}
 										onToggleJoin={toggleJoin}
 										onJoinClick={handleJoinClick}

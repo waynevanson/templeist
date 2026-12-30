@@ -10,7 +10,14 @@ import {
 	Feedback,
 	PointerSensor,
 } from "@dnd-kit/dom";
-import { createMemo, createSignal, For, onCleanup, onSettled } from "solid-js";
+import {
+	createMemo,
+	createSignal,
+	For,
+	onCleanup,
+	onSettled,
+	Show,
+} from "solid-js";
 import { sortRanks } from "../domain/sorting";
 import type { Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
@@ -56,6 +63,7 @@ export interface TaskListProps {
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selectedIds: string[];
+	joinMode: boolean;
 }
 
 interface TaskRowProps {
@@ -72,6 +80,7 @@ interface TaskRowProps {
 	offset: number;
 	hidden: boolean;
 	animated: boolean;
+	joinMode: boolean;
 }
 
 const JOIN_HOLD_MS = 500;
@@ -112,7 +121,7 @@ function TaskRow(props: TaskRowProps) {
 		isJoinSource() && props.joinSelection!.mode === "left";
 	const isRightJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "right";
-	const joinModeActive = () => props.joinSelection !== null;
+	const joinModeActive = () => props.joinMode && props.joinSelection !== null;
 	const canJoin = () => joinModeActive() && !isJoinSource();
 	// Targets toggle through the opposite join button: left in right join mode,
 	// and right in left join mode.
@@ -232,64 +241,66 @@ function TaskRow(props: TaskRowProps) {
 							{props.task.title}
 						</span>
 					</div>
-					<div class="flex flex-wrap items-stretch">
-						<div
-							role="group"
-							aria-label="Join mode"
-							class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
-						>
-							<button
-								type="button"
-								class={[
-									JOIN_BUTTON_CLASS,
-									{
-										[JOIN_SOURCE_CLASS]: isLeftJoinSource(),
-										[JOIN_TARGET_CLASS]: isLeftJoinTarget(),
-										[JOIN_BUTTON_IDLE_CLASS]: !isLeftJoinActive(),
-									},
-								]}
-								aria-label={`Left join ${props.task.title}`}
-								aria-pressed={isLeftJoinActive() ? "true" : "false"}
-								disabled={canJoin() && !canToggleLeftJoin()}
-								title="Left join"
-								onPointerDown={() => startHold("left")}
-								onPointerUp={clearHold}
-								onPointerLeave={clearHold}
-								onPointerCancel={clearHold}
-								onClick={() => handleJoinClick("left")}
+					<Show when={props.joinMode}>
+						<div class="flex flex-wrap items-stretch">
+							<div
+								role="group"
+								aria-label="Join mode"
+								class="inline-flex divide-x divide-slate-300 overflow-hidden border-l border-slate-300 dark:divide-slate-600 dark:border-slate-600"
 							>
-								<span class="text-xs leading-none tabular-nums">
-									{leftJoinCount()}
-								</span>
-								<JoinArrowIcon />
-							</button>
-							<button
-								type="button"
-								class={[
-									JOIN_BUTTON_CLASS,
-									{
-										[JOIN_SOURCE_CLASS]: isRightJoinSource(),
-										[JOIN_TARGET_CLASS]: isRightJoinTarget(),
-										[JOIN_BUTTON_IDLE_CLASS]: !isRightJoinActive(),
-									},
-								]}
-								aria-label={`Right join ${props.task.title}`}
-								aria-pressed={isRightJoinActive() ? "true" : "false"}
-								disabled={canJoin() && !canToggleRightJoin()}
-								title="Right join"
-								onPointerDown={() => startHold("right")}
-								onPointerUp={clearHold}
-								onPointerLeave={clearHold}
-								onPointerCancel={clearHold}
-								onClick={() => handleJoinClick("right")}
-							>
-								<JoinArrowIcon />
-								<span class="text-xs leading-none tabular-nums">
-									{rightJoinCount()}
-								</span>
-							</button>
+								<button
+									type="button"
+									class={[
+										JOIN_BUTTON_CLASS,
+										{
+											[JOIN_SOURCE_CLASS]: isLeftJoinSource(),
+											[JOIN_TARGET_CLASS]: isLeftJoinTarget(),
+											[JOIN_BUTTON_IDLE_CLASS]: !isLeftJoinActive(),
+										},
+									]}
+									aria-label={`Left join ${props.task.title}`}
+									aria-pressed={isLeftJoinActive() ? "true" : "false"}
+									disabled={canJoin() && !canToggleLeftJoin()}
+									title="Left join"
+									onPointerDown={() => startHold("left")}
+									onPointerUp={clearHold}
+									onPointerLeave={clearHold}
+									onPointerCancel={clearHold}
+									onClick={() => handleJoinClick("left")}
+								>
+									<span class="text-xs leading-none tabular-nums">
+										{leftJoinCount()}
+									</span>
+									<JoinArrowIcon />
+								</button>
+								<button
+									type="button"
+									class={[
+										JOIN_BUTTON_CLASS,
+										{
+											[JOIN_SOURCE_CLASS]: isRightJoinSource(),
+											[JOIN_TARGET_CLASS]: isRightJoinTarget(),
+											[JOIN_BUTTON_IDLE_CLASS]: !isRightJoinActive(),
+										},
+									]}
+									aria-label={`Right join ${props.task.title}`}
+									aria-pressed={isRightJoinActive() ? "true" : "false"}
+									disabled={canJoin() && !canToggleRightJoin()}
+									title="Right join"
+									onPointerDown={() => startHold("right")}
+									onPointerUp={clearHold}
+									onPointerLeave={clearHold}
+									onPointerCancel={clearHold}
+									onClick={() => handleJoinClick("right")}
+								>
+									<JoinArrowIcon />
+									<span class="text-xs leading-none tabular-nums">
+										{rightJoinCount()}
+									</span>
+								</button>
+							</div>
 						</div>
-					</div>
+					</Show>
 					<div class="flex border-l border-slate-300 dark:border-slate-600">
 						<StatusCheckbox
 							task={props.task}
@@ -448,6 +459,7 @@ export default function TaskList(props: TaskListProps) {
 						offset={rowOffset(index())}
 						hidden={dragPreview()?.sourceId === task.id}
 						animated={dragPreview() !== null}
+						joinMode={props.joinMode}
 					/>
 				)}
 			</For>
