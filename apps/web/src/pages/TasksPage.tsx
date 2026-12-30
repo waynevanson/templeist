@@ -371,6 +371,7 @@ export default function TasksPage() {
 						onJoinClick={handleJoinClick}
 						onToggleJoinSelection={toggleJoinSelection}
 						selectedIds={selectedIds()}
+						sort={sort()}
 					/>
 				</Show>
 			</Show>

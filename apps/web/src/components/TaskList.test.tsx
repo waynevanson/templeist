@@ -736,4 +736,54 @@ describe("TaskList", () => {
 		]);
 		expect(onToggleJoin).not.toHaveBeenCalled();
 	});
+	test("bounds drag reordering to the active sort group", async () => {
+		const tasks = [
+			makeTask({ id: "r1", title: "Ready one" }),
+			makeTask({ id: "r2", title: "Ready two" }),
+			makeTask({ id: "b1", title: "Blocked one", dependsOn: ["r1"] }),
+		];
+		const onReorder = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={onReorder}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				selectedIds={[]}
+				onToggleJoinSelection={() => {}}
+				sort="next"
+			/>
+		));
+		const firstRow = rowFor(container, "Ready one");
+		const secondRow = rowFor(container, "Ready two");
+		const blockedRow = rowFor(container, "Blocked one");
+		const handle = within(firstRow).getByLabelText("Drag Ready one");
+		const start = centerOf(handle);
+		const blockedCenter = centerOf(blockedRow);
+		const secondRect = secondRow.getBoundingClientRect();
+
+		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
+		await settle();
+		await userEvent.pointer({ coords: blockedCenter });
+		await settle();
+		const overlay = document.querySelector<HTMLElement>(".dnd-overlay")!;
+		expect(Math.round(overlay.getBoundingClientRect().top)).toBe(
+			Math.round(secondRect.top),
+		);
+		expect(cardFor(secondRow).style.transform).toBe("");
+		expect(cardFor(blockedRow).style.transform).toBe("");
+		await userEvent.pointer([{ coords: blockedCenter, keys: "[/MouseLeft]" }]);
+		await settle();
+		expect(onReorder).not.toHaveBeenCalled();
+
+		await dragElement(
+			within(firstRow).getByLabelText("Drag Ready one"),
+			secondRow,
+		);
+		expect(onReorder).toHaveBeenCalledWith("r1", "r2");
+	});
+
 });

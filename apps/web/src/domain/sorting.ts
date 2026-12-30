@@ -33,19 +33,29 @@ function rankTask(
 	return wave === 0 ? 0 : 1;
 }
 
+export function sortRanks(
+	allTasks: Task[],
+	sort: Exclude<TaskSort, "manual">,
+): Map<Id, number> {
+	const byId = new Map(allTasks.map((task) => [task.id, task]));
+	const waves = new Map<Id, number>();
+	return new Map(
+		allTasks.map((task) => [task.id, rankTask(task, byId, waves, sort)]),
+	);
+}
+
 export function sortTasks(
 	tasks: Task[],
 	allTasks: Task[],
 	sort: TaskSort,
 ): Task[] {
 	if (sort === "manual") return tasks;
-	const byId = new Map(allTasks.map((task) => [task.id, task]));
-	const waves = new Map<Id, number>();
+	const ranks = sortRanks(allTasks, sort);
 	return tasks
 		.map((task, index) => ({
 			task,
 			index,
-			rank: rankTask(task, byId, waves, sort),
+			rank: ranks.get(task.id)!,
 		}))
 		.sort((a, b) => a.rank - b.rank || a.index - b.index)
 		.map((entry) => entry.task);

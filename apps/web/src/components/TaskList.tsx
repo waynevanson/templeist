@@ -1,4 +1,8 @@
-import { type DragOperation, Modifier } from "@dnd-kit/abstract";
+import {
+	type CollisionDetector,
+	type DragOperation,
+	Modifier,
+} from "@dnd-kit/abstract";
 import {
 	DragDropManager,
 	Draggable,
@@ -6,7 +10,8 @@ import {
 	Feedback,
 	PointerSensor,
 } from "@dnd-kit/dom";
-import { createSignal, For, onCleanup, onSettled } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onSettled } from "solid-js";
+import { sortRanks, type TaskSort } from "../domain/sorting";
 import type { Task, TaskStatus } from "../domain/types";
 import { appPaths } from "../lib/paths";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
@@ -14,6 +19,7 @@ import StatusCheckbox from "./StatusCheckbox";
 
 interface BoundsModifierOptions {
 	getContainer: () => HTMLElement;
+	getBounds: (sourceId: string) => { top: number; bottom: number } | null;
 }
 
 class VerticalAxisModifier extends Modifier<
@@ -26,8 +32,11 @@ class VerticalAxisModifier extends Modifier<
 		if (!source?.element) return { x: 0, y };
 		const sourceRect = source.element.getBoundingClientRect();
 		const containerRect = this.options!.getContainer().getBoundingClientRect();
-		const minY = containerRect.top - sourceRect.top;
-		const maxY = containerRect.bottom - sourceRect.bottom;
+		const bounds = this.options!.getBounds(String(source.id));
+		const top = bounds === null ? containerRect.top : bounds.top;
+		const bottom = bounds === null ? containerRect.bottom : bounds.bottom;
+		const minY = top - sourceRect.top;
+		const maxY = bottom - sourceRect.bottom;
 		return {
 			x: 0,
 			y: Math.max(minY, Math.min(y, maxY)),
@@ -52,12 +61,14 @@ export interface TaskListProps {
 	onJoinClick: (taskId: string) => void;
 	onToggleJoinSelection: (mode: JoinMode, taskId: string) => void;
 	selectedIds: string[];
+	sort?: TaskSort;
 }
 
 interface TaskRowProps {
 	task: Task;
 	allTasks: Task[];
 	manager: DragDropManager;
+	collisionDetector: CollisionDetector;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	joinSelection: JoinSelection | null;
 	onToggleJoin: (mode: JoinMode, taskId: string) => void;
@@ -171,7 +182,7 @@ function TaskRow(props: TaskRowProps) {
 			{
 				id: props.task.id,
 				element: rowEl!,
-				collisionDetector: pointerCollisionDetection,
+				collisionDetector: props.collisionDetector,
 			},
 			props.manager,
 		);
@@ -312,11 +323,49 @@ interface DragPreview {
 
 export default function TaskList(props: TaskListProps) {
 	let listEl: HTMLUListElement | undefined;
+	const sortMode = () => props.sort ?? "manual";
+	const groupRanks = createMemo(() => {
+		const mode = sortMode();
+		return mode === "manual" ? null : sortRanks(props.allTasks, mode);
+	});
+	const sameSortGroup = (sourceId: string, targetId: string) => {
+		const ranks = groupRanks();
+		if (!ranks) return true;
+		return ranks.get(sourceId) === ranks.get(targetId);
+	};
+	const rowCollisionDetection: CollisionDetector = (args) => {
+		const sourceId = String(args.dragOperation.source!.id);
+		const targetId = String(args.droppable.id);
+		if (!sameSortGroup(sourceId, targetId)) return null;
+		return pointerCollisionDetection(args);
+	};
+	const sortGroupBounds = (sourceId: string) => {
+		const ranks = groupRanks();
+		if (!ranks) return null;
+		const sourceRank = ranks.get(sourceId)!;
+		let first = -1;
+		let last = -1;
+		props.tasks.forEach((task, index) => {
+			if (ranks.get(task.id) === sourceRank) {
+				if (first < 0) first = index;
+				last = index;
+			}
+		});
+		const firstRow = listEl!.children[first] as HTMLElement;
+		const lastRow = listEl!.children[last] as HTMLElement;
+		return {
+			top: firstRow.getBoundingClientRect().top,
+			bottom: lastRow.getBoundingClientRect().bottom,
+		};
+	};
 	const manager = new DragDropManager({
 		modifiers: [
 			{
 				plugin: VerticalAxisModifier,
-				options: { getContainer: () => listEl! },
+				options: {
+					getContainer: () => listEl!,
+					getBounds: sortGroupBounds,
+				},
 			},
 		],
 		sensors: [
@@ -407,6 +456,7 @@ export default function TaskList(props: TaskListProps) {
 						task={task}
 						allTasks={props.allTasks}
 						manager={manager}
+						collisionDetector={rowCollisionDetection}
 						onStatusChange={props.onStatusChange}
 						joinSelection={props.joinSelection}
 						onToggleJoin={props.onToggleJoin}

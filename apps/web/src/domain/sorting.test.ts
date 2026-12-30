@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { makeTask } from "../test/fixtures";
-import { sortTasks } from "./sorting";
+import { sortRanks, sortTasks } from "./sorting";
 
 describe("sortTasks", () => {
 	const tasks = [
@@ -48,5 +48,24 @@ describe("sortTasks", () => {
 			"blocked",
 			"later",
 		]);
+	});
+
+	test("exposes readiness ranks for grouping", () => {
+		expect(Object.fromEntries(sortRanks(tasks, "ready"))).toEqual({
+			later: 1,
+			blocked: 1,
+			ready: 0,
+			"after-done": 0,
+			other: 0,
+			done: 2,
+		});
+		expect(Object.fromEntries(sortRanks(tasks, "next"))).toEqual({
+			later: 2,
+			blocked: 1,
+			ready: 0,
+			"after-done": 0,
+			other: 0,
+			done: Number.MAX_SAFE_INTEGER,
+		});
 	});
 });

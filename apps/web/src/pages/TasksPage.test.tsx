@@ -210,6 +210,57 @@ describe("TasksPage", () => {
 		]);
 	});
 
+	test("bounds drag reordering to the active sort group", async () => {
+		const { container, getByLabelText } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: [
+					makeTask({ id: "later", title: "Later", dependsOn: ["blocked"] }),
+					makeTask({ id: "blocked", title: "Blocked", dependsOn: ["ready"] }),
+					makeTask({ id: "ready", title: "Ready" }),
+					makeTask({ id: "other", title: "Other" }),
+					makeTask({ id: "done", title: "Done task", status: "done" }),
+				],
+			}),
+		});
+		const linkNames = () =>
+			Array.from(
+				container.querySelectorAll<HTMLAnchorElement>('a[href^="/tasks/"]'),
+			).map((link) => link.textContent);
+		change(getByLabelText("Sort tasks"), "next");
+		expect(linkNames()).toEqual([
+			"Ready",
+			"Other",
+			"Blocked",
+			"Later",
+			"Done task",
+		]);
+
+		await dragElement(
+			within(rowFor(container, "Ready")).getByLabelText("Drag Ready"),
+			rowFor(container, "Blocked"),
+		);
+		expect(linkNames()).toEqual([
+			"Ready",
+			"Other",
+			"Blocked",
+			"Later",
+			"Done task",
+		]);
+
+		await dragElement(
+			within(rowFor(container, "Ready")).getByLabelText("Drag Ready"),
+			rowFor(container, "Other"),
+		);
+		expect(linkNames()).toEqual([
+			"Other",
+			"Ready",
+			"Blocked",
+			"Later",
+			"Done task",
+		]);
+	});
+
 	test("toggles right join mode and toggles selected task dependencies", () => {
 		const { container } = renderApp({
 			path: "/tasks",
