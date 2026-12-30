@@ -25,9 +25,6 @@ function spaFallback404(): Plugin {
 export default defineConfig({
 	base: basePath,
 	plugins: [solid(), tailwindcss(), spaFallback404()],
-	server: {
-		port: 3000,
-	},
 	build: {
 		target: "esnext",
 		assetsInlineLimit: 0,

@@ -77,7 +77,7 @@ All scripts are executed through Turborepo. The root `package.json` delegates to
 
 | Command           | Description                                                              |
 | ----------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`        | Start the Vite dev server on port 3000.                                  |
+| `pnpm dev`        | Start the Vite dev server on the default port (5173).                    |
 | `pnpm build`      | Build to `apps/web/dist/`. Set `BASE_PATH=/templeist/` for GitHub Pages. |
 | `pnpm preview`    | Build if needed, then preview the production build.                      |
 | `pnpm test`       | Run both Vitest projects (Node + Chromium browser mode).                 |
