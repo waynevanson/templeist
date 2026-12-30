@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { makeTask } from "../test/fixtures";
-import { groupTasks, sortRanks } from "./sorting";
+import { orderTasks, sortRanks } from "./sorting";
 
-describe("groupTasks", () => {
+describe("orderTasks", () => {
 	const tasks = [
 		makeTask({ id: "later", title: "Later", dependsOn: ["blocked"] }),
 		makeTask({ id: "blocked", title: "Blocked", dependsOn: ["ready"] }),
@@ -16,37 +16,23 @@ describe("groupTasks", () => {
 		makeTask({ id: "done", title: "Done", status: "done" }),
 	];
 
-	test("groups tasks into readiness waves and completed status", () => {
-		const groups = groupTasks(tasks, tasks).map((group) => ({
-			key: group.key,
-			label: group.label,
-			ids: group.tasks.map((task) => task.id),
-		}));
-		expect(groups).toEqual([
-			{
-				key: "wave-0",
-				label: "Ready now",
-				ids: ["ready", "after-done", "other"],
-			},
-			{ key: "wave-1", label: "Ready after 1 step", ids: ["blocked"] },
-			{ key: "wave-2", label: "Ready after 2 steps", ids: ["later"] },
-			{ key: "completed", label: "Completed", ids: ["done"] },
+	test("orders tasks by readiness wave and completed status", () => {
+		expect(orderTasks(tasks, tasks)).toEqual([
+			tasks[2]!,
+			tasks[3]!,
+			tasks[4]!,
+			tasks[1]!,
+			tasks[0]!,
+			tasks[5]!,
 		]);
 	});
 
-	test("groups the visible subset using the full task graph", () => {
+	test("orders the visible subset using the full task graph", () => {
 		const visible = [tasks[0]!, tasks[1]!];
-		const groups = groupTasks(visible, tasks).map((group) => ({
-			key: group.key,
-			ids: group.tasks.map((task) => task.id),
-		}));
-		expect(groups).toEqual([
-			{ key: "wave-1", ids: ["blocked"] },
-			{ key: "wave-2", ids: ["later"] },
-		]);
+		expect(orderTasks(visible, tasks)).toEqual([tasks[1]!, tasks[0]!]);
 	});
 
-	test("exposes readiness ranks for grouping", () => {
+	test("exposes readiness ranks for ordering", () => {
 		expect(Object.fromEntries(sortRanks(tasks))).toEqual({
 			later: 2,
 			blocked: 1,

@@ -149,8 +149,8 @@ describe("TasksPage", () => {
 		expect(queryByText("First task")).not.toBeInTheDocument();
 	});
 
-	test("groups tasks into lists by readiness wave and completion status", () => {
-		const { container, getByRole } = renderApp({
+	test("orders tasks by readiness wave and completion status without headings", () => {
+		const { container } = renderApp({
 			path: "/tasks",
 			state: makeState({
 				tasks: [
@@ -175,14 +175,7 @@ describe("TasksPage", () => {
 			"Later",
 			"Done task",
 		]);
-
-		const groupTitles = (label: string) =>
-			taskTitles(getByRole("heading", { name: label }).closest("section")!);
-		expect(Array.from(container.querySelectorAll("h2"))).toHaveLength(4);
-		expect(groupTitles("Ready now")).toEqual(["Ready", "After done", "Other"]);
-		expect(groupTitles("Ready after 1 step")).toEqual(["Blocked"]);
-		expect(groupTitles("Ready after 2 steps")).toEqual(["Later"]);
-		expect(groupTitles("Completed")).toEqual(["Done task"]);
+		expect(container.querySelectorAll("h2")).toHaveLength(0);
 	});
 
 	test("bounds drag reordering to the active sort group", async () => {
