@@ -225,7 +225,7 @@ function TaskRow(props: TaskRowProps) {
 						</button>
 						<span
 							class={[
-								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium",
+								"flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium dark:border-slate-600",
 								{ "opacity-40": joinModeActive() },
 							]}
 						>
