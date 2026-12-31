@@ -445,7 +445,7 @@ export default function TaskList(props: TaskListProps) {
 			ref={(element) => {
 				listEl = element;
 			}}
-			class="-mx-4 flex flex-col sm:mx-0"
+			class="flex flex-col"
 		>
 			<For each={props.tasks} keyed={(task) => task.id}>
 				{(task, index) => (
