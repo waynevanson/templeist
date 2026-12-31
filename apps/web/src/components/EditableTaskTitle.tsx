@@ -12,6 +12,7 @@ export interface EditableTaskTitleProps {
 	class?: string;
 	disabled?: boolean;
 	truncate?: boolean;
+	done?: boolean;
 }
 
 export default function EditableTaskTitle(props: EditableTaskTitleProps) {
@@ -78,7 +79,10 @@ export default function EditableTaskTitle(props: EditableTaskTitleProps) {
 					}}
 				>
 					<span
-						class={["min-w-0 flex-1 font-medium", { truncate: props.truncate }]}
+						class={[
+							"min-w-0 flex-1 font-medium",
+							{ truncate: props.truncate, "line-through": props.done },
+						]}
 					>
 						{props.title}
 					</span>
@@ -105,7 +109,10 @@ export default function EditableTaskTitle(props: EditableTaskTitleProps) {
 				class={[
 					props.class,
 					TITLE_INPUT_CLASS,
-					{ "pointer-events-none opacity-40": props.disabled },
+					{
+						"pointer-events-none opacity-40": props.disabled,
+						"line-through": props.done,
+					},
 				]}
 				aria-label="Task title"
 				value={draft()}

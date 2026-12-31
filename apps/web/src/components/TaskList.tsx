@@ -256,6 +256,7 @@ function TaskRow(props: TaskRowProps) {
 						</button>
 						<EditableTaskTitle
 							title={props.task.title}
+							done={props.task.status === "done"}
 							requiredDependencyCount={requiredDependencies()}
 							onTitleChange={(title) =>
 								props.onTitleChange(props.task.id, title)

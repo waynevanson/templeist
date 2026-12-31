@@ -70,6 +70,9 @@ describe("TaskList", () => {
 		expect(within(container).getByRole("list")).toHaveClass("flex", "flex-col");
 		const readyRow = rowFor(container, "Ready task");
 		expect(within(readyRow).getByText("Ready task")).toHaveClass("font-medium");
+		expect(within(readyRow).getByText("Ready task")).not.toHaveClass(
+			"line-through",
+		);
 		expect(within(readyRow).queryByRole("link")).not.toBeInTheDocument();
 		expect(
 			within(readyRow).queryByRole("group", { name: "Join mode" }),
@@ -112,6 +115,7 @@ describe("TaskList", () => {
 		expect(onStatusChange.mock.calls.slice(1)).toEqual([["unlocked", "done"]]);
 
 		const doneRow = rowFor(container, "Done task");
+		expect(within(doneRow).getByText("Done task")).toHaveClass("line-through");
 		const doneCheckbox = within(doneRow).getByRole("checkbox", {
 			name: "Done",
 		});

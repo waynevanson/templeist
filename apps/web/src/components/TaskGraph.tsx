@@ -95,6 +95,7 @@ function GraphNode(props: GraphNodeProps) {
 			</button>
 			<EditableTaskTitle
 				title={props.node.task.title}
+				done={props.node.task.status === "done"}
 				requiredDependencyCount={requiredDependencies()}
 				onTitleChange={(title) =>
 					props.onTitleChange(props.node.task.id, title)
