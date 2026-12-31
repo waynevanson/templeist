@@ -63,7 +63,7 @@ function GraphNode(props: GraphNodeProps) {
 				nodeEl = element;
 			}}
 			class={[
-				"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
+				"absolute flex items-stretch border-y text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
 				{
 					"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 						props.node.task.status === "todo",
@@ -83,7 +83,7 @@ function GraphNode(props: GraphNodeProps) {
 				ref={(element) => {
 					handleEl = element;
 				}}
-				class="inline-flex aspect-square h-full shrink-0 touch-none cursor-grab select-none items-center justify-center border-r border-slate-300 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
+				class="inline-flex aspect-square h-full shrink-0 touch-none cursor-grab select-none items-center justify-center bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
 				aria-label={`Drag ${props.node.task.title}`}
 				title="Drag to reorder"
 			>

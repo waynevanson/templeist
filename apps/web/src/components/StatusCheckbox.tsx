@@ -59,7 +59,7 @@ export default function StatusCheckbox(props: StatusCheckboxProps) {
 		<>
 			<Show when={requiredDependencies() > 0}>
 				<span
-					class="inline-flex items-center justify-center border-l border-slate-300 px-2 text-xs font-medium tabular-nums text-slate-500 dark:border-slate-600 dark:text-slate-400"
+					class="inline-flex items-center justify-center px-2 text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400"
 					title={
 						requiredDependencies() === 1
 							? "1 dependency required to be completed"

@@ -88,7 +88,7 @@ interface TaskRowProps {
 
 const JOIN_HOLD_MS = 500;
 const JOIN_BUTTON_CLASS =
-	"inline-flex aspect-square h-9 w-9 items-center justify-center gap-0.5 border-l border-slate-300 transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:focus-visible:outline-sky-300";
+	"inline-flex aspect-square h-9 w-9 items-center justify-center gap-0.5 transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:focus-visible:outline-sky-300";
 const JOIN_SOURCE_CLASS =
 	"bg-indigo-600 text-white duration-0 enabled:hover:bg-indigo-700 enabled:active:bg-indigo-800";
 const JOIN_TARGET_CLASS =
@@ -207,7 +207,7 @@ function TaskRow(props: TaskRowProps) {
 		>
 			<div
 				class={[
-					"border border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
+					"border-y border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
 					{
 						"transition-transform duration-150": props.animated,
 						invisible: props.hidden,
@@ -241,16 +241,12 @@ function TaskRow(props: TaskRowProps) {
 								props.onTitleChange(props.task.id, title)
 							}
 							disabled={joinModeActive()}
-							class="flex flex-1 items-center border-l border-slate-300 px-3 py-1.5 font-medium dark:border-slate-600"
+							class="flex flex-1 items-center px-3 py-1.5 font-medium"
 						/>
 					</div>
 					<Show when={props.joinMode}>
 						<div class="flex flex-wrap items-stretch">
-							<div
-								role="group"
-								aria-label="Join mode"
-								class="inline-flex"
-							>
+							<div role="group" aria-label="Join mode" class="inline-flex">
 								<button
 									type="button"
 									class={[
@@ -306,7 +302,6 @@ function TaskRow(props: TaskRowProps) {
 					</Show>
 					<div class="flex">
 						<StatusCheckbox
-							class="border-l border-slate-300 dark:border-slate-600"
 							task={props.task}
 							allTasks={props.allTasks}
 							disabled={joinModeActive()}
