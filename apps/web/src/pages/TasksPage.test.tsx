@@ -202,6 +202,33 @@ describe("TasksPage", () => {
 		expect(queryByText("First task")).not.toBeInTheDocument();
 	});
 
+	test("switches themes from the heading buttons", () => {
+		const { getByRole } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				preferences: { theme: "light", graphView: false },
+			}),
+		});
+		const heading = getByRole("heading", { name: "Tasks" });
+		const themeGroup = getByRole("group", { name: "Theme" });
+		expect(heading.parentElement).toContainElement(themeGroup);
+		const themeButton = (name: string) =>
+			within(themeGroup).getByRole("button", { name });
+		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "true");
+		expect(document.documentElement).not.toHaveClass("dark");
+
+		click(themeButton("Dark"));
+		expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
+		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "false");
+		expect(document.documentElement).toHaveClass("dark");
+
+		click(themeButton("System"));
+		expect(themeButton("System")).toHaveAttribute("aria-pressed", "true");
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.preferences.theme).toBe("system");
+	});
+
 	test("orders tasks by readiness wave and completion status without headings", () => {
 		const { container } = renderApp({
 			path: "/tasks",

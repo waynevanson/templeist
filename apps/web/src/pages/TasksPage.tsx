@@ -20,7 +20,7 @@ import {
 	toggleTaskDependency,
 	updateTask,
 } from "../domain/tasks";
-import type { TaskStatus } from "../domain/types";
+import type { TaskStatus, ThemePreference } from "../domain/types";
 import { featureFlags } from "../lib/features";
 import { useAppState } from "../state/app-state";
 
@@ -36,18 +36,23 @@ const TOOLBAR_BUTTON_ACTIVE_CLASS =
 	"border-sky-600 bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
 const TOOLBAR_BUTTON_IDLE_CLASS =
 	"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
-const STATUS_FILTER_GROUP_CLASS =
+const SEGMENTED_GROUP_CLASS =
 	"inline-flex items-stretch divide-x divide-slate-300 border border-slate-300 dark:divide-slate-600 dark:border-slate-600";
-const STATUS_FILTER_BUTTON_CLASS =
+const SEGMENTED_BUTTON_CLASS =
 	"inline-flex items-center px-3 py-1.5 text-sm font-medium transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-sky-300";
-const STATUS_FILTER_ACTIVE_CLASS =
+const SEGMENTED_ACTIVE_CLASS =
 	"bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
-const STATUS_FILTER_IDLE_CLASS =
+const SEGMENTED_IDLE_CLASS =
 	"text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
 const STATUS_FILTER_OPTIONS: { value: "all" | TaskStatus; label: string }[] = [
 	{ value: "all", label: "All" },
 	{ value: "todo", label: "Ready" },
 	{ value: "done", label: "Completed" },
+];
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+	{ value: "system", label: "System" },
+	{ value: "light", label: "Light" },
+	{ value: "dark", label: "Dark" },
 ];
 
 export default function TasksPage() {
@@ -202,7 +207,35 @@ export default function TasksPage() {
 
 	return (
 		<section class="space-y-5">
-			<h1 class="px-4 text-2xl font-semibold">Tasks</h1>
+			<div class="flex items-center justify-between gap-3 px-4">
+				<h1 class="text-2xl font-semibold">Tasks</h1>
+				<div role="group" aria-label="Theme" class={SEGMENTED_GROUP_CLASS}>
+					<For each={THEME_OPTIONS}>
+						{(option) => (
+							<button
+								type="button"
+								class={[
+									SEGMENTED_BUTTON_CLASS,
+									{
+										[SEGMENTED_ACTIVE_CLASS]:
+											app.state().preferences.theme === option.value,
+										[SEGMENTED_IDLE_CLASS]:
+											app.state().preferences.theme !== option.value,
+									},
+								]}
+								aria-pressed={
+									app.state().preferences.theme === option.value
+										? "true"
+										: "false"
+								}
+								onClick={() => app.setTheme(option.value)}
+							>
+								{option.label}
+							</button>
+						)}
+					</For>
+				</div>
+			</div>
 			<form class="flex flex-wrap gap-2 px-4" onSubmit={createTask}>
 				<input
 					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
@@ -235,17 +268,17 @@ export default function TasksPage() {
 					<div
 						role="group"
 						aria-label="Filter tasks by status"
-						class={STATUS_FILTER_GROUP_CLASS}
+						class={SEGMENTED_GROUP_CLASS}
 					>
 						<For each={STATUS_FILTER_OPTIONS}>
 							{(option) => (
 								<button
 									type="button"
 									class={[
-										STATUS_FILTER_BUTTON_CLASS,
+										SEGMENTED_BUTTON_CLASS,
 										{
-											[STATUS_FILTER_ACTIVE_CLASS]: status() === option.value,
-											[STATUS_FILTER_IDLE_CLASS]: status() !== option.value,
+											[SEGMENTED_ACTIVE_CLASS]: status() === option.value,
+											[SEGMENTED_IDLE_CLASS]: status() !== option.value,
 										},
 									]}
 									aria-pressed={status() === option.value ? "true" : "false"}
