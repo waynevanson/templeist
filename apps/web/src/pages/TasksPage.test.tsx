@@ -1,4 +1,4 @@
-import { fireEvent, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
@@ -221,6 +221,35 @@ describe("TasksPage", () => {
 			"Done task",
 		]);
 		expect(container.querySelectorAll("h2")).toHaveLength(0);
+	});
+
+	test("keeps tasks completed in the current view in place until reload", () => {
+		const first = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: [
+					makeTask({ id: "a", title: "Alpha" }),
+					makeTask({ id: "b", title: "Beta" }),
+					makeTask({ id: "c", title: "Gamma" }),
+				],
+			}),
+		});
+		expect(taskTitles(first.container)).toEqual(["Alpha", "Beta", "Gamma"]);
+
+		click(
+			within(rowFor(first.container, "Alpha")).getByRole("checkbox", {
+				name: "Done",
+			}),
+		);
+		expect(taskTitles(first.container)).toEqual(["Alpha", "Beta", "Gamma"]);
+
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		const saved = storedState()!;
+		cleanup();
+
+		const second = renderApp({ path: "/tasks", state: saved });
+		expect(taskTitles(second.container)).toEqual(["Beta", "Gamma", "Alpha"]);
 	});
 
 	test("bounds drag reordering to the active sort group", async () => {

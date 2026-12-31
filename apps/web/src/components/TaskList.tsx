@@ -21,7 +21,7 @@ import {
 } from "solid-js";
 import { sortRanks } from "../domain/sorting";
 import { requiredDependencyCount } from "../domain/tasks";
-import type { Task, TaskStatus } from "../domain/types";
+import type { Id, Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import EditableTaskTitle from "./EditableTaskTitle";
 import StatusCheckbox from "./StatusCheckbox";
@@ -61,6 +61,7 @@ export interface JoinSelection {
 export interface TaskListProps {
 	tasks: Task[];
 	allTasks: Task[];
+	sortDoneIds?: ReadonlySet<Id>;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
 	joinSelection: JoinSelection | null;
@@ -339,7 +340,9 @@ interface DragPreview {
 
 export default function TaskList(props: TaskListProps) {
 	let listEl: HTMLUListElement | undefined;
-	const groupRanks = createMemo(() => sortRanks(props.allTasks));
+	const groupRanks = createMemo(() =>
+		sortRanks(props.allTasks, props.sortDoneIds),
+	);
 	const sameSortGroup = (sourceId: string, targetId: string) => {
 		const ranks = groupRanks();
 		return ranks.get(sourceId) === ranks.get(targetId);

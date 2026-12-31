@@ -10,9 +10,11 @@ import {
 import { emptyState } from "../domain/defaults";
 import { createId } from "../domain/ids";
 import type { Result } from "../domain/result";
+import { completedTaskIds } from "../domain/sorting";
 import { parseWorkspaceJson, serializeWorkspace } from "../domain/transfer";
 import type {
 	AppData,
+	Id,
 	MutationContext,
 	Preferences,
 	ThemePreference,
@@ -34,6 +36,7 @@ export type Mutation = (
 
 export interface AppStateApi {
 	state: Accessor<AppData>;
+	completedAtLoad: Accessor<ReadonlySet<Id>>;
 	error: Accessor<string | null>;
 	dismissError: () => void;
 	apply: (mutation: Mutation) => Result<AppData>;
@@ -60,6 +63,11 @@ export function AppStateProvider(props: ParentProps) {
 
 	const [state, setState] = createSignal<AppData>(initial);
 	let current = initial;
+	// Keep loaded completions sorting to the end without moving tasks completed
+	// during this session until the next load.
+	const [completedAtLoad, setCompletedAtLoad] = createSignal<ReadonlySet<Id>>(
+		completedTaskIds(initial.tasks),
+	);
 	const [error, setError] = createSignal<string | null>(initialError);
 	// Never overwrite data saved by a newer schema version unless the user
 	// explicitly replaces the workspace (reset/import) or another tab writes
@@ -124,14 +132,17 @@ export function AppStateProvider(props: ParentProps) {
 	};
 
 	const resetAll = () => {
+		const next = emptyState();
 		readOnly = false;
-		commit(emptyState());
+		setCompletedAtLoad(completedTaskIds(next.tasks));
+		commit(next);
 	};
 
 	const importWorkspace = (raw: string): Result<AppData> => {
 		const result = parseWorkspaceJson(raw);
 		if (result.ok) {
 			readOnly = false;
+			setCompletedAtLoad(completedTaskIds(result.value.tasks));
 			commit(result.value);
 		}
 		return result;
@@ -151,6 +162,7 @@ export function AppStateProvider(props: ParentProps) {
 		if (parsed.ok) {
 			current = parsed.value;
 			readOnly = false;
+			setCompletedAtLoad(completedTaskIds(parsed.value.tasks));
 			setState(parsed.value);
 			setError(null);
 		} else {
@@ -182,6 +194,7 @@ export function AppStateProvider(props: ParentProps) {
 
 	const api: AppStateApi = {
 		state,
+		completedAtLoad,
 		error,
 		dismissError,
 		apply,
