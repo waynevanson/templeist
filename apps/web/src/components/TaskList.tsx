@@ -261,7 +261,7 @@ function TaskRow(props: TaskRowProps) {
 								props.onTitleChange(props.task.id, title)
 							}
 							disabled={joinModeActive()}
-							class="flex flex-1 items-center px-3 py-1.5 text-sm font-medium"
+							class="flex flex-1 items-center self-stretch px-3 py-1.5 text-sm font-medium"
 						/>
 					</div>
 					<Show when={props.joinMode}>
