@@ -121,6 +121,35 @@ describe("TaskList", () => {
 		expect(onStatusChange.mock.calls.slice(2)).toEqual([["done", "todo"]]);
 	});
 
+	test("renders a delete action to the left of the done checkbox", () => {
+		const tasks = [makeTask({ id: "a", title: "First task" })];
+		const onDelete = vi.fn();
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				onTitleChange={() => {}}
+				selectedIds={[]}
+				joinMode={false}
+				onToggleJoinSelection={() => {}}
+				onDelete={onDelete}
+			/>
+		));
+		const row = rowFor(container, "First task");
+		const deleteButton = within(row).getByRole("button", {
+			name: "Delete First task",
+		});
+		const checkbox = within(row).getByRole("checkbox", { name: "Done" });
+		expect(deleteButton.nextElementSibling).toBe(checkbox);
+		fireEvent.click(deleteButton);
+		expect(onDelete).toHaveBeenCalledWith("a");
+	});
+
 	test("shows the minimum dependency count inside the title button", () => {
 		const shared = makeTask({ id: "shared", title: "Shared task" });
 		const hidden = makeTask({ id: "hidden", title: "Hidden task" });

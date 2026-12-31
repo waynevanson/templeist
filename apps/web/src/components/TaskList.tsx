@@ -71,6 +71,7 @@ export interface TaskListProps {
 	onTitleChange: (taskId: string, title: string) => void;
 	selectedIds: string[];
 	joinMode: boolean;
+	onDelete?: (taskId: string) => void;
 }
 
 interface TaskRowProps {
@@ -90,6 +91,7 @@ interface TaskRowProps {
 	animated: boolean;
 	joinMode: boolean;
 	dragGroupState: DragGroupState;
+	onDelete?: (taskId: string) => void;
 }
 
 const JOIN_HOLD_MS = 500;
@@ -103,6 +105,8 @@ const JOIN_BUTTON_IDLE_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
 const DRAG_OVERLAY_ACTIVE_CLASS =
 	"outline-1 -outline-offset-1 outline-solid outline-sky-400 dark:outline-sky-500";
+const DELETE_BUTTON_CLASS =
+	"inline-flex aspect-square h-9 w-9 items-center justify-center text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 active:bg-rose-100 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 dark:active:bg-rose-900/40 dark:focus-visible:outline-sky-300";
 
 function JoinArrowIcon() {
 	return (
@@ -317,6 +321,29 @@ function TaskRow(props: TaskRowProps) {
 						</div>
 					</Show>
 					<div class="flex">
+						<button
+							type="button"
+							class={DELETE_BUTTON_CLASS}
+							aria-label={`Delete ${props.task.title}`}
+							title="Delete task"
+							disabled={joinModeActive()}
+							onClick={() => props.onDelete?.(props.task.id)}
+						>
+							<svg
+								class="h-4 w-4"
+								viewBox="0 0 16 16"
+								fill="none"
+								aria-hidden="true"
+							>
+								<path
+									d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.5 7v3.5M9.5 7v3.5"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+						</button>
 						<StatusCheckbox
 							task={props.task}
 							allTasks={props.allTasks}
@@ -499,6 +526,7 @@ export default function TaskList(props: TaskListProps) {
 						animated={dragPreview() !== null}
 						joinMode={props.joinMode}
 						dragGroupState={dragGroupStateFor(task().id)}
+						onDelete={props.onDelete}
 					/>
 				)}
 			</For>

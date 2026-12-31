@@ -2,7 +2,6 @@ import { cleanup, fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
-	change,
 	click,
 	dragElement,
 	input,
@@ -126,10 +125,11 @@ describe("TasksPage", () => {
 	});
 
 	test("renders tasks and filters by query and status", () => {
-		const { getByLabelText, getByText, queryByText, container } = renderApp({
-			path: "/tasks",
-			state: tasksState(),
-		});
+		const { getByLabelText, getByRole, getByText, queryByText, container } =
+			renderApp({
+				path: "/tasks",
+				state: tasksState(),
+			});
 
 		expect(getByText("Another task")).toBeInTheDocument();
 		const doneCheckbox = (title: string) =>
@@ -181,13 +181,21 @@ describe("TasksPage", () => {
 		input(search, "");
 		expect(titles()).toHaveLength(5);
 
-		const statusFilter = getByLabelText("Filter tasks by status");
-		change(statusFilter, "done");
+		const statusFilter = getByRole("group", {
+			name: "Filter tasks by status",
+		});
+		const filterButton = (name: string) =>
+			within(statusFilter).getByRole("button", { name });
+		click(filterButton("Completed"));
 		expect(titles()).toEqual(["First task", "Done task"]);
-		change(statusFilter, "todo");
+		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "true");
+		click(filterButton("Ready"));
 		expect(titles()).toEqual(["Active task", "Blocked task", "Another task"]);
-		change(statusFilter, "all");
+		expect(filterButton("Ready")).toHaveAttribute("aria-pressed", "true");
+		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "false");
+		click(filterButton("All"));
 		expect(titles()).toHaveLength(5);
+		expect(filterButton("All")).toHaveAttribute("aria-pressed", "true");
 
 		input(search, "nothing matches this");
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
@@ -705,6 +713,27 @@ describe("TasksPage", () => {
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
 		).not.toBeInTheDocument();
+	});
+
+	test("deletes a task from its row action", () => {
+		const { container, queryByText } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		click(
+			within(rowFor(container, "First task")).getByRole("button", {
+				name: "Delete First task",
+			}),
+		);
+		expect(queryByText("First task")).not.toBeInTheDocument();
+		expect(
+			within(rowFor(container, "Blocked task")).getByRole("checkbox", {
+				name: "Done",
+			}),
+		).toBeEnabled();
+		window.dispatchEvent(new Event("pagehide"));
+		flush();
+		expect(storedState()!.tasks.map((task) => task.id)).not.toContain("task-1");
 	});
 
 	test("deletes selected tasks after confirmation", () => {

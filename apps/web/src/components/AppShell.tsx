@@ -21,7 +21,7 @@ export default function AppShell(props: ParentProps) {
 					</button>
 				</div>
 			</Show>
-			<main class="mx-auto max-w-5xl py-6">{props.children}</main>
+			<main class="mx-auto max-w-5xl pt-4 pb-6">{props.children}</main>
 		</div>
 	);
 }
