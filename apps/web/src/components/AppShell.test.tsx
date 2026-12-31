@@ -1,8 +1,8 @@
-import { cleanup, within } from "@solidjs/testing-library";
+import { cleanup, fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { CORRUPT_PREFIX } from "../storage/local-storage";
-import { change, click, renderApp } from "../test/app-test-utils";
+import { renderApp } from "../test/app-test-utils";
 import { makeState } from "../test/fixtures";
 
 describe("AppShell", () => {
@@ -30,15 +30,15 @@ describe("AppShell", () => {
 		expect(theme).toHaveValue("light");
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		change(theme, "dark");
+		flush(() => fireEvent.change(theme, { target: { value: "dark" } }));
 		expect(theme).toHaveValue("dark");
 		expect(document.documentElement).toHaveClass("dark");
 
-		change(theme, "light");
+		flush(() => fireEvent.change(theme, { target: { value: "light" } }));
 		expect(theme).toHaveValue("light");
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		change(theme, "system");
+		flush(() => fireEvent.change(theme, { target: { value: "system" } }));
 		expect(theme).toHaveValue("system");
 	});
 
@@ -79,14 +79,14 @@ describe("AppShell", () => {
 		expect(document.documentElement).not.toHaveClass("dark");
 
 		const theme = getByRole("combobox", { name: "Theme" });
-		change(theme, "dark");
+		flush(() => fireEvent.change(theme, { target: { value: "dark" } }));
 		expect(removeEventListener).toHaveBeenCalledWith("change", listener);
 		expect(document.documentElement).toHaveClass("dark");
 
-		change(theme, "light");
+		flush(() => fireEvent.change(theme, { target: { value: "light" } }));
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		change(theme, "system");
+		flush(() => fireEvent.change(theme, { target: { value: "system" } }));
 		cleanup();
 		expect(removeEventListener).toHaveBeenCalledTimes(2);
 		expect(listener).toBeDefined();
@@ -101,7 +101,7 @@ describe("AppShell", () => {
 			Object.keys(localStorage).some((key) => key.startsWith(CORRUPT_PREFIX)),
 		).toBe(true);
 
-		click(within(alert).getByRole("button", { name: "Dismiss" }));
+		flush(() => fireEvent.click(within(alert).getByRole("button", { name: "Dismiss" })));
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 	});
 });

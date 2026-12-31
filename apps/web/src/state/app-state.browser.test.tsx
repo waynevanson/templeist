@@ -1,4 +1,4 @@
-import { cleanup, render } from "@solidjs/testing-library";
+import { cleanup, fireEvent, render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { err, ok } from "../domain/result";
@@ -9,7 +9,6 @@ import {
 	serializePersistedState,
 } from "../storage/local-storage";
 import {
-	change,
 	renderApp,
 	seedState,
 	storedState,
@@ -230,7 +229,7 @@ describe("AppStateProvider", () => {
 			Object.keys(localStorage).some((key) => key.startsWith(CORRUPT_PREFIX)),
 		).toBe(true);
 
-		change(getByRole("combobox", { name: "Theme" }), "dark");
+		flush(() => fireEvent.change(getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } }));
 		vi.advanceTimersByTime(200);
 		flush();
 
@@ -255,7 +254,7 @@ describe("AppStateProvider", () => {
 			return originalSetItem.call(this, key, value);
 		});
 
-		change(getByRole("combobox", { name: "Theme" }), "dark");
+		flush(() => fireEvent.change(getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } }));
 		expect(getByRole("combobox", { name: "Theme" })).toHaveValue("dark");
 		vi.advanceTimersByTime(200);
 		flush();

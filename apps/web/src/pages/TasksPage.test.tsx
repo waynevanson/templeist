@@ -1,14 +1,7 @@
 import { cleanup, fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
-	click,
-	dragElement,
-	input,
-	renderApp,
-	storedState,
-	submit,
-} from "../test/app-test-utils";
+import { dragElement, renderApp, storedState } from "../test/app-test-utils";
 import { makeState, makeTask } from "../test/fixtures";
 
 const featureFlags = vi.hoisted(() => ({ joinMode: true, graphView: true }));
@@ -78,7 +71,7 @@ function hold(button: Element): void {
 }
 
 function enterJoinMode(container: HTMLElement): void {
-	click(within(container).getByRole("button", { name: "Join mode" }));
+	flush(() => fireEvent.click(within(container).getByRole("button", { name: "Join mode" })));
 }
 
 describe("TasksPage", () => {
@@ -90,11 +83,11 @@ describe("TasksPage", () => {
 		const titleInput = getByLabelText("New task title");
 		const form = titleInput.closest("form")!;
 
-		submit(form);
+		flush(() => fireEvent.submit(form));
 		expect(getByRole("alert")).toHaveTextContent("Task title is required.");
 
-		input(titleInput, "Write tests");
-		submit(form);
+		flush(() => fireEvent.input(titleInput, { target: { value: "Write tests" } }));
+		flush(() => fireEvent.submit(form));
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 		expect(titleInput).toHaveValue("");
 		expect(getByText("Write tests")).toBeInTheDocument();
@@ -106,11 +99,11 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		const row = rowFor(container, "First task");
-		click(within(row).getByRole("button", { name: "First task" }));
+		flush(() => fireEvent.click(within(row).getByRole("button", { name: "First task" })));
 		const titleInput = within(row).getByRole("textbox", {
 			name: "Task title",
 		});
-		input(titleInput, "Renamed task");
+		flush(() => fireEvent.input(titleInput, { target: { value: "Renamed task" } }));
 		fireEvent.keyDown(titleInput, { key: "Enter" });
 		flush();
 		expect(within(container).getByText("Renamed task")).toBeInTheDocument();
@@ -162,7 +155,7 @@ describe("TasksPage", () => {
 			),
 		).toHaveTextContent("1");
 
-		click(doneCheckbox("First task"));
+		flush(() => fireEvent.click(doneCheckbox("First task")));
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toBeEnabled();
 		expect(
@@ -172,13 +165,13 @@ describe("TasksPage", () => {
 		const titles = () => taskTitles(container);
 
 		const search = getByLabelText("Search tasks");
-		input(search, "Active");
+		flush(() => fireEvent.input(search, { target: { value: "Active" } }));
 		expect(titles()).toEqual(["Active task"]);
-		input(search, "First");
+		flush(() => fireEvent.input(search, { target: { value: "First" } }));
 		expect(titles()).toEqual(["First task"]);
-		input(search, "another");
+		flush(() => fireEvent.input(search, { target: { value: "another" } }));
 		expect(titles()).toEqual(["Another task"]);
-		input(search, "");
+		flush(() => fireEvent.input(search, { target: { value: "" } }));
 		expect(titles()).toHaveLength(5);
 
 		const statusFilter = getByRole("group", {
@@ -186,18 +179,18 @@ describe("TasksPage", () => {
 		});
 		const filterButton = (name: string) =>
 			within(statusFilter).getByRole("button", { name });
-		click(filterButton("Completed"));
+		flush(() => fireEvent.click(filterButton("Completed")));
 		expect(titles()).toEqual(["First task", "Done task"]);
 		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "true");
-		click(filterButton("Ready"));
+		flush(() => fireEvent.click(filterButton("Ready")));
 		expect(titles()).toEqual(["Active task", "Blocked task", "Another task"]);
 		expect(filterButton("Ready")).toHaveAttribute("aria-pressed", "true");
 		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "false");
-		click(filterButton("All"));
+		flush(() => fireEvent.click(filterButton("All")));
 		expect(titles()).toHaveLength(5);
 		expect(filterButton("All")).toHaveAttribute("aria-pressed", "true");
 
-		input(search, "nothing matches this");
+		flush(() => fireEvent.input(search, { target: { value: "nothing matches this" } }));
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
 		expect(queryByText("First task")).not.toBeInTheDocument();
 	});
@@ -217,12 +210,12 @@ describe("TasksPage", () => {
 		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "true");
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		click(themeButton("Dark"));
+		flush(() => fireEvent.click(themeButton("Dark")));
 		expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
 		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "false");
 		expect(document.documentElement).toHaveClass("dark");
 
-		click(themeButton("System"));
+		flush(() => fireEvent.click(themeButton("System")));
 		expect(themeButton("System")).toHaveAttribute("aria-pressed", "true");
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
@@ -271,11 +264,9 @@ describe("TasksPage", () => {
 		});
 		expect(taskTitles(first.container)).toEqual(["Alpha", "Beta", "Gamma"]);
 
-		click(
-			within(rowFor(first.container, "Alpha")).getByRole("checkbox", {
+		flush(() => fireEvent.click(within(rowFor(first.container, "Alpha")).getByRole("checkbox", {
 				name: "Done",
-			}),
-		);
+			})));
 		expect(taskTitles(first.container)).toEqual(["Alpha", "Beta", "Gamma"]);
 
 		window.dispatchEvent(new Event("pagehide"));
@@ -303,9 +294,9 @@ describe("TasksPage", () => {
 			within(rowFor(container, "Done task")).getByRole("checkbox", {
 				name: "Done",
 			});
-		click(checkbox());
+		flush(() => fireEvent.click(checkbox()));
 		expect(taskTitles(container)).toEqual(["Done task", "Alpha", "Beta"]);
-		click(checkbox());
+		flush(() => fireEvent.click(checkbox()));
 		expect(taskTitles(container)).toEqual(["Done task", "Alpha", "Beta"]);
 	});
 
@@ -367,29 +358,25 @@ describe("TasksPage", () => {
 			queryByRole("button", { name: "Right join First task" }),
 		).not.toBeInTheDocument();
 
-		click(joinModeButton);
+		flush(() => fireEvent.click(joinModeButton));
 		expect(joinModeButton).toHaveAttribute("aria-pressed", "true");
 		expect(
 			within(container).getAllByRole("group", { name: "Join mode" }),
 		).toHaveLength(5);
 
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Right join First task",
-			}),
-		);
-		click(
-			within(rowFor(container, "Another task")).getByRole("button", {
+			})));
+		flush(() => fireEvent.click(within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Left join Another task",
-			}),
-		);
+			})));
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(
 			storedState()!.tasks.find((task) => task.id === "task-5")!.dependsOn,
 		).toEqual(["task-1"]);
 
-		click(joinModeButton);
+		flush(() => fireEvent.click(joinModeButton));
 		expect(joinModeButton).toHaveAttribute("aria-pressed", "false");
 		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
 		expect(
@@ -412,29 +399,27 @@ describe("TasksPage", () => {
 		});
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 
-		click(toggle);
+		flush(() => fireEvent.click(toggle));
 		expect(toggle).toHaveAttribute("aria-pressed", "true");
 
 		const otherToggle = within(otherRow).getByRole("button", {
 			name: "Left join Another task",
 		});
 		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
-		click(otherToggle);
+		flush(() => fireEvent.click(otherToggle));
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Left join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "true");
-		click(
-			within(secondRow).getByRole("button", {
+		flush(() => fireEvent.click(within(secondRow).getByRole("button", {
 				name: "Left join Active task",
-			}),
-		);
+			})));
 		const blockedToggle = within(blockedRow).getByRole("button", {
 			name: "Left join Blocked task",
 		});
 		expect(blockedToggle).toHaveAttribute("aria-pressed", "true");
-		click(blockedToggle);
+		flush(() => fireEvent.click(blockedToggle));
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Left join Blocked task",
@@ -452,28 +437,24 @@ describe("TasksPage", () => {
 		]);
 		expect(saved.find((task) => task.id === "task-4")!.dependsOn).toEqual([]);
 
-		click(
-			within(rowFor(container, "Another task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Left join Another task",
-			}),
-		);
+			})));
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Left join Another task",
 			}),
 		).toHaveAttribute("aria-pressed", "false");
-		click(
-			within(rowFor(container, "Active task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "Active task")).getByRole("button", {
 				name: "Left join Active task",
-			}),
-		);
+			})));
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		saved = storedState()!.tasks;
 		expect(saved.find((task) => task.id === "task-5")!.dependsOn).toEqual([]);
 		expect(saved.find((task) => task.id === "task-2")!.dependsOn).toEqual([]);
 
-		click(toggle);
+		flush(() => fireEvent.click(toggle));
 		expect(toggle).toHaveAttribute("aria-pressed", "false");
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
@@ -495,7 +476,7 @@ describe("TasksPage", () => {
 		const leftToggle = within(firstRow).getByRole("button", {
 			name: "Left join First task",
 		});
-		click(rightToggle);
+		flush(() => fireEvent.click(rightToggle));
 		expect(rightToggle).toHaveAttribute("aria-pressed", "true");
 		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
 		const otherLeftToggle = within(rowFor(container, "Another task")).getByRole(
@@ -508,22 +489,22 @@ describe("TasksPage", () => {
 		expect(otherLeftToggle).toBeEnabled();
 		expect(otherRightToggle).toBeDisabled();
 
-		click(leftToggle);
+		flush(() => fireEvent.click(leftToggle));
 		expect(rightToggle).toHaveAttribute("aria-pressed", "false");
 		expect(leftToggle).toHaveAttribute("aria-pressed", "true");
 		expect(otherLeftToggle).toBeDisabled();
 		expect(otherRightToggle).toBeEnabled();
 
-		click(leftToggle);
+		flush(() => fireEvent.click(leftToggle));
 		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(otherLeftToggle).toBeEnabled();
 		expect(otherRightToggle).toBeEnabled();
 
-		click(otherLeftToggle);
+		flush(() => fireEvent.click(otherLeftToggle));
 		expect(leftToggle).toHaveAttribute("aria-pressed", "false");
 		expect(otherLeftToggle).toHaveAttribute("aria-pressed", "true");
 
-		click(otherLeftToggle);
+		flush(() => fireEvent.click(otherLeftToggle));
 		expect(otherLeftToggle).toHaveAttribute("aria-pressed", "false");
 	});
 
@@ -533,17 +514,15 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		enterJoinMode(container);
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Left join First task",
-			}),
-		);
+			})));
 		const otherToggle = within(rowFor(container, "Another task")).getByRole(
 			"button",
 			{ name: "Right join Another task" },
 		);
 		expect(otherToggle).toHaveAttribute("aria-pressed", "false");
-		click(otherToggle);
+		flush(() => fireEvent.click(otherToggle));
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Right join Another task",
@@ -557,11 +536,9 @@ describe("TasksPage", () => {
 			"task-5",
 		]);
 
-		click(
-			within(rowFor(container, "Another task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Right join Another task",
-			}),
-		);
+			})));
 		expect(
 			within(rowFor(container, "Another task")).getByRole("button", {
 				name: "Right join Another task",
@@ -579,16 +556,12 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		enterJoinMode(container);
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Left join First task",
-			}),
-		);
-		click(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
+			})));
+		flush(() => fireEvent.click(within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Right join Blocked task",
-			}),
-		);
+			})));
 		expect(getByRole("alert")).toHaveTextContent(
 			"Dependencies must not form a cycle.",
 		);
@@ -600,24 +573,18 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		enterJoinMode(container);
-		click(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Right join Blocked task",
-			}),
-		);
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+			})));
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Left join First task",
-			}),
-		);
+			})));
 		expect(getByRole("alert")).toHaveTextContent(
 			"Dependencies must not form a cycle.",
 		);
-		click(
-			within(rowFor(container, "Blocked task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "Blocked task")).getByRole("button", {
 				name: "Right join Blocked task",
-			}),
-		);
+			})));
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 	});
 
@@ -657,7 +624,7 @@ describe("TasksPage", () => {
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "false");
 		expect(bulkToggle().querySelector('path[d="M5.5 8h5"]')).toBeNull();
 
-		click(bulkToggle());
+		flush(() => fireEvent.click(bulkToggle()));
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toHaveAttribute(
@@ -665,7 +632,7 @@ describe("TasksPage", () => {
 			"true",
 		);
 
-		click(bulkToggle());
+		flush(() => fireEvent.click(bulkToggle()));
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "false");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "false");
 		expect(doneCheckbox("Blocked task")).toHaveAttribute(
@@ -674,11 +641,11 @@ describe("TasksPage", () => {
 		);
 		expect(doneCheckbox("Blocked task")).toBeDisabled();
 
-		click(doneCheckbox("First task"));
+		flush(() => fireEvent.click(doneCheckbox("First task")));
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "mixed");
 		expect(bulkToggle().querySelector('path[d="M5.5 8h5"]')).not.toBeNull();
 
-		click(bulkToggle());
+		flush(() => fireEvent.click(bulkToggle()));
 		expect(bulkToggle()).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toHaveAttribute(
@@ -703,7 +670,7 @@ describe("TasksPage", () => {
 			status: "done",
 		});
 
-		click(getByRole("button", { name: "Clear selection" }));
+		flush(() => fireEvent.click(getByRole("button", { name: "Clear selection" })));
 		expect(queryByText("1 selected")).not.toBeInTheDocument();
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
@@ -723,7 +690,7 @@ describe("TasksPage", () => {
 			}),
 		);
 		const bulkGroup = getByRole("group", { name: "Bulk actions" });
-		click(within(bulkGroup).getByRole("checkbox", { name: "Done" }));
+		flush(() => fireEvent.click(within(bulkGroup).getByRole("checkbox", { name: "Done" })));
 		expect(getByRole("alert")).toHaveTextContent("Task is locked.");
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("checkbox", {
@@ -731,11 +698,9 @@ describe("TasksPage", () => {
 			}),
 		).toHaveAttribute("aria-checked", "false");
 
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Right join First task",
-			}),
-		);
+			})));
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 		expect(
 			queryByRole("group", { name: "Bulk actions" }),
@@ -747,11 +712,9 @@ describe("TasksPage", () => {
 			path: "/tasks",
 			state: tasksState(),
 		});
-		click(
-			within(rowFor(container, "First task")).getByRole("button", {
+		flush(() => fireEvent.click(within(rowFor(container, "First task")).getByRole("button", {
 				name: "Delete First task",
-			}),
-		);
+			})));
 		expect(queryByText("First task")).not.toBeInTheDocument();
 		expect(
 			within(rowFor(container, "Blocked task")).getByRole("checkbox", {
@@ -781,16 +744,16 @@ describe("TasksPage", () => {
 				name: "Right join First task",
 			}),
 		);
-		click(getByRole("button", { name: "Delete" }));
+		flush(() => fireEvent.click(getByRole("button", { name: "Delete" })));
 		const dialog = getByRole("dialog", { name: "Delete selected tasks" });
-		click(within(dialog).getByRole("button", { name: "Cancel" }));
+		flush(() => fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })));
 		expect(
 			queryByRole("dialog", { name: "Delete selected tasks" }),
 		).not.toBeInTheDocument();
 		expect(getByText("2 selected")).toBeInTheDocument();
 
-		click(getByRole("button", { name: "Delete" }));
-		click(getByRole("button", { name: "Delete selected tasks" }));
+		flush(() => fireEvent.click(getByRole("button", { name: "Delete" })));
+		flush(() => fireEvent.click(getByRole("button", { name: "Delete selected tasks" })));
 		expect(queryByText("First task")).not.toBeInTheDocument();
 		expect(queryByText("Blocked task")).not.toBeInTheDocument();
 		expect(getByText("Another task")).toBeInTheDocument();
@@ -910,10 +873,10 @@ describe("TasksPage", () => {
 		const search = getByLabelText("Search tasks");
 		expect(search).toBeInTheDocument();
 		expect(graphButton.parentElement).toBe(search.parentElement);
-		click(joinModeButton());
+		flush(() => fireEvent.click(joinModeButton()));
 		expect(joinModeButton()).toHaveAttribute("aria-pressed", "true");
 
-		click(graphButton);
+		flush(() => fireEvent.click(graphButton));
 		expect(graphButton).toHaveAttribute("aria-pressed", "true");
 		expect(
 			queryByRole("button", { name: "Join mode" }),
@@ -928,7 +891,7 @@ describe("TasksPage", () => {
 		expect(within(graph).queryByRole("link")).not.toBeInTheDocument();
 		expect(graph.querySelector('[data-edge="task-1->task-4"]')).not.toBeNull();
 
-		click(graphButton);
+		flush(() => fireEvent.click(graphButton));
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
 		expect(joinModeButton()).toHaveAttribute("aria-pressed", "false");
 		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
@@ -979,7 +942,7 @@ describe("TasksPage", () => {
 		expect(firstDone).toHaveAttribute("aria-checked", "false");
 		expect(doneToggle("Blocked task")).toBeDisabled();
 
-		click(firstDone);
+		flush(() => fireEvent.click(firstDone));
 		expect(doneToggle("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneToggle("Blocked task")).toBeEnabled();
 		window.dispatchEvent(new Event("pagehide"));
@@ -1008,7 +971,7 @@ describe("TasksPage", () => {
 		expect(nodeFor("Done task").style.top).toBe("79px");
 		expect(nodeFor("First task").style.top).toBe("126px");
 
-		click(getByRole("button", { name: "Graph view" }));
+		flush(() => fireEvent.click(getByRole("button", { name: "Graph view" })));
 		expect(taskTitles(container)).toEqual([
 			"Active task",
 			"First task",

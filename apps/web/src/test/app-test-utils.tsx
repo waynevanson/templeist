@@ -1,5 +1,5 @@
 import { memoryHistory } from "@solidjs/router";
-import { fireEvent, render } from "@solidjs/testing-library";
+import { render } from "@solidjs/testing-library";
 import { flush } from "solid-js";
 import { userEvent } from "vitest/browser";
 import AppShell from "../components/AppShell";
@@ -31,31 +31,6 @@ export function renderApp(
 			<Router>{(props) => <AppShell>{props.children}</AppShell>}</Router>
 		</AppStateProvider>
 	));
-}
-
-export function click(element: Element): void {
-	fireEvent.click(element);
-	flush();
-}
-
-export function input(element: Element, value: string): void {
-	fireEvent.input(element, { target: { value } });
-	flush();
-}
-
-export function change(element: Element, value: string): void {
-	fireEvent.change(element, { target: { value } });
-	flush();
-}
-
-export function check(element: Element, checked: boolean): void {
-	fireEvent.change(element, { target: { checked } });
-	flush();
-}
-
-export function submit(form: Element): void {
-	fireEvent.submit(form);
-	flush();
 }
 
 export function storedState(): AppData | null {
