@@ -84,12 +84,18 @@ describe("TaskList", () => {
 		});
 		expect(lockedCheckbox).toHaveAttribute("aria-checked", "false");
 		expect(lockedCheckbox).toBeDisabled();
+		expect(
+			within(lockedRow).getByTitle("1 dependency required to be completed"),
+		).toHaveTextContent("1");
 
 		const unlockedRow = rowFor(container, "Unlocked task");
 		const unlockedCheckbox = within(unlockedRow).getByRole("checkbox", {
 			name: "Done",
 		});
 		expect(unlockedCheckbox).toBeEnabled();
+		expect(
+			within(unlockedRow).queryByTitle(/required to be completed/),
+		).not.toBeInTheDocument();
 		fireEvent.click(unlockedCheckbox);
 		expect(onStatusChange.mock.calls.slice(1)).toEqual([["unlocked", "done"]]);
 
@@ -564,9 +570,9 @@ describe("TaskList", () => {
 			within(firstRow).getByRole("button", { name: "Right join First task" }),
 		).toBeEnabled();
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
-			"opacity-40",
-		);
+		expect(
+			within(secondRow).getByText("Second task").parentElement,
+		).toHaveClass("opacity-40");
 		expect(within(secondRow).getByText("Second task")).not.toHaveAttribute(
 			"tabindex",
 		);
@@ -650,9 +656,9 @@ describe("TaskList", () => {
 		expect(within(firstRow).getByText("First task").parentElement).toHaveClass(
 			"opacity-40",
 		);
-		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
-			"opacity-40",
-		);
+		expect(
+			within(secondRow).getByText("Second task").parentElement,
+		).toHaveClass("opacity-40");
 		expect(within(firstJoinGroup).getAllByRole("button")).toHaveLength(2);
 
 		vi.useFakeTimers();
@@ -726,9 +732,9 @@ describe("TaskList", () => {
 			}),
 		).toHaveAttribute("aria-pressed", "false");
 		expect(within(secondRow).getByLabelText("Drag Second task")).toBeDisabled();
-		expect(within(secondRow).getByText("Second task").parentElement).toHaveClass(
-			"opacity-40",
-		);
+		expect(
+			within(secondRow).getByText("Second task").parentElement,
+		).toHaveClass("opacity-40");
 		expect(
 			within(secondRow).getByRole("checkbox", { name: "Done" }),
 		).toBeDisabled();

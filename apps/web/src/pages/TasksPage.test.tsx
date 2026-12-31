@@ -111,9 +111,9 @@ describe("TasksPage", () => {
 		).toHaveFocus();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
-		expect(storedState()!.tasks.find((task) => task.id === "task-1")!.title).toBe(
-			"Renamed task",
-		);
+		expect(
+			storedState()!.tasks.find((task) => task.id === "task-1")!.title,
+		).toBe("Renamed task");
 	});
 
 	test("renders tasks and filters by query and status", () => {
@@ -143,10 +143,20 @@ describe("TasksPage", () => {
 			"false",
 		);
 		expect(doneCheckbox("Blocked task")).toBeDisabled();
+		expect(
+			within(rowFor(container, "Blocked task")).getByTitle(
+				"1 dependency required to be completed",
+			),
+		).toHaveTextContent("1");
 
 		click(doneCheckbox("First task"));
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toBeEnabled();
+		expect(
+			within(rowFor(container, "Blocked task")).queryByTitle(
+				/required to be completed/,
+			),
+		).not.toBeInTheDocument();
 
 		const titles = () => taskTitles(container);
 
@@ -255,9 +265,7 @@ describe("TasksPage", () => {
 		});
 		const joinModeButton = getByRole("button", { name: "Join mode" });
 		expect(joinModeButton).toHaveAttribute("aria-pressed", "false");
-		expect(
-			queryByRole("group", { name: "Join mode" }),
-		).not.toBeInTheDocument();
+		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
 		expect(
 			queryByRole("button", { name: "Right join First task" }),
 		).not.toBeInTheDocument();
@@ -286,9 +294,7 @@ describe("TasksPage", () => {
 
 		click(joinModeButton);
 		expect(joinModeButton).toHaveAttribute("aria-pressed", "false");
-		expect(
-			queryByRole("group", { name: "Join mode" }),
-		).not.toBeInTheDocument();
+		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
 		expect(
 			queryByRole("button", { name: "Right join First task" }),
 		).not.toBeInTheDocument();
@@ -776,13 +782,10 @@ describe("TasksPage", () => {
 			state: tasksState(),
 		});
 		const graphButton = getByRole("button", { name: "Graph view" });
-		const joinModeButton = () =>
-			getByRole("button", { name: "Join mode" });
+		const joinModeButton = () => getByRole("button", { name: "Join mode" });
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
 		expect(joinModeButton()).toHaveAttribute("aria-pressed", "false");
-		expect(
-			queryByRole("group", { name: "Join mode" }),
-		).not.toBeInTheDocument();
+		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
 		expect(
 			queryByRole("region", { name: "Task graph" }),
 		).not.toBeInTheDocument();
@@ -810,9 +813,7 @@ describe("TasksPage", () => {
 		click(graphButton);
 		expect(graphButton).toHaveAttribute("aria-pressed", "false");
 		expect(joinModeButton()).toHaveAttribute("aria-pressed", "false");
-		expect(
-			queryByRole("group", { name: "Join mode" }),
-		).not.toBeInTheDocument();
+		expect(queryByRole("group", { name: "Join mode" })).not.toBeInTheDocument();
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(storedState()!.preferences.graphView).toBe(false);

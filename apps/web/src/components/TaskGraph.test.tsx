@@ -82,6 +82,30 @@ describe("TaskGraph", () => {
 		expect(container.querySelector('[data-edge="root->child"]')).not.toBeNull();
 	});
 
+	test("shows required dependency counts next to done toggles", () => {
+		const tasks = [
+			makeTask({ id: "root", title: "Root task" }),
+			makeTask({ id: "child", title: "Child task", dependsOn: ["root"] }),
+		];
+		const { getByText } = render(() => (
+			<TaskGraph
+				tasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				onTitleChange={() => {}}
+			/>
+		));
+
+		const childNode = getByText("Child task").parentElement!.parentElement!;
+		const count = within(childNode).getByTitle(
+			"1 dependency required to be completed",
+		);
+		expect(count).toHaveTextContent("1");
+		expect(count.nextElementSibling).toBe(
+			within(childNode).getByRole("checkbox", { name: "Done" }),
+		);
+	});
+
 	test("edits task titles inline", () => {
 		const tasks = [makeTask({ id: "a", title: "First task" })];
 		const onTitleChange = vi.fn();

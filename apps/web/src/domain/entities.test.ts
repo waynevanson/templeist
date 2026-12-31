@@ -8,6 +8,7 @@ import {
 	dependenciesDone,
 	isTerminalStatus,
 	reorderTask,
+	requiredDependencyCount,
 	setTaskStatus,
 	setTasksStatus,
 	toggleTaskDependency,
@@ -48,6 +49,28 @@ describe("isTerminalStatus and dependenciesDone", () => {
 		expect(dependenciesDone(tasks, ready)).toBe(true);
 		expect(dependenciesDone(tasks, waiting)).toBe(false);
 		expect(dependenciesDone(tasks, mixed)).toBe(false);
+	});
+});
+
+describe("requiredDependencyCount", () => {
+	test("counts unfinished transitive dependencies once and skips completed branches", () => {
+		const shared = makeTask({ id: "shared" });
+		const hidden = makeTask({ id: "hidden" });
+		const completed = makeTask({
+			id: "completed",
+			status: "done",
+			dependsOn: ["hidden"],
+		});
+		const left = makeTask({ id: "left", dependsOn: ["shared"] });
+		const right = makeTask({ id: "right", dependsOn: ["shared"] });
+		const target = makeTask({
+			id: "target",
+			dependsOn: ["completed", "left", "right"],
+		});
+		const tasks = [shared, hidden, completed, left, right, target];
+
+		expect(requiredDependencyCount(tasks, target)).toBe(3);
+		expect(requiredDependencyCount(tasks, shared)).toBe(0);
 	});
 });
 

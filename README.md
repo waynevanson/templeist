@@ -6,6 +6,7 @@ A local-first task manager with dependency-graph sequencing. Builds with SolidJS
 
 - **Flat tasks**: every work item is a task with a title, status, and optional dependencies.
 - **DAG sequencing**: a task may depend on other tasks. It unlocks once every dependency is `done`, and cycles are rejected.
+- **Dependency counts**: a blocked task shows the minimum number of unfinished dependencies (including transitive dependencies) required to be completed next to its done toggle.
 - **No concurrency or WIP limits** anywhere.
 - **Manual statuses**: each task has a three-state button group — `Ready` (`todo`), `Started` (`in_progress`), and `Completed` (`done`). A task with unfinished dependencies cannot be started or completed from `Ready`; a `Started` task can still be completed.
 - **Join mode**: toggle `Join mode` in the toolbar to show the join icons. Select a join mode on a task, then click the matching join count on other tasks to toggle dependencies: in right-join mode the right count toggles the selected task in their dependencies; in left-join mode the left count toggles clicked tasks in the selected task's dependencies. Each row's join group shows the left-join count on the left and the right-join count on the right of the icon buttons (`. →` and `→ .`). Cycles are rejected and shown as an error.
