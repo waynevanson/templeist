@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { StatusIcon } from "../components/StatusCheckbox";
 import TaskGraph from "../components/TaskGraph";
@@ -36,14 +36,8 @@ const TOOLBAR_BUTTON_ACTIVE_CLASS =
 	"border-sky-600 bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
 const TOOLBAR_BUTTON_IDLE_CLASS =
 	"border-slate-300 text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
-const SEGMENTED_GROUP_CLASS =
-	"inline-flex items-stretch divide-x divide-slate-300 border border-slate-300 dark:divide-slate-600 dark:border-slate-600";
-const SEGMENTED_BUTTON_CLASS =
-	"inline-flex items-center px-3 py-1.5 text-sm font-medium transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-sky-300";
-const SEGMENTED_ACTIVE_CLASS =
-	"bg-sky-600 text-white duration-0 hover:bg-sky-700 active:bg-sky-800";
-const SEGMENTED_IDLE_CLASS =
-	"text-slate-700 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700";
+const ICON_BUTTON_CLASS =
+	"inline-flex aspect-square h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:ring-offset-slate-950";
 const STATUS_FILTER_OPTIONS: { value: "all" | TaskStatus; label: string }[] = [
 	{ value: "all", label: "All" },
 	{ value: "todo", label: "Ready" },
@@ -54,6 +48,78 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 	{ value: "light", label: "Light" },
 	{ value: "dark", label: "Dark" },
 ];
+
+function cycleOption<T>(options: readonly { value: T }[], current: T): T {
+	const index = options.findIndex((option) => option.value === current);
+	return options[(index + 1) % options.length]!.value;
+}
+
+function ThemeIcon(props: { theme: ThemePreference }) {
+	return (
+		<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+			<Show when={props.theme === "system"}>
+				<rect
+					x="2"
+					y="2.5"
+					width="12"
+					height="8.5"
+					rx="1.25"
+					stroke="currentColor"
+					stroke-width="1.5"
+				/>
+				<path
+					d="M5.5 13.5h5M8 11v2.5"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+				/>
+			</Show>
+			<Show when={props.theme === "light"}>
+				<circle
+					cx="8"
+					cy="8"
+					r="2.75"
+					stroke="currentColor"
+					stroke-width="1.5"
+				/>
+				<path
+					d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.25 1.25M11.35 11.35l1.25 1.25M12.6 3.4l-1.25 1.25M4.65 11.35l-1.25 1.25"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linecap="round"
+				/>
+			</Show>
+			<Show when={props.theme === "dark"}>
+				<path
+					d="M13.5 9.5A5.75 5.75 0 0 1 6.5 2.5a5.75 5.75 0 1 0 7 7Z"
+					stroke="currentColor"
+					stroke-width="1.5"
+					stroke-linejoin="round"
+				/>
+			</Show>
+		</svg>
+	);
+}
+
+function StatusFilterIcon(props: { value: "all" | TaskStatus }) {
+	return (
+		<Show
+			when={props.value !== "all"}
+			fallback={
+				<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+					<path
+						d="M2.5 4h11M4.5 8h7M6.5 12h3"
+						stroke="currentColor"
+						stroke-width="1.5"
+						stroke-linecap="round"
+					/>
+				</svg>
+			}
+		>
+			<StatusIcon status={props.value === "done" ? "done" : "todo"} />
+		</Show>
+	);
+}
 
 export default function TasksPage() {
 	const app = useAppState();
@@ -71,6 +137,17 @@ export default function TasksPage() {
 		null,
 	);
 	const [dependencyError, setDependencyError] = createSignal("");
+	const currentStatusOption = () =>
+		STATUS_FILTER_OPTIONS.find((option) => option.value === status()) ??
+		STATUS_FILTER_OPTIONS[0]!;
+	const cycleStatus = () =>
+		setStatus(cycleOption(STATUS_FILTER_OPTIONS, status()));
+	const currentThemeOption = () =>
+		THEME_OPTIONS.find(
+			(option) => option.value === app.state().preferences.theme,
+		) ?? THEME_OPTIONS[0]!;
+	const cycleTheme = () =>
+		app.setTheme(cycleOption(THEME_OPTIONS, app.state().preferences.theme));
 
 	const visibleTasks = createMemo(() =>
 		orderTasks(
@@ -209,32 +286,15 @@ export default function TasksPage() {
 		<section class="space-y-5">
 			<div class="flex items-center justify-between gap-3 px-4">
 				<h1 class="text-2xl font-semibold">Tasks</h1>
-				<div role="group" aria-label="Theme" class={SEGMENTED_GROUP_CLASS}>
-					<For each={THEME_OPTIONS}>
-						{(option) => (
-							<button
-								type="button"
-								class={[
-									SEGMENTED_BUTTON_CLASS,
-									{
-										[SEGMENTED_ACTIVE_CLASS]:
-											app.state().preferences.theme === option.value,
-										[SEGMENTED_IDLE_CLASS]:
-											app.state().preferences.theme !== option.value,
-									},
-								]}
-								aria-pressed={
-									app.state().preferences.theme === option.value
-										? "true"
-										: "false"
-								}
-								onClick={() => app.setTheme(option.value)}
-							>
-								{option.label}
-							</button>
-						)}
-					</For>
-				</div>
+				<button
+					type="button"
+					class={ICON_BUTTON_CLASS}
+					aria-label={`Theme: ${currentThemeOption().label}`}
+					title={`Theme: ${currentThemeOption().label}`}
+					onClick={cycleTheme}
+				>
+					<ThemeIcon theme={currentThemeOption().value} />
+				</button>
 			</div>
 			<form class="flex flex-wrap gap-2 px-4" onSubmit={createTask}>
 				<input
@@ -265,30 +325,15 @@ export default function TasksPage() {
 						value={query()}
 						onInput={(event) => setQuery(event.currentTarget.value)}
 					/>
-					<div
-						role="group"
-						aria-label="Filter tasks by status"
-						class={SEGMENTED_GROUP_CLASS}
+					<button
+						type="button"
+						class={ICON_BUTTON_CLASS}
+						aria-label={`Filter tasks by status: ${currentStatusOption().label}`}
+						title={`Filter tasks by status: ${currentStatusOption().label}`}
+						onClick={cycleStatus}
 					>
-						<For each={STATUS_FILTER_OPTIONS}>
-							{(option) => (
-								<button
-									type="button"
-									class={[
-										SEGMENTED_BUTTON_CLASS,
-										{
-											[SEGMENTED_ACTIVE_CLASS]: status() === option.value,
-											[SEGMENTED_IDLE_CLASS]: status() !== option.value,
-										},
-									]}
-									aria-pressed={status() === option.value ? "true" : "false"}
-									onClick={() => setStatus(option.value)}
-								>
-									{option.label}
-								</button>
-							)}
-						</For>
-					</div>
+						<StatusFilterIcon value={currentStatusOption().value} />
+					</button>
 					<Show when={selectedIds().length > 0}>
 						<div
 							role="group"

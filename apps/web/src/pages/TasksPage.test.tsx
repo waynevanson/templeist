@@ -174,28 +174,29 @@ describe("TasksPage", () => {
 		flush(() => fireEvent.input(search, { target: { value: "" } }));
 		expect(titles()).toHaveLength(5);
 
-		const statusFilter = getByRole("group", {
-			name: "Filter tasks by status",
-		});
-		const filterButton = (name: string) =>
-			within(statusFilter).getByRole("button", { name });
-		flush(() => fireEvent.click(filterButton("Completed")));
-		expect(titles()).toEqual(["First task", "Done task"]);
-		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "true");
-		flush(() => fireEvent.click(filterButton("Ready")));
+		const statusFilter = () =>
+			getByRole("button", { name: /Filter tasks by status/ });
+		expect(statusFilter()).toHaveAccessibleName("Filter tasks by status: All");
+		flush(() => fireEvent.click(statusFilter()));
 		expect(titles()).toEqual(["Active task", "Blocked task", "Another task"]);
-		expect(filterButton("Ready")).toHaveAttribute("aria-pressed", "true");
-		expect(filterButton("Completed")).toHaveAttribute("aria-pressed", "false");
-		flush(() => fireEvent.click(filterButton("All")));
+		expect(statusFilter()).toHaveAccessibleName(
+			"Filter tasks by status: Ready",
+		);
+		flush(() => fireEvent.click(statusFilter()));
+		expect(titles()).toEqual(["First task", "Done task"]);
+		expect(statusFilter()).toHaveAccessibleName(
+			"Filter tasks by status: Completed",
+		);
+		flush(() => fireEvent.click(statusFilter()));
 		expect(titles()).toHaveLength(5);
-		expect(filterButton("All")).toHaveAttribute("aria-pressed", "true");
+		expect(statusFilter()).toHaveAccessibleName("Filter tasks by status: All");
 
 		flush(() => fireEvent.input(search, { target: { value: "nothing matches this" } }));
 		expect(getByText("No tasks match your filters.")).toBeInTheDocument();
 		expect(queryByText("First task")).not.toBeInTheDocument();
 	});
 
-	test("switches themes from the heading buttons", () => {
+	test("cycles the theme from the heading button", () => {
 		const { getByRole } = renderApp({
 			path: "/tasks",
 			state: makeState({
@@ -203,20 +204,17 @@ describe("TasksPage", () => {
 			}),
 		});
 		const heading = getByRole("heading", { name: "Tasks" });
-		const themeGroup = getByRole("group", { name: "Theme" });
-		expect(heading.parentElement).toContainElement(themeGroup);
-		const themeButton = (name: string) =>
-			within(themeGroup).getByRole("button", { name });
-		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "true");
+		const themeButton = () => getByRole("button", { name: /Theme/ });
+		expect(heading.parentElement).toContainElement(themeButton());
+		expect(themeButton()).toHaveAccessibleName("Theme: Light");
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		flush(() => fireEvent.click(themeButton("Dark")));
-		expect(themeButton("Dark")).toHaveAttribute("aria-pressed", "true");
-		expect(themeButton("Light")).toHaveAttribute("aria-pressed", "false");
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: Dark");
 		expect(document.documentElement).toHaveClass("dark");
 
-		flush(() => fireEvent.click(themeButton("System")));
-		expect(themeButton("System")).toHaveAttribute("aria-pressed", "true");
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: System");
 		window.dispatchEvent(new Event("pagehide"));
 		flush();
 		expect(storedState()!.preferences.theme).toBe("system");
