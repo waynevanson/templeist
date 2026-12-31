@@ -724,6 +724,41 @@ describe("TasksPage", () => {
 		expect(storedState()!.tasks.map((task) => task.id)).not.toContain("task-1");
 	});
 
+	test("clears a deleted completed task from the selection", () => {
+		vi.useFakeTimers();
+		const { container, getByRole, queryByText } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+		flush(() =>
+			fireEvent.click(
+				within(rowFor(container, "First task")).getByRole("checkbox", {
+					name: "Done",
+				}),
+			),
+		);
+		flush(() =>
+			fireEvent.click(getByRole("button", { name: "Join mode" })),
+		);
+		hold(
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Left join Blocked task",
+			}),
+		);
+		expect(getByRole("group", { name: "Bulk actions" })).toHaveTextContent(
+			"1 selected",
+		);
+		flush(() =>
+			fireEvent.click(
+				within(rowFor(container, "First task")).getByRole("button", {
+					name: "Delete First task",
+				}),
+			),
+		);
+		expect(queryByText("First task")).not.toBeInTheDocument();
+		expect(queryByText("1 selected")).not.toBeInTheDocument();
+	});
+
 	test("deletes selected tasks after confirmation", () => {
 		vi.useFakeTimers();
 		const { container, getByRole, getByText, queryByRole, queryByText } =

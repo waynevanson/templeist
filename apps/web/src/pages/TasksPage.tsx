@@ -138,14 +138,13 @@ export default function TasksPage() {
 	);
 	const [dependencyError, setDependencyError] = createSignal("");
 	const currentStatusOption = () =>
-		STATUS_FILTER_OPTIONS.find((option) => option.value === status()) ??
-		STATUS_FILTER_OPTIONS[0]!;
+		STATUS_FILTER_OPTIONS.find((option) => option.value === status())!;
 	const cycleStatus = () =>
 		setStatus(cycleOption(STATUS_FILTER_OPTIONS, status()));
 	const currentThemeOption = () =>
 		THEME_OPTIONS.find(
 			(option) => option.value === app.state().preferences.theme,
-		) ?? THEME_OPTIONS[0]!;
+		)!;
 	const cycleTheme = () =>
 		app.setTheme(cycleOption(THEME_OPTIONS, app.state().preferences.theme));
 

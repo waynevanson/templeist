@@ -125,10 +125,8 @@ export function AppStateProvider(props: ParentProps) {
 					const before = previousById.get(task.id);
 					if (!before) continue;
 					if (before.status === "todo" && task.status === "done") {
-						if (!pinned.has(task.id)) {
-							pinned.add(task.id);
-							changed = true;
-						}
+						pinned.add(task.id);
+						changed = true;
 					} else if (before.status === "done" && task.status === "todo") {
 						if (pinned.delete(task.id)) changed = true;
 					}

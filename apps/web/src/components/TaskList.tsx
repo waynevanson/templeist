@@ -421,7 +421,6 @@ export default function TaskList(props: TaskListProps) {
 		const preview = dragPreview();
 		if (!preview) return "idle";
 		const sourceRank = groupRanks().get(preview.sourceId);
-		if (sourceRank === undefined) return "idle";
 		return groupRanks().get(taskId) === sourceRank ? "member" : "outside";
 	};
 	createEffect(
