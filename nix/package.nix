@@ -8,6 +8,8 @@
   pnpmConfigHook,
   src,
   version,
+  joinMode ? false,
+  graphView ? false,
   pname ? "templeist",
   pnpmWorkspaces ? [ "@templeist/web" ],
 }:
@@ -38,6 +40,11 @@ stdenv.mkDerivation (finalAttrs: {
     # Build once with this placeholder and copy the reported hash here.
     hash = lib.fakeHash;
   };
+
+  preBuild = ''
+    export VITE_FEATURE_JOIN_MODE=${if joinMode then "true" else "false"}
+    export VITE_FEATURE_GRAPH_VIEW=${if graphView then "true" else "false"}
+  '';
 
   buildPhase = ''
     runHook preBuild

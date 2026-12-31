@@ -10,11 +10,19 @@
 		"dev": {
 			"cache": false,
 			"persistent": true,
-			"env": ["BASE_PATH"]
+			"env": [
+				"BASE_PATH",
+				"VITE_FEATURE_JOIN_MODE",
+				"VITE_FEATURE_GRAPH_VIEW"
+			]
 		},
 		"build": {
 			"outputs": ["dist/**"],
-			"env": ["BASE_PATH"]
+			"env": [
+				"BASE_PATH",
+				"VITE_FEATURE_JOIN_MODE",
+				"VITE_FEATURE_GRAPH_VIEW"
+			]
 		},
 		"preview": {
 			"dependsOn": ["build"],

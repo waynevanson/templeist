@@ -74,7 +74,7 @@ Update the flake lock, `.node-version`, `packageManager`, and `playwright` toget
 
 ## Scripts
 
-All scripts are executed through Turborepo. The root `package.json` delegates to tasks defined in `turbo.json`, which run in the `@templeist/web` package under `apps/web`; Turbo caches task results in `.turbo/` (`build` caches `dist/**`, `coverage` caches `coverage/**`). `BASE_PATH` is part of the build hash, and the Playwright environment variables from the Nix dev shell are passed through to test tasks.
+All scripts are executed through Turborepo. The root `package.json` delegates to tasks defined in `turbo.json`, which run in the `@templeist/web` package under `apps/web`; Turbo caches task results in `.turbo/` (`build` caches `dist/**`, `coverage` caches `coverage/**`). `BASE_PATH` and the feature flag environment variables are part of the build hash, and the Playwright environment variables from the Nix dev shell are passed through to test tasks.
 
 | Command           | Description                                                              |
 | ----------------- | ------------------------------------------------------------------------ |
@@ -86,6 +86,17 @@ All scripts are executed through Turborepo. The root `package.json` delegates to
 | `pnpm coverage`   | Run all tests with V8 coverage and enforce 100% per-file thresholds.     |
 | `pnpm typecheck`  | Run `tsc --noEmit`.                                                      |
 | `pnpm lint`       | Run `oxlint src`.                                                        |
+
+## Feature flags
+
+Join mode and graph view are gated by Vite environment variables and are disabled by default:
+
+| Variable                  | Default  | Effect                       |
+| ------------------------- | -------- | ---------------------------- |
+| `VITE_FEATURE_JOIN_MODE`  | disabled | Shows the join mode controls |
+| `VITE_FEATURE_GRAPH_VIEW` | disabled | Shows the graph view toggle  |
+
+Set a variable to `true` (or `1`) to enable the feature; missing, empty, `false` (`0`), or unrecognized values disable it. When graph view is disabled, the task list is shown even if the saved preference has graph view enabled. When installed through the NixOS module, use `services.templeist.features.joinMode` and `services.templeist.features.graphView` (both default to `false`); the module passes these values to the package build so they are baked into the client bundle.
 
 ## Testing and coverage
 

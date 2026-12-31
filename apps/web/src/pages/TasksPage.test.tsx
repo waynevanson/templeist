@@ -1,6 +1,6 @@
 import { fireEvent, within } from "@solidjs/testing-library";
 import { flush } from "solid-js";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
 	change,
 	click,
@@ -11,6 +11,15 @@ import {
 	submit,
 } from "../test/app-test-utils";
 import { makeState, makeTask } from "../test/fixtures";
+
+const featureFlags = vi.hoisted(() => ({ joinMode: true, graphView: true }));
+
+vi.mock("../lib/features", () => ({ featureFlags }));
+
+afterEach(() => {
+	featureFlags.joinMode = true;
+	featureFlags.graphView = true;
+});
 
 function tasksState() {
 	return makeState({
@@ -945,5 +954,39 @@ describe("TasksPage", () => {
 			"task-4",
 			"task-5",
 		]);
+	});
+
+	test("hides join mode when its feature flag is disabled", () => {
+		featureFlags.joinMode = false;
+		const { getByRole, queryByRole } = renderApp({
+			path: "/tasks",
+			state: tasksState(),
+		});
+
+		expect(
+			queryByRole("button", { name: "Join mode" }),
+		).not.toBeInTheDocument();
+		expect(getByRole("button", { name: "Graph view" })).toHaveClass("ml-auto");
+		expect(getByRole("list")).toBeInTheDocument();
+	});
+
+	test("hides and disables graph view when its feature flag is disabled", () => {
+		featureFlags.graphView = false;
+		const { getByRole, queryByRole } = renderApp({
+			path: "/tasks",
+			state: {
+				...tasksState(),
+				preferences: { theme: "system", graphView: true },
+			},
+		});
+
+		expect(
+			queryByRole("button", { name: "Graph view" }),
+		).not.toBeInTheDocument();
+		expect(
+			queryByRole("region", { name: "Task graph" }),
+		).not.toBeInTheDocument();
+		expect(getByRole("list")).toBeInTheDocument();
+		expect(getByRole("button", { name: "Join mode" })).toBeInTheDocument();
 	});
 });

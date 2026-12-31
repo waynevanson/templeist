@@ -15,9 +15,25 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = self.packages.${system}.templeist;
-      defaultText = lib.literalExpression "templeist.packages.\${system}.templeist";
+      default = self.packages.${system}.templeist.override {
+        inherit (cfg.features) joinMode graphView;
+      };
+      defaultText = lib.literalExpression "templeist.packages.\${system}.templeist.override { inherit (config.services.templeist.features) joinMode graphView; }";
       description = "The templeist package to run.";
+    };
+
+    features = {
+      joinMode = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable the join mode controls for editing task dependencies.";
+      };
+
+      graphView = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable the graph view toggle and graph view.";
+      };
     };
 
     host = lib.mkOption {

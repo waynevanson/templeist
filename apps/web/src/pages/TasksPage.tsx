@@ -20,6 +20,7 @@ import {
 	updateTask,
 } from "../domain/tasks";
 import type { TaskStatus } from "../domain/types";
+import { featureFlags } from "../lib/features";
 import { useAppState } from "../state/app-state";
 
 const BULK_ACTION_CLASS =
@@ -42,7 +43,8 @@ export default function TasksPage() {
 	const [query, setQuery] = createSignal("");
 	const [status, setStatus] = createSignal<"all" | TaskStatus>("all");
 	const [selectedIds, setSelectedIds] = createSignal<string[]>([]);
-	const showGraph = () => app.state().preferences.graphView;
+	const showGraph = () =>
+		featureFlags.graphView && app.state().preferences.graphView;
 	const [bulkError, setBulkError] = createSignal("");
 	const [confirmBulkDelete, setConfirmBulkDelete] = createSignal(false);
 	const [joinMode, setJoinMode] = createSignal(false);
@@ -179,8 +181,8 @@ export default function TasksPage() {
 
 	return (
 		<section class="space-y-5">
-			<h1 class="text-2xl font-semibold">Tasks</h1>
-			<form class="flex flex-wrap gap-2" onSubmit={createTask}>
+			<h1 class="px-4 text-2xl font-semibold">Tasks</h1>
+			<form class="flex flex-wrap gap-2 px-4" onSubmit={createTask}>
 				<input
 					class="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
 					aria-label="New task title"
@@ -196,11 +198,11 @@ export default function TasksPage() {
 				</button>
 			</form>
 			<Show when={createError() !== ""}>
-				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+				<p role="alert" class="px-4 text-sm text-rose-600 dark:text-rose-400">
 					{createError()}
 				</p>
 			</Show>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2 px-4">
 				<Show when={!showGraph()}>
 					<input
 						class="rounded-md border border-slate-300 px-2 py-1 text-sm transition-colors hover:border-slate-400 focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-slate-500"
@@ -298,18 +300,51 @@ export default function TasksPage() {
 							</button>
 						</div>
 					</Show>
+					<Show when={featureFlags.joinMode}>
+						<button
+							type="button"
+							class={[
+								TOOLBAR_BUTTON_CLASS,
+								"ml-auto",
+								{
+									[TOOLBAR_BUTTON_ACTIVE_CLASS]: joinMode(),
+									[TOOLBAR_BUTTON_IDLE_CLASS]: !joinMode(),
+								},
+							]}
+							aria-pressed={joinMode() ? "true" : "false"}
+							onClick={toggleJoinMode}
+						>
+							<svg
+								class="h-4 w-4"
+								viewBox="0 0 16 16"
+								fill="none"
+								aria-hidden="true"
+							>
+								<path
+									d="M2 5h9M8.5 2.5 11 5 8.5 7.5M14 11H5M7.5 8.5 5 11l2.5 2.5"
+									stroke="currentColor"
+									stroke-width="1.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								/>
+							</svg>
+							Join mode
+						</button>
+					</Show>
+				</Show>
+				<Show when={featureFlags.graphView}>
 					<button
 						type="button"
 						class={[
 							TOOLBAR_BUTTON_CLASS,
-							"ml-auto",
+							{ "ml-auto": showGraph() || !featureFlags.joinMode },
 							{
-								[TOOLBAR_BUTTON_ACTIVE_CLASS]: joinMode(),
-								[TOOLBAR_BUTTON_IDLE_CLASS]: !joinMode(),
+								[TOOLBAR_BUTTON_ACTIVE_CLASS]: showGraph(),
+								[TOOLBAR_BUTTON_IDLE_CLASS]: !showGraph(),
 							},
 						]}
-						aria-pressed={joinMode() ? "true" : "false"}
-						onClick={toggleJoinMode}
+						aria-pressed={showGraph() ? "true" : "false"}
+						onClick={toggleGraphView}
 					>
 						<svg
 							class="h-4 w-4"
@@ -318,56 +353,27 @@ export default function TasksPage() {
 							aria-hidden="true"
 						>
 							<path
-								d="M2 5h9M8.5 2.5 11 5 8.5 7.5M14 11H5M7.5 8.5 5 11l2.5 2.5"
+								d="M4 4h8M3 5.5l4 5M13 5.5l-4 5"
 								stroke="currentColor"
 								stroke-width="1.5"
 								stroke-linecap="round"
-								stroke-linejoin="round"
 							/>
+							<circle cx="3" cy="4" r="1.5" fill="currentColor" />
+							<circle cx="13" cy="4" r="1.5" fill="currentColor" />
+							<circle cx="8" cy="12" r="1.5" fill="currentColor" />
 						</svg>
-						Join mode
+						Graph view
 					</button>
 				</Show>
-				<button
-					type="button"
-					class={[
-						TOOLBAR_BUTTON_CLASS,
-						{ "ml-auto": showGraph() },
-						{
-							[TOOLBAR_BUTTON_ACTIVE_CLASS]: showGraph(),
-							[TOOLBAR_BUTTON_IDLE_CLASS]: !showGraph(),
-						},
-					]}
-					aria-pressed={showGraph() ? "true" : "false"}
-					onClick={toggleGraphView}
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 16 16"
-						fill="none"
-						aria-hidden="true"
-					>
-						<path
-							d="M4 4h8M3 5.5l4 5M13 5.5l-4 5"
-							stroke="currentColor"
-							stroke-width="1.5"
-							stroke-linecap="round"
-						/>
-						<circle cx="3" cy="4" r="1.5" fill="currentColor" />
-						<circle cx="13" cy="4" r="1.5" fill="currentColor" />
-						<circle cx="8" cy="12" r="1.5" fill="currentColor" />
-					</svg>
-					Graph view
-				</button>
 			</div>
 
 			<Show when={dependencyError() !== ""}>
-				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+				<p role="alert" class="px-4 text-sm text-rose-600 dark:text-rose-400">
 					{dependencyError()}
 				</p>
 			</Show>
 			<Show when={bulkError() !== ""}>
-				<p role="alert" class="text-sm text-rose-600 dark:text-rose-400">
+				<p role="alert" class="px-4 text-sm text-rose-600 dark:text-rose-400">
 					{bulkError()}
 				</p>
 			</Show>
@@ -383,33 +389,39 @@ export default function TasksPage() {
 			<Show
 				when={!showGraph()}
 				fallback={
-					<TaskGraph
-						tasks={app.state().tasks}
-						onStatusChange={handleStatusChange}
-						onReorder={handleReorder}
-						onTitleChange={handleTitleChange}
-					/>
+					<div class="px-4">
+						<TaskGraph
+							tasks={app.state().tasks}
+							onStatusChange={handleStatusChange}
+							onReorder={handleReorder}
+							onTitleChange={handleTitleChange}
+						/>
+					</div>
 				}
 			>
 				<Show
 					when={visibleTasks().length > 0}
 					fallback={
-						<p class="text-sm text-slate-500">No tasks match your filters.</p>
+						<p class="px-4 text-sm text-slate-500">
+							No tasks match your filters.
+						</p>
 					}
 				>
-					<TaskList
-						tasks={visibleTasks()}
-						allTasks={app.state().tasks}
-						onStatusChange={handleStatusChange}
-						onReorder={handleReorder}
-						onTitleChange={handleTitleChange}
-						joinMode={joinMode()}
-						joinSelection={joinSelection()}
-						onToggleJoin={toggleJoin}
-						onJoinClick={handleJoinClick}
-						onToggleJoinSelection={toggleJoinSelection}
-						selectedIds={selectedIds()}
-					/>
+					<div class="sm:px-4">
+						<TaskList
+							tasks={visibleTasks()}
+							allTasks={app.state().tasks}
+							onStatusChange={handleStatusChange}
+							onReorder={handleReorder}
+							onTitleChange={handleTitleChange}
+							joinMode={joinMode()}
+							joinSelection={joinSelection()}
+							onToggleJoin={toggleJoin}
+							onJoinClick={handleJoinClick}
+							onToggleJoinSelection={toggleJoinSelection}
+							selectedIds={selectedIds()}
+						/>
+					</div>
 				</Show>
 			</Show>
 		</section>
