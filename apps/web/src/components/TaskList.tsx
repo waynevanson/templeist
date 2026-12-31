@@ -11,6 +11,7 @@ import {
 	PointerSensor,
 } from "@dnd-kit/dom";
 import {
+	createEffect,
 	createMemo,
 	createSignal,
 	For,
@@ -50,6 +51,8 @@ class VerticalAxisModifier extends Modifier<
 
 export type JoinMode = "left" | "right";
 
+type DragGroupState = "idle" | "member" | "outside";
+
 export interface JoinSelection {
 	mode: JoinMode;
 	taskId: string;
@@ -85,6 +88,7 @@ interface TaskRowProps {
 	hidden: boolean;
 	animated: boolean;
 	joinMode: boolean;
+	dragGroupState: DragGroupState;
 }
 
 const JOIN_HOLD_MS = 500;
@@ -96,6 +100,8 @@ const JOIN_TARGET_CLASS =
 	"bg-sky-600 text-white duration-0 enabled:hover:bg-sky-700 enabled:active:bg-sky-800";
 const JOIN_BUTTON_IDLE_CLASS =
 	"enabled:hover:bg-slate-100 enabled:active:bg-slate-200 dark:enabled:hover:bg-slate-800 dark:enabled:active:bg-slate-700";
+const DRAG_OVERLAY_ACTIVE_CLASS =
+	"outline-1 -outline-offset-1 outline-solid outline-sky-400 dark:outline-sky-500";
 
 function JoinArrowIcon() {
 	return (
@@ -210,6 +216,7 @@ function TaskRow(props: TaskRowProps) {
 			class="-mt-px first:mt-0"
 		>
 			<div
+				data-drag-card="true"
 				class={[
 					"border border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
 					{
@@ -217,6 +224,9 @@ function TaskRow(props: TaskRowProps) {
 						invisible: props.hidden,
 						"bg-white dark:bg-slate-900": !props.selected,
 						"bg-sky-50 dark:bg-sky-950/30": props.selected,
+						"outline-1 -outline-offset-1 outline-solid outline-sky-400 dark:outline-sky-500":
+							props.dragGroupState === "member",
+						"opacity-40": props.dragGroupState === "outside",
 					},
 				]}
 				style={
@@ -377,6 +387,26 @@ export default function TaskList(props: TaskListProps) {
 	feedback.overlay = overlay;
 	feedback.dropAnimation = null;
 	const [dragPreview, setDragPreview] = createSignal<DragPreview | null>(null);
+	const dragGroupStateFor = (taskId: string): DragGroupState => {
+		const preview = dragPreview();
+		if (!preview) return "idle";
+		const sourceRank = groupRanks().get(preview.sourceId);
+		if (sourceRank === undefined) return "idle";
+		return groupRanks().get(taskId) === sourceRank ? "member" : "outside";
+	};
+	createEffect(
+		() => dragPreview(),
+		(preview) => {
+			const card = overlay.querySelector<HTMLElement>("[data-drag-card]");
+			if (!card) return;
+			const classes = DRAG_OVERLAY_ACTIVE_CLASS.split(" ");
+			if (preview !== null) {
+				card.classList.add(...classes);
+			} else {
+				card.classList.remove(...classes);
+			}
+		},
+	);
 
 	const indexOfTask = (taskId: string) =>
 		props.tasks.findIndex((task) => task.id === taskId);
@@ -465,6 +495,7 @@ export default function TaskList(props: TaskListProps) {
 						hidden={dragPreview()?.sourceId === task().id}
 						animated={dragPreview() !== null}
 						joinMode={props.joinMode}
+						dragGroupState={dragGroupStateFor(task().id)}
 					/>
 				)}
 			</For>

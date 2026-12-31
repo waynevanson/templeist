@@ -21,6 +21,14 @@ function cardFor(row: HTMLElement): HTMLElement {
 	return card;
 }
 
+function overlayCard(): HTMLElement {
+	const card = document.querySelector<HTMLElement>(
+		".dnd-overlay [data-drag-card]",
+	);
+	if (!card) throw new Error("Overlay card not found");
+	return card;
+}
+
 function centerOf(element: HTMLElement): { x: number; y: number } {
 	const rect = element.getBoundingClientRect();
 	return {
@@ -436,22 +444,26 @@ describe("TaskList", () => {
 		await settle();
 		expect(cardFor(first)).toHaveClass("invisible");
 		expect(cardFor(first).style.transform).toBe("");
+		expect(overlayCard()).toHaveClass("outline-sky-400", "-outline-offset-1");
 
 		await userEvent.pointer({ coords: secondCenter });
 		await settle();
 		expect(cardFor(second).style.transform).toBe(`translateY(-${rowStep}px)`);
 		expect(cardFor(third).style.transform).toBe("");
+		expect(overlayCard()).toHaveClass("outline-sky-400", "-outline-offset-1");
 
 		await userEvent.pointer({ coords: thirdCenter });
 		await settle();
 		expect(cardFor(second).style.transform).toBe(`translateY(-${rowStep}px)`);
 		expect(cardFor(third).style.transform).toBe(`translateY(-${rowStep}px)`);
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 
 		await userEvent.pointer({ coords: { x: 1, y: 1000 } });
 		await settle();
 		expect(cardFor(first)).toHaveClass("invisible");
 		expect(cardFor(second).style.transform).toBe("");
 		expect(cardFor(third).style.transform).toBe("");
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 
 		await userEvent.pointer({ coords: secondCenter });
 		await settle();
@@ -462,6 +474,7 @@ describe("TaskList", () => {
 		expect(cardFor(first).style.transform).toBe("");
 		expect(cardFor(second).style.transform).toBe("");
 		expect(cardFor(third).style.transform).toBe("");
+		expect(overlayCard()).not.toHaveClass("outline-sky-400");
 	});
 
 	test("shifts rows upward while dragging toward the top", async () => {
@@ -500,16 +513,19 @@ describe("TaskList", () => {
 		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
 		await settle();
 		expect(cardFor(third)).toHaveClass("invisible");
+		expect(overlayCard()).toHaveClass("outline-sky-400", "-outline-offset-1");
 
 		await userEvent.pointer({ coords: secondCenter });
 		await settle();
 		expect(cardFor(second).style.transform).toBe(`translateY(${rowStep}px)`);
 		expect(cardFor(first).style.transform).toBe("");
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 
 		await userEvent.pointer({ coords: firstCenter });
 		await settle();
 		expect(cardFor(first).style.transform).toBe(`translateY(${rowStep}px)`);
 		expect(cardFor(second).style.transform).toBe(`translateY(${rowStep}px)`);
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 
 		await userEvent.pointer([{ coords: firstCenter, keys: "[/MouseLeft]" }]);
 		await settle();
@@ -517,6 +533,7 @@ describe("TaskList", () => {
 		expect(cardFor(third)).not.toHaveClass("invisible");
 		expect(cardFor(first).style.transform).toBe("");
 		expect(cardFor(second).style.transform).toBe("");
+		expect(overlayCard()).not.toHaveClass("outline-sky-400");
 	});
 
 	test("constrains dragged rows within the list bounds", async () => {
@@ -969,8 +986,12 @@ describe("TaskList", () => {
 
 		await userEvent.pointer([{ coords: start, keys: "[MouseLeft>]" }]);
 		await settle();
+		expect(cardFor(secondRow)).toHaveClass("outline-sky-400");
+		expect(cardFor(blockedRow)).toHaveClass("opacity-40");
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 		await userEvent.pointer({ coords: blockedCenter });
 		await settle();
+		expect(overlayCard()).toHaveClass("outline-sky-400");
 		const overlay = document.querySelector<HTMLElement>(".dnd-overlay")!;
 		expect(Math.round(overlay.getBoundingClientRect().top)).toBe(
 			Math.round(secondRect.top),
@@ -980,6 +1001,9 @@ describe("TaskList", () => {
 		await userEvent.pointer([{ coords: blockedCenter, keys: "[/MouseLeft]" }]);
 		await settle();
 		expect(onReorder).not.toHaveBeenCalled();
+		expect(cardFor(secondRow)).not.toHaveClass("outline-sky-400");
+		expect(cardFor(blockedRow)).not.toHaveClass("opacity-40");
+		expect(overlayCard()).not.toHaveClass("outline-sky-400");
 
 		await dragElement(
 			within(firstRow).getByLabelText("Drag Ready one"),
