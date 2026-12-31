@@ -7,7 +7,7 @@ test("mounts the app into a root element", () => {
 	document.body.append(root);
 	const dispose = mountApp(root);
 	flush();
-	expect(root.textContent).toContain("templeist");
+	expect(root.textContent).toContain("Tasks");
 	dispose();
 	root.remove();
 });

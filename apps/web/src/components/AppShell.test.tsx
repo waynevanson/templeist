@@ -6,40 +6,26 @@ import { renderApp } from "../test/app-test-utils";
 import { makeState } from "../test/fixtures";
 
 describe("AppShell", () => {
-	test("renders navigation and switches themes", () => {
+	test("renders the tasks page without header navigation", () => {
 		const { getByRole, queryByRole } = renderApp({
 			state: makeState({
 				preferences: { theme: "light", graphView: false },
 			}),
 		});
 
-		expect(getByRole("link", { name: "templeist" })).toHaveAttribute(
-			"href",
-			"/tasks",
-		);
-		expect(getByRole("link", { name: "Tasks" })).toHaveAttribute(
-			"href",
-			"/tasks",
-		);
-		expect(queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
-		expect(queryByRole("link", { name: "Settings" })).not.toBeInTheDocument();
-		expect(queryByRole("link", { name: "Templates" })).not.toBeInTheDocument();
-		expect(queryByRole("link", { name: "Runs" })).not.toBeInTheDocument();
-
-		const theme = getByRole("combobox", { name: "Theme" });
-		expect(theme).toHaveValue("light");
-		expect(document.documentElement).not.toHaveClass("dark");
-
-		flush(() => fireEvent.change(theme, { target: { value: "dark" } }));
-		expect(theme).toHaveValue("dark");
-		expect(document.documentElement).toHaveClass("dark");
-
-		flush(() => fireEvent.change(theme, { target: { value: "light" } }));
-		expect(theme).toHaveValue("light");
-		expect(document.documentElement).not.toHaveClass("dark");
-
-		flush(() => fireEvent.change(theme, { target: { value: "system" } }));
-		expect(theme).toHaveValue("system");
+		expect(getByRole("main")).toHaveTextContent("Tasks");
+		expect(getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
+		expect(queryByRole("banner")).not.toBeInTheDocument();
+		for (const name of [
+			"templeist",
+			"Tasks",
+			"Dashboard",
+			"Settings",
+			"Templates",
+			"Runs",
+		]) {
+			expect(queryByRole("link", { name })).not.toBeInTheDocument();
+		}
 	});
 
 	test("follows system theme changes through matchMedia", () => {
@@ -78,15 +64,18 @@ describe("AppShell", () => {
 		flush();
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		const theme = getByRole("combobox", { name: "Theme" });
-		flush(() => fireEvent.change(theme, { target: { value: "dark" } }));
+		const themeButton = () => getByRole("button", { name: /Theme/ });
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: Light");
 		expect(removeEventListener).toHaveBeenCalledWith("change", listener);
-		expect(document.documentElement).toHaveClass("dark");
-
-		flush(() => fireEvent.change(theme, { target: { value: "light" } }));
 		expect(document.documentElement).not.toHaveClass("dark");
 
-		flush(() => fireEvent.change(theme, { target: { value: "system" } }));
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: Dark");
+		expect(document.documentElement).toHaveClass("dark");
+
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: System");
 		cleanup();
 		expect(removeEventListener).toHaveBeenCalledTimes(2);
 		expect(listener).toBeDefined();
@@ -101,7 +90,9 @@ describe("AppShell", () => {
 			Object.keys(localStorage).some((key) => key.startsWith(CORRUPT_PREFIX)),
 		).toBe(true);
 
-		flush(() => fireEvent.click(within(alert).getByRole("button", { name: "Dismiss" })));
+		flush(() =>
+			fireEvent.click(within(alert).getByRole("button", { name: "Dismiss" })),
+		);
 		expect(queryByRole("alert")).not.toBeInTheDocument();
 	});
 });

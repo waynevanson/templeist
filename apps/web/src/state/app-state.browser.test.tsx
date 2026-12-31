@@ -229,7 +229,10 @@ describe("AppStateProvider", () => {
 			Object.keys(localStorage).some((key) => key.startsWith(CORRUPT_PREFIX)),
 		).toBe(true);
 
-		flush(() => fireEvent.change(getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } }));
+		const themeButton = () => getByRole("button", { name: /Theme/ });
+		flush(() => fireEvent.click(themeButton()));
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: Dark");
 		vi.advanceTimersByTime(200);
 		flush();
 
@@ -254,15 +257,16 @@ describe("AppStateProvider", () => {
 			return originalSetItem.call(this, key, value);
 		});
 
-		flush(() => fireEvent.change(getByRole("combobox", { name: "Theme" }), { target: { value: "dark" } }));
-		expect(getByRole("combobox", { name: "Theme" })).toHaveValue("dark");
+		const themeButton = () => getByRole("button", { name: /Theme/ });
+		flush(() => fireEvent.click(themeButton()));
+		expect(themeButton()).toHaveAccessibleName("Theme: Dark");
 		vi.advanceTimersByTime(200);
 		flush();
 
 		expect(getByRole("alert")).toHaveTextContent(
 			"Could not save data. Storage may be full or disabled.",
 		);
-		expect(getByRole("combobox", { name: "Theme" })).toHaveValue("dark");
+		expect(themeButton()).toHaveAccessibleName("Theme: Dark");
 	});
 
 	test("flushes on pagehide and cancels pending saves on unmount", () => {
