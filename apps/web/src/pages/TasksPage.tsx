@@ -407,21 +407,19 @@ export default function TasksPage() {
 						</p>
 					}
 				>
-					<div class="sm:px-4">
-						<TaskList
-							tasks={visibleTasks()}
-							allTasks={app.state().tasks}
-							onStatusChange={handleStatusChange}
-							onReorder={handleReorder}
-							onTitleChange={handleTitleChange}
-							joinMode={joinMode()}
-							joinSelection={joinSelection()}
-							onToggleJoin={toggleJoin}
-							onJoinClick={handleJoinClick}
-							onToggleJoinSelection={toggleJoinSelection}
-							selectedIds={selectedIds()}
-						/>
-					</div>
+					<TaskList
+						tasks={visibleTasks()}
+						allTasks={app.state().tasks}
+						onStatusChange={handleStatusChange}
+						onReorder={handleReorder}
+						onTitleChange={handleTitleChange}
+						joinMode={joinMode()}
+						joinSelection={joinSelection()}
+						onToggleJoin={toggleJoin}
+						onJoinClick={handleJoinClick}
+						onToggleJoinSelection={toggleJoinSelection}
+						selectedIds={selectedIds()}
+					/>
 				</Show>
 			</Show>
 		</section>
