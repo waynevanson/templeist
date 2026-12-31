@@ -1,7 +1,7 @@
 import { createEffect, createSignal, Show } from "solid-js";
 
 const TITLE_BUTTON_CLASS =
-	"cursor-text appearance-none bg-transparent text-left text-inherit outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:focus-visible:outline-sky-300";
+	"cursor-text appearance-none bg-transparent text-left text-inherit outline-none transition-colors hover:bg-slate-100 active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 dark:hover:bg-slate-800 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300";
 const TITLE_INPUT_CLASS =
 	"m-0 cursor-text appearance-none bg-transparent text-left text-inherit focus:outline-2 focus:-outline-offset-1 focus:outline-solid focus:outline-slate-900 dark:focus:outline-sky-300";
 
@@ -77,10 +77,7 @@ export default function EditableTaskTitle(props: EditableTaskTitleProps) {
 					}}
 				>
 					<span
-						class={[
-							"min-w-0 flex-1 font-medium",
-							{ truncate: props.truncate },
-						]}
+						class={["min-w-0 flex-1 font-medium", { truncate: props.truncate }]}
 					>
 						{props.title}
 					</span>

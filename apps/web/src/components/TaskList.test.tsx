@@ -139,6 +139,9 @@ describe("TaskList", () => {
 			"px-3",
 			"py-1.5",
 			"font-medium",
+			"transition-colors",
+			"hover:bg-slate-100",
+			"active:bg-slate-200",
 			"focus-visible:outline-2",
 		);
 		const height = row.getBoundingClientRect().height;

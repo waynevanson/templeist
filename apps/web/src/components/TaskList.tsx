@@ -207,7 +207,7 @@ function TaskRow(props: TaskRowProps) {
 		>
 			<div
 				class={[
-					"border-y border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
+					"border border-slate-200 text-slate-900 dark:border-slate-700 dark:text-slate-100",
 					{
 						"transition-transform duration-150": props.animated,
 						invisible: props.hidden,

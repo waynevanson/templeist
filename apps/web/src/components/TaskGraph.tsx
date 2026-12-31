@@ -63,7 +63,7 @@ function GraphNode(props: GraphNodeProps) {
 				nodeEl = element;
 			}}
 			class={[
-				"absolute flex items-stretch border-y text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
+				"absolute flex items-stretch border text-sm font-medium text-slate-900 shadow-sm transition-colors hover:z-10 hover:border-sky-400 focus-within:z-10 dark:text-slate-100 dark:hover:border-sky-500",
 				{
 					"border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900":
 						props.node.task.status === "todo",
