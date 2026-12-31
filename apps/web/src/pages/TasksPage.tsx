@@ -56,7 +56,7 @@ function cycleOption<T>(options: readonly { value: T }[], current: T): T {
 
 function ThemeIcon(props: { theme: ThemePreference }) {
 	return (
-		<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+		<svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 			<Show when={props.theme === "system"}>
 				<rect
 					x="2"
@@ -106,7 +106,7 @@ function StatusFilterIcon(props: { value: "all" | TaskStatus }) {
 		<Show
 			when={props.value !== "all"}
 			fallback={
-				<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+				<svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<path
 						d="M2.5 4h11M4.5 8h7M6.5 12h3"
 						stroke="currentColor"
@@ -374,7 +374,7 @@ export default function TasksPage() {
 								onClick={() => setConfirmBulkDelete(true)}
 							>
 								<svg
-									class="h-4 w-4"
+									class="h-5 w-5"
 									viewBox="0 0 16 16"
 									fill="none"
 									aria-hidden="true"
@@ -396,7 +396,7 @@ export default function TasksPage() {
 								onClick={clearSelection}
 							>
 								<svg
-									class="h-4 w-4"
+									class="h-5 w-5"
 									viewBox="0 0 16 16"
 									fill="none"
 									aria-hidden="true"

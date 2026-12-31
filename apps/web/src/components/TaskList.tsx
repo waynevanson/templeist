@@ -111,7 +111,7 @@ const DELETE_BUTTON_CLASS =
 function JoinArrowIcon() {
 	return (
 		<svg
-			class="h-3 w-4 shrink-0"
+			class="h-4 w-5 shrink-0"
 			viewBox="0 0 16 12"
 			fill="none"
 			aria-hidden="true"
@@ -240,14 +240,14 @@ function TaskRow(props: TaskRowProps) {
 						: { transform: `translateY(${props.offset}px)` }
 				}
 			>
-				<div class="flex min-h-9 flex-wrap items-stretch justify-between">
-					<div class="flex flex-1 items-stretch">
+				<div class="flex min-h-9 flex-wrap items-center justify-between">
+					<div class="flex flex-1 items-center">
 						<button
 							type="button"
 							ref={(element) => {
 								handleEl = element;
 							}}
-							class="inline-flex aspect-square h-9 w-9 touch-none cursor-grab select-none items-center justify-center border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
+							class="inline-flex aspect-square h-9 w-9 touch-none cursor-grab select-none items-center justify-center border-0 bg-transparent text-xl leading-none text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing active:bg-slate-200 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-solid focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400 disabled:active:bg-transparent dark:hover:bg-slate-800 dark:hover:text-slate-200 dark:active:bg-slate-700 dark:focus-visible:outline-sky-300"
 							disabled={joinModeActive()}
 							aria-label={`Drag ${props.task.title}`}
 							title="Drag to reorder"
@@ -261,11 +261,11 @@ function TaskRow(props: TaskRowProps) {
 								props.onTitleChange(props.task.id, title)
 							}
 							disabled={joinModeActive()}
-							class="flex flex-1 items-center px-3 py-1.5 font-medium"
+							class="flex flex-1 items-center px-3 py-1.5 text-sm font-medium"
 						/>
 					</div>
 					<Show when={props.joinMode}>
-						<div class="flex flex-wrap items-stretch">
+						<div class="flex flex-wrap items-center">
 							<div role="group" aria-label="Join mode" class="inline-flex">
 								<button
 									type="button"
@@ -320,7 +320,7 @@ function TaskRow(props: TaskRowProps) {
 							</div>
 						</div>
 					</Show>
-					<div class="flex">
+					<div class="flex items-center">
 						<button
 							type="button"
 							class={DELETE_BUTTON_CLASS}
@@ -330,7 +330,7 @@ function TaskRow(props: TaskRowProps) {
 							onClick={() => props.onDelete?.(props.task.id)}
 						>
 							<svg
-								class="h-4 w-4"
+								class="h-5 w-5"
 								viewBox="0 0 16 16"
 								fill="none"
 								aria-hidden="true"

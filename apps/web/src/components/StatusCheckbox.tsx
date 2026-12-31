@@ -13,7 +13,7 @@ export type StatusIconStatus = TaskStatus | "indeterminate";
 
 export function StatusIcon(props: { status: StatusIconStatus }) {
 	return (
-		<svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+		<svg class="h-5 w-5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 			<circle cx="8" cy="8" r="5.75" stroke="currentColor" stroke-width="1.5" />
 			<Show when={props.status === "done"}>
 				<path
