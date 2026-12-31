@@ -59,6 +59,12 @@ describe("TaskList", () => {
 			/>
 		));
 
+		expect(within(container).getByRole("list")).toHaveClass(
+			"flex",
+			"flex-col",
+			"-mx-4",
+			"sm:mx-0",
+		);
 		const readyRow = rowFor(container, "Ready task");
 		expect(within(readyRow).getByText("Ready task")).toHaveClass("font-medium");
 		expect(within(readyRow).queryByRole("link")).not.toBeInTheDocument();
