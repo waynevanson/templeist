@@ -19,6 +19,7 @@ import {
 	Show,
 } from "solid-js";
 import { sortRanks } from "../domain/sorting";
+import { requiredDependencyCount } from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import EditableTaskTitle from "./EditableTaskTitle";
@@ -119,6 +120,9 @@ function TaskRow(props: TaskRowProps) {
 	let rowEl: HTMLLIElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
 
+	const requiredDependencies = createMemo(() =>
+		requiredDependencyCount(props.allTasks, props.task),
+	);
 	const isJoinSource = () => props.joinSelection?.taskId === props.task.id;
 	const isLeftJoinSource = () =>
 		isJoinSource() && props.joinSelection!.mode === "left";
@@ -237,6 +241,7 @@ function TaskRow(props: TaskRowProps) {
 						</button>
 						<EditableTaskTitle
 							title={props.task.title}
+							requiredDependencyCount={requiredDependencies()}
 							onTitleChange={(title) =>
 								props.onTitleChange(props.task.id, title)
 							}

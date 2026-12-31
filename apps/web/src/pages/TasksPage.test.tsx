@@ -127,6 +127,10 @@ describe("TasksPage", () => {
 			within(rowFor(container, title)).getByRole("checkbox", {
 				name: "Done",
 			});
+		const blockedTitle = () =>
+			within(rowFor(container, "Blocked task")).getByRole("button", {
+				name: "Blocked task",
+			});
 		expect(doneCheckbox("Another task")).toHaveAttribute(
 			"aria-checked",
 			"false",
@@ -144,7 +148,7 @@ describe("TasksPage", () => {
 		);
 		expect(doneCheckbox("Blocked task")).toBeDisabled();
 		expect(
-			within(rowFor(container, "Blocked task")).getByTitle(
+			within(blockedTitle()).getByTitle(
 				"1 dependency required to be completed",
 			),
 		).toHaveTextContent("1");
@@ -153,9 +157,7 @@ describe("TasksPage", () => {
 		expect(doneCheckbox("First task")).toHaveAttribute("aria-checked", "true");
 		expect(doneCheckbox("Blocked task")).toBeEnabled();
 		expect(
-			within(rowFor(container, "Blocked task")).queryByTitle(
-				/required to be completed/,
-			),
+			within(blockedTitle()).queryByTitle(/required to be completed/),
 		).not.toBeInTheDocument();
 
 		const titles = () => taskTitles(container);

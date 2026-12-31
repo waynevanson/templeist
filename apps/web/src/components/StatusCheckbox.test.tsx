@@ -62,7 +62,7 @@ describe("StatusCheckbox", () => {
 	test("allows reopening a completed task with unfinished dependencies", () => {
 		const dependency = makeTask({ id: "dep" });
 		const task = makeTask({ id: "a", status: "done", dependsOn: ["dep"] });
-		const { getByRole, queryByTitle } = render(() => (
+		const { getByRole } = render(() => (
 			<StatusCheckbox
 				task={task}
 				allTasks={[dependency, task]}
@@ -71,66 +71,6 @@ describe("StatusCheckbox", () => {
 		));
 
 		expect(getByRole("checkbox", { name: "Done" })).toBeEnabled();
-		expect(queryByTitle(/required to be completed/)).not.toBeInTheDocument();
-	});
-
-	test("shows the minimum number of unfinished dependencies required to be completed", () => {
-		const shared = makeTask({ id: "shared" });
-		const hidden = makeTask({ id: "hidden" });
-		const completed = makeTask({
-			id: "completed",
-			status: "done",
-			dependsOn: ["hidden"],
-		});
-		const left = makeTask({ id: "left", dependsOn: ["shared"] });
-		const right = makeTask({ id: "right", dependsOn: ["shared"] });
-		const task = makeTask({
-			id: "task",
-			dependsOn: ["completed", "left", "right"],
-		});
-		const { getByRole, getByTitle } = render(() => (
-			<StatusCheckbox
-				task={task}
-				allTasks={[shared, hidden, completed, left, right, task]}
-				onStatusChange={() => {}}
-			/>
-		));
-
-		const count = getByTitle("3 dependencies required to be completed");
-		expect(count).toHaveTextContent("3");
-		expect(count.nextElementSibling).toBe(
-			getByRole("checkbox", { name: "Done" }),
-		);
-	});
-
-	test("shows a singular label for one required dependency", () => {
-		const dependency = makeTask({ id: "dep" });
-		const task = makeTask({ id: "task", dependsOn: ["dep"] });
-		const { getByTitle } = render(() => (
-			<StatusCheckbox
-				task={task}
-				allTasks={[dependency, task]}
-				onStatusChange={() => {}}
-			/>
-		));
-
-		expect(
-			getByTitle("1 dependency required to be completed"),
-		).toHaveTextContent("1");
-	});
-
-	test("hides the dependency count when no dependency is required", () => {
-		const dependency = makeTask({ id: "dep", status: "done" });
-		const task = makeTask({ id: "task", dependsOn: ["dep"] });
-		const { queryByTitle } = render(() => (
-			<StatusCheckbox
-				task={task}
-				allTasks={[dependency, task]}
-				onStatusChange={() => {}}
-			/>
-		));
-
-		expect(queryByTitle(/required to be completed/)).not.toBeInTheDocument();
 	});
 
 	test("respects the disabled prop", () => {

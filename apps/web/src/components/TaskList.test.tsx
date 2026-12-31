@@ -84,8 +84,11 @@ describe("TaskList", () => {
 		});
 		expect(lockedCheckbox).toHaveAttribute("aria-checked", "false");
 		expect(lockedCheckbox).toBeDisabled();
+		const lockedTitle = within(lockedRow).getByRole("button", {
+			name: "Locked task",
+		});
 		expect(
-			within(lockedRow).getByTitle("1 dependency required to be completed"),
+			within(lockedTitle).getByTitle("1 dependency required to be completed"),
 		).toHaveTextContent("1");
 
 		const unlockedRow = rowFor(container, "Unlocked task");
@@ -107,6 +110,54 @@ describe("TaskList", () => {
 		expect(doneCheckbox).toBeEnabled();
 		fireEvent.click(doneCheckbox);
 		expect(onStatusChange.mock.calls.slice(2)).toEqual([["done", "todo"]]);
+	});
+
+	test("shows the minimum dependency count inside the title button", () => {
+		const shared = makeTask({ id: "shared", title: "Shared task" });
+		const hidden = makeTask({ id: "hidden", title: "Hidden task" });
+		const completed = makeTask({
+			id: "completed",
+			title: "Completed task",
+			status: "done",
+			dependsOn: ["hidden"],
+		});
+		const left = makeTask({
+			id: "left",
+			title: "Left task",
+			dependsOn: ["shared"],
+		});
+		const right = makeTask({
+			id: "right",
+			title: "Right task",
+			dependsOn: ["shared"],
+		});
+		const target = makeTask({
+			id: "target",
+			title: "Target task",
+			dependsOn: ["completed", "left", "right"],
+		});
+		const tasks = [shared, hidden, completed, left, right, target];
+		const { container } = render(() => (
+			<TaskList
+				tasks={tasks}
+				allTasks={tasks}
+				onStatusChange={() => {}}
+				onReorder={() => {}}
+				joinSelection={null}
+				onToggleJoin={() => {}}
+				onJoinClick={() => {}}
+				onTitleChange={() => {}}
+				selectedIds={[]}
+				joinMode={false}
+				onToggleJoinSelection={() => {}}
+			/>
+		));
+		const title = within(rowFor(container, "Target task")).getByRole("button", {
+			name: "Target task",
+		});
+		expect(
+			within(title).getByTitle("3 dependencies required to be completed"),
+		).toHaveTextContent("3");
 	});
 
 	test("edits task titles inline without changing row styling", () => {

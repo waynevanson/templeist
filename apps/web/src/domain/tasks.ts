@@ -34,6 +34,7 @@ export function dependenciesDone(tasks: Task[], task: Task): boolean {
 // Counts the distinct unfinished dependencies that must be completed before the
 // task can be completed, following unfinished dependencies transitively.
 export function requiredDependencyCount(tasks: Task[], task: Task): number {
+	if (isTerminalStatus(task.status)) return 0;
 	const byId = new Map(tasks.map((candidate) => [candidate.id, candidate]));
 	const required = new Set<Id>();
 	const visit = (id: Id): void => {

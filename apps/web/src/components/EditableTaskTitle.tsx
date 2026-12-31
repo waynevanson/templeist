@@ -8,6 +8,7 @@ const TITLE_INPUT_CLASS =
 export interface EditableTaskTitleProps {
 	title: string;
 	onTitleChange: (title: string) => void;
+	requiredDependencyCount: number;
 	class?: string;
 	disabled?: boolean;
 	truncate?: boolean;
@@ -81,6 +82,19 @@ export default function EditableTaskTitle(props: EditableTaskTitleProps) {
 					>
 						{props.title}
 					</span>
+					<Show when={props.requiredDependencyCount > 0}>
+						<span
+							class="ml-2 shrink-0 text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400"
+							aria-hidden="true"
+							title={
+								props.requiredDependencyCount === 1
+									? "1 dependency required to be completed"
+									: `${props.requiredDependencyCount} dependencies required to be completed`
+							}
+						>
+							{props.requiredDependencyCount}
+						</span>
+					</Show>
 				</button>
 			}
 		>

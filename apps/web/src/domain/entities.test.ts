@@ -71,6 +71,14 @@ describe("requiredDependencyCount", () => {
 
 		expect(requiredDependencyCount(tasks, target)).toBe(3);
 		expect(requiredDependencyCount(tasks, shared)).toBe(0);
+		const completedTarget = makeTask({
+			id: "completed-target",
+			status: "done",
+			dependsOn: ["shared"],
+		});
+		expect(
+			requiredDependencyCount([...tasks, completedTarget], completedTarget),
+		).toBe(0);
 	});
 });
 

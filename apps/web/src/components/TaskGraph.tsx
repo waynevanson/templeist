@@ -6,6 +6,7 @@ import {
 } from "@dnd-kit/dom";
 import { createMemo, For, onCleanup, onSettled, Show } from "solid-js";
 import { type GraphNode, layoutTaskGraph } from "../domain/graph";
+import { requiredDependencyCount } from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
 import { pointerCollisionDetection, reorderOnDragEnd } from "./drag";
 import EditableTaskTitle from "./EditableTaskTitle";
@@ -37,6 +38,9 @@ interface GraphNodeProps {
 function GraphNode(props: GraphNodeProps) {
 	let nodeEl: HTMLDivElement | undefined;
 	let handleEl: HTMLButtonElement | undefined;
+	const requiredDependencies = createMemo(() =>
+		requiredDependencyCount(props.allTasks, props.node.task),
+	);
 
 	onSettled(() => {
 		const draggable = new Draggable(
@@ -91,6 +95,7 @@ function GraphNode(props: GraphNodeProps) {
 			</button>
 			<EditableTaskTitle
 				title={props.node.task.title}
+				requiredDependencyCount={requiredDependencies()}
 				onTitleChange={(title) =>
 					props.onTitleChange(props.node.task.id, title)
 				}

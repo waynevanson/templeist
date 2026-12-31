@@ -1,5 +1,5 @@
-import { createMemo, Show } from "solid-js";
-import { dependenciesDone, requiredDependencyCount } from "../domain/tasks";
+import { Show } from "solid-js";
+import { dependenciesDone } from "../domain/tasks";
 import type { Task, TaskStatus } from "../domain/types";
 
 const STATUS_CHECKBOX_CLASS =
@@ -47,48 +47,30 @@ export interface StatusCheckboxProps {
 
 export default function StatusCheckbox(props: StatusCheckboxProps) {
 	const done = () => props.task.status === "done";
-	const requiredDependencies = createMemo(() => {
-		if (done()) return 0;
-		return requiredDependencyCount(props.allTasks, props.task);
-	});
 	const disabled = () =>
 		props.disabled ||
 		(!done() && !dependenciesDone(props.allTasks, props.task));
 
 	return (
-		<>
-			<Show when={requiredDependencies() > 0}>
-				<span
-					class="inline-flex items-center justify-center px-2 text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400"
-					title={
-						requiredDependencies() === 1
-							? "1 dependency required to be completed"
-							: `${requiredDependencies()} dependencies required to be completed`
-					}
-				>
-					{requiredDependencies()}
-				</span>
-			</Show>
-			<button
-				type="button"
-				role="checkbox"
-				class={[
-					STATUS_CHECKBOX_CLASS,
-					props.stretch ? "aspect-square h-full" : "aspect-square h-9 w-9",
-					props.class,
-					{
-						[STATUS_CHECKED_CLASS]: done(),
-						[STATUS_UNCHECKED_CLASS]: !done(),
-					},
-				]}
-				aria-checked={done() ? "true" : "false"}
-				aria-label="Done"
-				title="Done"
-				disabled={disabled()}
-				onClick={() => props.onStatusChange(done() ? "todo" : "done")}
-			>
-				<StatusIcon status={props.task.status} />
-			</button>
-		</>
+		<button
+			type="button"
+			role="checkbox"
+			class={[
+				STATUS_CHECKBOX_CLASS,
+				props.stretch ? "aspect-square h-full" : "aspect-square h-9 w-9",
+				props.class,
+				{
+					[STATUS_CHECKED_CLASS]: done(),
+					[STATUS_UNCHECKED_CLASS]: !done(),
+				},
+			]}
+			aria-checked={done() ? "true" : "false"}
+			aria-label="Done"
+			title="Done"
+			disabled={disabled()}
+			onClick={() => props.onStatusChange(done() ? "todo" : "done")}
+		>
+			<StatusIcon status={props.task.status} />
+		</button>
 	);
 }
