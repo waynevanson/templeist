@@ -10,7 +10,6 @@ import {
 import { emptyState } from "../domain/defaults";
 import { createId } from "../domain/ids";
 import type { Result } from "../domain/result";
-import { completedTaskIds } from "../domain/sorting";
 import { parseWorkspaceJson, serializeWorkspace } from "../domain/transfer";
 import type {
 	AppData,
@@ -36,7 +35,7 @@ export type Mutation = (
 
 export interface AppStateApi {
 	state: Accessor<AppData>;
-	completedAtLoad: Accessor<ReadonlySet<Id>>;
+	pinnedDoneIds: Accessor<ReadonlySet<Id>>;
 	error: Accessor<string | null>;
 	dismissError: () => void;
 	apply: (mutation: Mutation) => Result<AppData>;
@@ -63,10 +62,10 @@ export function AppStateProvider(props: ParentProps) {
 
 	const [state, setState] = createSignal<AppData>(initial);
 	let current = initial;
-	// Keep loaded completions sorting to the end without moving tasks completed
-	// during this session until the next load.
-	const [completedAtLoad, setCompletedAtLoad] = createSignal<ReadonlySet<Id>>(
-		completedTaskIds(initial.tasks),
+	// Tasks marked completed during this session stay in their readiness
+	// position instead of sorting to the end until the next load.
+	const [pinnedDoneIds, setPinnedDoneIds] = createSignal<ReadonlySet<Id>>(
+		new Set<Id>(),
 	);
 	const [error, setError] = createSignal<string | null>(initialError);
 	// Never overwrite data saved by a newer schema version unless the user
@@ -113,7 +112,37 @@ export function AppStateProvider(props: ParentProps) {
 			nowDate: date,
 			nextId: createId,
 		});
-		if (result.ok) commit(result.value);
+		if (result.ok) {
+			const next = result.value;
+			const previousById = new Map(
+				current.tasks.map((task) => [task.id, task]),
+			);
+			const nextIds = new Set(next.tasks.map((task) => task.id));
+			setPinnedDoneIds((previous) => {
+				const pinned = new Set(previous);
+				let changed = false;
+				for (const task of next.tasks) {
+					const before = previousById.get(task.id);
+					if (!before) continue;
+					if (before.status === "todo" && task.status === "done") {
+						if (!pinned.has(task.id)) {
+							pinned.add(task.id);
+							changed = true;
+						}
+					} else if (before.status === "done" && task.status === "todo") {
+						if (pinned.delete(task.id)) changed = true;
+					}
+				}
+				for (const id of pinned) {
+					if (!nextIds.has(id)) {
+						pinned.delete(id);
+						changed = true;
+					}
+				}
+				return changed ? pinned : previous;
+			});
+			commit(next);
+		}
 		return result;
 	};
 
@@ -134,7 +163,7 @@ export function AppStateProvider(props: ParentProps) {
 	const resetAll = () => {
 		const next = emptyState();
 		readOnly = false;
-		setCompletedAtLoad(completedTaskIds(next.tasks));
+		setPinnedDoneIds(new Set<Id>());
 		commit(next);
 	};
 
@@ -142,7 +171,7 @@ export function AppStateProvider(props: ParentProps) {
 		const result = parseWorkspaceJson(raw);
 		if (result.ok) {
 			readOnly = false;
-			setCompletedAtLoad(completedTaskIds(result.value.tasks));
+			setPinnedDoneIds(new Set<Id>());
 			commit(result.value);
 		}
 		return result;
@@ -162,7 +191,7 @@ export function AppStateProvider(props: ParentProps) {
 		if (parsed.ok) {
 			current = parsed.value;
 			readOnly = false;
-			setCompletedAtLoad(completedTaskIds(parsed.value.tasks));
+			setPinnedDoneIds(new Set<Id>());
 			setState(parsed.value);
 			setError(null);
 		} else {
@@ -194,7 +223,7 @@ export function AppStateProvider(props: ParentProps) {
 
 	const api: AppStateApi = {
 		state,
-		completedAtLoad,
+		pinnedDoneIds,
 		error,
 		dismissError,
 		apply,

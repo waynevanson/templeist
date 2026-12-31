@@ -61,7 +61,7 @@ export interface JoinSelection {
 export interface TaskListProps {
 	tasks: Task[];
 	allTasks: Task[];
-	sortDoneIds?: ReadonlySet<Id>;
+	pinnedDoneIds?: ReadonlySet<Id>;
 	onStatusChange: (taskId: string, status: TaskStatus) => void;
 	onReorder: (taskId: string, targetId: string) => void;
 	joinSelection: JoinSelection | null;
@@ -341,7 +341,7 @@ interface DragPreview {
 export default function TaskList(props: TaskListProps) {
 	let listEl: HTMLUListElement | undefined;
 	const groupRanks = createMemo(() =>
-		sortRanks(props.allTasks, props.sortDoneIds),
+		sortRanks(props.allTasks, props.pinnedDoneIds),
 	);
 	const sameSortGroup = (sourceId: string, targetId: string) => {
 		const ranks = groupRanks();

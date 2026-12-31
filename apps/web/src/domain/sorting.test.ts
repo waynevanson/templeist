@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { makeTask } from "../test/fixtures";
-import { completedTaskIds, orderTasks, sortRanks } from "./sorting";
+import { orderTasks, sortRanks } from "./sorting";
 
 describe("orderTasks", () => {
 	const tasks = [
@@ -43,16 +43,15 @@ describe("orderTasks", () => {
 		});
 	});
 
-	test("keeps tasks completed after load in their readiness rank", () => {
+	test("keeps pinned completions in their readiness rank", () => {
 		const completedLater = tasks.map((task) =>
 			task.id === "ready" ? { ...task, status: "done" as const } : task,
 		);
-		const ranks = sortRanks(completedLater, new Set(["done"]));
+		expect(sortRanks(completedLater).get("ready")).toBe(
+			Number.MAX_SAFE_INTEGER,
+		);
+		const ranks = sortRanks(completedLater, new Set(["ready"]));
 		expect(ranks.get("ready")).toBe(0);
 		expect(ranks.get("done")).toBe(Number.MAX_SAFE_INTEGER);
-	});
-
-	test("collects completed task ids from a load", () => {
-		expect(completedTaskIds(tasks)).toEqual(new Set(["done"]));
 	});
 });

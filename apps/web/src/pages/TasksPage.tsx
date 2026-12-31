@@ -60,7 +60,7 @@ export default function TasksPage() {
 				status: status(),
 			}),
 			app.state().tasks,
-			app.completedAtLoad(),
+			app.pinnedDoneIds(),
 		),
 	);
 	const selectedTasks = createMemo(() =>
@@ -411,7 +411,7 @@ export default function TasksPage() {
 					<TaskList
 						tasks={visibleTasks()}
 						allTasks={app.state().tasks}
-						sortDoneIds={app.completedAtLoad()}
+						pinnedDoneIds={app.pinnedDoneIds()}
 						onStatusChange={handleStatusChange}
 						onReorder={handleReorder}
 						onTitleChange={handleTitleChange}

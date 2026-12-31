@@ -252,6 +252,28 @@ describe("TasksPage", () => {
 		expect(taskTitles(second.container)).toEqual(["Beta", "Gamma", "Alpha"]);
 	});
 
+	test("moves tasks that are marked incomplete after being completed", () => {
+		const { container } = renderApp({
+			path: "/tasks",
+			state: makeState({
+				tasks: [
+					makeTask({ id: "done", title: "Done task", status: "done" }),
+					makeTask({ id: "a", title: "Alpha" }),
+					makeTask({ id: "b", title: "Beta" }),
+				],
+			}),
+		});
+		expect(taskTitles(container)).toEqual(["Alpha", "Beta", "Done task"]);
+		const checkbox = () =>
+			within(rowFor(container, "Done task")).getByRole("checkbox", {
+				name: "Done",
+			});
+		click(checkbox());
+		expect(taskTitles(container)).toEqual(["Done task", "Alpha", "Beta"]);
+		click(checkbox());
+		expect(taskTitles(container)).toEqual(["Done task", "Alpha", "Beta"]);
+	});
+
 	test("bounds drag reordering to the active sort group", async () => {
 		const { container } = renderApp({
 			path: "/tasks",
